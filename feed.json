@@ -3,6 +3,20 @@
  "user": "talebi",
  "items": [
   {
+   "t": "Close-Up",
+   "y": 1990,
+   "slug": "close-up",
+   "date": "2026-12-04",
+   "r": 10,
+   "l": true,
+   "rw": true,
+   "rv": "",
+   "sp": false,
+   "tg": [],
+   "tm": 30017,
+   "guid": "letterboxd-watch-1617044235"
+  },
+  {
    "t": "Maine-Ocean Express",
    "y": 1986,
    "slug": "maine-ocean-express",
