@@ -42,7 +42,13 @@ const CloudSync = (() => {
   let dirty = new Set();
   try { dirty = new Set(JSON.parse(ls('fd-dirty') || '[]')); } catch (e) {}
   let dt = null;
-  const saveDirty = () => { clearTimeout(dt); dt = setTimeout(() => put('fd-dirty', JSON.stringify([...dirty])), 200); };
+  function flushDirty() {
+    clearTimeout(dt); dt = null;
+    if (me) put('fd-dirty', JSON.stringify([...dirty]));
+  }
+  const saveDirty = () => { clearTimeout(dt); dt = setTimeout(flushDirty, 200); };
+  // Store flushes its records on pagehide. Persist the matching queue in the same turn.
+  window.addEventListener('pagehide', () => { if (dt) flushDirty(); });
   function touch(keys) { keys.forEach(k => dirty.add(k)); saveDirty(); schedule(); }
 
   // force: asked for now (signing in, Sync now), so the profile goes up at once rather than within a few minutes
@@ -103,6 +109,7 @@ const CloudSync = (() => {
 
   // ---- signing in and out ----
   function wipe() {  // nothing of one account stays behind for the next person on this device
+    clearTimeout(dt); dt = null; dirty.clear();
     ['fy-state', 'fd-me', 'fd-seq', 'fd-dirty', 'fd-init', 'fd-at', 'fd-pub', 'fd-plan', 'fd-plan-at'].forEach(k => put(k, null));
   }
   function signedIn(m) {

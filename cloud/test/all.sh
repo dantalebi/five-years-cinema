@@ -1,18 +1,45 @@
-#!/bin/bash
-# Every suite, each against a fresh local server (an empty database each time).
-# OUT=<folder for screenshots>  bash test/all.sh
-cd "$(dirname "$0")/.." || exit 1
-OUT=${OUT:-/tmp}; fail=0
-run() {
-  pkill -f "test/server.mjs 8790" 2>/dev/null; sleep 0.4
-  node test/server.mjs 8790 > "$OUT/server.log" 2>&1 & sleep 1.2
-  echo "== $1"; if ! OUT=$OUT node "$@" > "$OUT/last.log" 2>&1; then fail=1; grep -v '^ok' "$OUT/last.log" | tail -8; else tail -1 "$OUT/last.log"; fi
+#!/usr/bin/env bash
+# Every browser suite owns a fresh local DB. Stop only the server started here.
+set -eu
+cd "$(dirname "$0")/.."
+OUT=${OUT:-$(mktemp -d)}
+mkdir -p "$OUT"
+export OUT
+echo "Test output in $OUT"
+pid=
+stop_server() {
+  if [[ -n $pid ]]; then
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+    pid=
+  fi
 }
-python3 build_cloud.py > /dev/null || exit 1
+trap stop_server EXIT
+fail=0
+run() {
+  local name log
+  name=$(basename "$1")
+  log="$OUT/$name.log"
+  echo "== $name"
+  : > "$OUT/$name.server.log"
+  node test/server.mjs 8790 >> "$OUT/$name.server.log" 2>&1 &
+  pid=$!
+  for i in {1..100}; do
+    if grep -q 'film-diary local' "$OUT/$name.server.log"; then break; fi
+    if ! kill -0 "$pid" 2>/dev/null; then cat "$OUT/$name.server.log"; exit 1; fi
+    sleep 0.1
+  done
+  grep -q 'film-diary local' "$OUT/$name.server.log" || exit 1
+  if node "$@" > "$log" 2>&1; then tail -1 "$log"
+  else fail=1; tail -14 "$log"; fi
+  stop_server
+}
+python3 build_cloud.py
+node --test test/statistics.test.cjs
 run test/api_test.mjs
 run test/e2e.cjs
 run test/poster_csp.cjs 8790
 run test/catalog_test.mjs
-for t in test/feat_*.cjs; do [ -f "$t" ] && run "$t"; done
-pkill -f "test/server.mjs 8790" 2>/dev/null
-[ $fail = 0 ] && echo "EVERYTHING PASSED" || { echo "SOMETHING FAILED"; exit 1; }
+for t in test/feat_*.cjs; do run "$t"; done
+if ((fail)); then echo 'SOMETHING FAILED'; exit 1; fi
+echo 'EVERYTHING PASSED'

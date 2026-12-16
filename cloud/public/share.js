@@ -91,9 +91,9 @@ function fxProfile(root, id, focusId, opts) {
   function header() {
     // the numbers count films, the way Letterboxd does: every film they've watched once, logged in the diary or only
     // marked as seen, with its latest rating; reviews count diary entries
-    const t = T(), d = data.diary || [], all = filmsOf(d.concat(Array.isArray(data.seen) ? data.seen : []));
-    const mins = all.reduce((a, e) => a + (+e.m || 0), 0), rated = all.filter(e => e.r);
-    const avg = rated.length ? (rated.reduce((a, e) => a + e.r, 0) / rated.length / 2).toFixed(1) : '';
+    const t = T(), d = data.diary || [];
+    const {films: all, minutes: mins, average} = FilmStats.summary(d, data.seen);
+    const avg = average == null ? '' : average.toFixed(1);
     const name = String(data.name || '').trim();
     const strip = all.length ? [t.films(all.length), t.hours(Math.round(mins / 60)), avg ? t.avg(avg) : '', all.some(e => e.h) ? t.likes(all.filter(e => e.h).length) : '', d.some(e => e.rv) ? t.reviews(d.filter(e => e.rv).length) : ''].filter(Boolean).map(x => '<span>' + esc(faDigits(x)) + '</span>').join('') : '';
     let h = `${opts.top || ''}<header class="fx-head">${opts.top !== undefined ? (updated ? `<div class="fx-eye">${esc(t.updated(ago(updated)))}</div>` : '') : `<div class="fx-eye">${esc(opts.site || t.diary)}${updated ? ', ' + esc(t.updated(ago(updated))) : ''}</div>`}${ident(name || t.title)}${strip ? `<div class="fx-strip"><span class="fx-tw">${strip}</span></div>` : ''}${linksRow()}${opts.headerExtra ? opts.headerExtra(lang) : ''}${tasteChip()}</header>`;
@@ -171,7 +171,7 @@ function fxProfile(root, id, focusId, opts) {
   const inYear = () => { const ys = years(); if (year === null || (year !== 'all' && !ys.includes(year))) year = ys.length > 1 ? ys[0] : 'all'; return year === 'all' ? (data.diary || []) : (data.diary || []).filter(e => yw(e) === year); };
   function yearNav() {
     const ys = years();
-    return ys.length > 1 ? `<nav class="fx-years">${ys.concat('all').map(y => `<button type="button" data-year="${y}" aria-pressed="${year === y}">${y === 'all' ? T().allYears : faDigits(y)}</button>`).join('')}</nav>` : '';
+    return ys.length > 1 || (tab === 'stats' && ys.length === 1) ? `<nav class="fx-years">${ys.concat('all').map(y => `<button type="button" data-year="${y}" aria-pressed="${year === y}">${y === 'all' ? T().allYears : faDigits(y)}</button>`).join('')}</nav>` : '';
   }
   function diaryView() {
     const d = inYear();
@@ -199,18 +199,7 @@ function fxProfile(root, id, focusId, opts) {
   const label = {g: id => (GEN[id] || [])[lang === 'fa' ? 1 : 0] || '', c: code => dn('region', code), l: code => dn('language', code === 'cn' ? 'yue' : code)};
   const avgTxt = v => '★ ' + (lang === 'fa' ? Number(v).toLocaleString('fa-IR', {minimumFractionDigits: 1, maximumFractionDigits: 1}) : v.toFixed(1));
   const seg = (key, opts) => `<div class="fx-years fx-seg" role="group">${opts.map(([v, l]) => `<button type="button" data-st="${key}:${v}" aria-pressed="${stv[key] === v}">${esc(l)}</button>`).join('')}</div>`;
-  // one film per title, with its latest rating — Letterboxd counts films, not viewings
-  function filmsOf(d) {
-    const m = new Map();
-    d.forEach(e => { const k = String(e.t).toLowerCase().replace(/\s*\(\d{4}\)\s*$/, '') + '|' + (e.y || 0), f = m.get(k); if (!f) m.set(k, Object.assign({}, e)); else { if (!f.r && e.r) f.r = e.r; if (e.h) f.h = 1; if (!f.m && e.m) f.m = e.m; } });
-    return [...m.values()];
-  }
-  // count and average rating per bucket, e.g. per genre: [[bucket, films, average or 0]]
-  function tally(films, keys) {
-    const a = {};
-    films.forEach(f => [...new Set(keys(f))].forEach(k => { if (k === '' || k == null) return; const o = a[k] = a[k] || [0, 0, 0]; o[0]++; if (f.r) { o[1] += f.r; o[2]++; } }));
-    return Object.entries(a).map(([k, [n, sum, rn]]) => [k, n, rn, rn ? sum / rn / 2 : 0]);
-  }
+  const {filmsOf, tally} = FilmStats;
   const minR = () => year === 'all' ? 3 : 2;
   function ranked(rows, mode, max) {
     if (mode === 'n') return rows.sort((x, y) => y[1] - x[1] || y[3] - x[3]).slice(0, max);
@@ -229,7 +218,7 @@ function fxProfile(root, id, focusId, opts) {
   const card = (title, tools, body) => `<section class="fx-card"><div class="fx-cardh"><h2>${title}</h2>${tools || ''}</div>${body}</section>`;
   const dirsOf = f => String(f.d || '').split(/,\s*|،\s*/).filter(Boolean);
   // ---- every film they've watched, and their watchlist: poster grids ----
-  const gkey = f => (+f.tm > 0 ? 'm' + f.tm : '') || String(f.t || '').toLowerCase().replace(/\s*\(\d{4}\)\s*$/, '') + '|' + (+f.y || 0);
+
   function gridCell(f, extra) {
     if (!okPoster(f.p) && opts.fill) { const x = opts.fill(f); if (x) f = Object.assign({}, f, {tm: +f.tm > 0 ? f.tm : x.tm, p: x.p || f.p}); }
     const href = siteFilm(f) || (okSlug(f.l) ? 'https://letterboxd.com/film/' + f.l + '/' : (+f.tm > 0 ? 'https://letterboxd.com/tmdb/' + (+f.tm) + '/' : ''));
@@ -245,10 +234,7 @@ function fxProfile(root, id, focusId, opts) {
   function filmsView() {
     // every film, all time (the diary's own tabs go year by year)
     const t = T(), d = data.diary || [], extra = Array.isArray(data.seen) ? data.seen : [];
-    // one cell per film: its latest viewing, best-known rating, liked if any viewing was
-    const m = new Map();
-    d.concat(extra).forEach(e => { const k = gkey(e), f = m.get(k); if (!f) m.set(k, Object.assign({}, e)); else { if (!f.r && e.r) f.r = e.r; if (e.h) f.h = 1; if (!f.p && e.p) f.p = e.p; if (!f.w && e.w) f.w = e.w; } });
-    let films = [...m.values()];
+    const films = filmsOf(d.concat(extra));
     const by = {w: (a, b) => String(b.w || '').localeCompare(String(a.w || '')), r: (a, b) => (b.r || 0) - (a.r || 0) || String(b.w || '').localeCompare(String(a.w || '')), y: (a, b) => (b.y || 0) - (a.y || 0), t: (a, b) => String(a.t).localeCompare(String(b.t))}[stv.fs] || null;
     if (by) films.sort(by);
     if (!films.length) return `<p class="fx-muted">${t.noFilms}</p>`;
@@ -260,21 +246,56 @@ function fxProfile(root, id, focusId, opts) {
     if (!films.length) return `<p class="fx-muted">${t.noWl}</p>`;
     return `<div class="fx-pgbar"><span class="fx-muted">${esc(faDigits(t.wlN(films.length)))}</span>${seg('ws', t.wsorts)}</div><ul class="fx-pgrid">${films.slice(0, shown.wl).map(f => gridCell(f)).join('')}</ul>${moreBtn('wl', films.length)}`;
   }
+  // Let readers look behind a calendar month without turning 365 small cells into buttons.
+  function watchCalendar(d, t) {
+    if (typeof fxCalendar !== 'function') return '';
+    const now = new Date();
+    const today = new Date(now.getTime() - now.getTimezoneOffset() * 6e4).toISOString().slice(0,10);
+    const dated = d.filter(e => day.test(e.w));
+    const months = [...new Set(dated.map(e => e.w.slice(0,7)))].sort().reverse();
+    const period = year === 'all' && months.length && months[0].slice(0,4) === months.at(-1).slice(0,4) && !jal()
+      ? months[0].slice(0,4) : year;
+    const calendar = fxCalendar(dated.map(e => e.w), period, lang, today, FX_CAL_L[lang], jal());
+    const label = lang !== 'en' ? t.cal : t.cal + ' · ' + (period === 'all' ? 'Last 12 months' : period);
+    const caption = `<h2>${esc(label)}</h2>`;
+    if (opts.only !== 'stats' || !months.length || lang !== 'en') {
+      return `<section class="fx-card">${caption}${calendar}</section>`;
+    }
+    const selected = months.includes(opts.keep.month) ? opts.keep.month : '';
+    const fmt = new Intl.DateTimeFormat('en', {month:'long', year:'numeric', timeZone:'UTC'});
+    const menu = `<select data-st-month aria-label="Films by month"><option value="">Browse films by month</option>${months.map(m =>
+      `<option value="${m}"${selected === m ? ' selected' : ''}>${fmt.format(new Date(m + '-01T12:00Z'))}</option>`).join('')}</select>`;
+    const list = !selected ? '' : `<ol class="st-month">${dated.filter(e => e.w.startsWith(selected)).map(e =>
+      `<li><time datetime="${e.w}">${e.w.slice(8)}</time><a href="${esc(siteFilm(e))}" data-app>${esc(e.t)}</a><span>${e.r ? e.r / 2 + ' ★' : ''}</span></li>`).join('')}</ol>`;
+    return `<section class="fx-card st-calendar">${caption}${menu}${list || calendar}</section>`;
+  }
+
   function statsView() {
     // all time also counts the films marked watched with no diary entry, as Letterboxd's stats do
-    const t = T(), d = inYear(), extra = year === 'all' ? data.seen : [], films = filmsOf(d.concat(extra)), mw = [['n', t.most], ['r', t.best]];
+    const t = T(), d = inYear(), extra = year === 'all' ? data.seen : [], {films, minutes, average} = FilmStats.summary(d, extra), mw = [['n', t.most], ['r', t.best]];
     const hasMeta = films.some(f => Array.isArray(f.g) || Array.isArray(f.c));
     // the headline numbers
     const days = {}; d.forEach(e => { if (day.test(e.w)) days[e.w] = (days[e.w] || 0) + 1; });
     const num = n => Number(n).toLocaleString(lang === 'fa' ? 'fa-IR' : 'en-US');
-    const big = [[num(films.length), t.big.films], [num(Math.round(d.concat(extra).reduce((a, e) => a + (+e.m || 0), 0) / 60)), t.big.hours],
+    const big = [[num(films.length), t.big.films], [num(Math.round(minutes / 60)), t.big.hours],
       [num(new Set(films.flatMap(dirsOf)).size), t.big.dirs]];
     if (hasMeta) big.push([num(new Set(films.flatMap(f => f.c || [])).size), t.big.countries]);
     big.push([num(Object.values(days).filter(n => n > 1).length), t.big.multi]);
     // each number sized to its own column, so four-digit ones (1,304 films) never run into their neighbours on a phone
     let h = `<section class="fx-big" dir="${lang === 'fa' ? 'rtl' : 'ltr'}">${big.map(([n, l]) => `<div><b data-n="${Math.min(8, String(n).length)}">${n}</b><span>${esc(l)}</span></div>`).join('')}</section>`;
-    if (typeof fxCalendar === 'function') h += `<section class="fx-card"><h2>${t.cal}</h2>${fxCalendar((data.diary || []).map(e => e.w).filter(w => day.test(w)), year, lang, (n => new Date(n.getTime() - n.getTimezoneOffset() * 6e4).toISOString().slice(0, 10))(new Date()), FX_CAL_L[lang], jal())}</section>`;
-    const hist = Array(11).fill(0); d.concat(extra).forEach(e => { if (e.r) hist[e.r]++; });
+    if (lang === 'en') {
+      const years = new Map();
+      for (const e of data.diary) if (day.test(e.w)) {
+        const y = e.w.slice(0,4);
+        years.set(y, (years.get(y) || 0) + 1);
+      }
+      const wrapYear = [...years.keys()].sort().reverse().find(y => years.get(y) >= 3 && (year === 'all' || year === y));
+      h += '<p class="st-detail">' + [num(d.length) + (d.length === 1 ? ' diary entry' : ' diary entries'),
+        average == null ? '' : average.toFixed(1) + ' ★ average', extra.length ? num(extra.length) + ' undated' : ''].filter(Boolean).join(' · ') + '</p>';
+      if (wrapYear && opts.only === 'stats') h += `<button type="button" class="st-reel" data-wrapped="${wrapYear}"><span>${wrapYear} on air</span><small>Your year in film →</small></button>`;
+    }
+    h += watchCalendar(d, t);
+    const hist = Array(11).fill(0); films.forEach(e => { if (e.r) hist[e.r]++; });
     const hm = Math.max(1, ...hist);
     h += `<section class="fx-card"><h2>${t.spread}</h2><div class="fx-hist2" dir="ltr">${hist.slice(1).map((n, k) => `<div class="fx-bar" title="${(k + 1) / 2}★: ${n}"><i style="height:${Math.round(n / hm * 100)}%"></i></div>`).join('')}</div><div class="fx-hist2-ax" dir="ltr"><span>½★</span><span>★★★★★</span></div></section>`;
     // decades: how many, or how well liked
@@ -303,7 +324,9 @@ function fxProfile(root, id, focusId, opts) {
     if (opts.only === 'stats') {
       // inside the app the page is redrawn often: the year and the cards' choices are kept across redraws (opts.keep)
       if (opts.keep) { if (opts.keep.year !== undefined && year === null) year = opts.keep.year; else opts.keep.year = year; Object.assign(stv, opts.keep.stv || {}); opts.keep.stv = Object.assign({}, stv); }
-      root.innerHTML = `<div class="fx-statsonly" dir="${lang === 'fa' ? 'rtl' : 'ltr'}">${yearNav()}${statsView()}</div>`; return;
+      const body = statsView();
+      if (opts.keep) opts.keep.year = year;
+      root.innerHTML = `<div class="fx-statsonly" dir="${lang === 'fa' ? 'rtl' : 'ltr'}">${yearNav()}${body}</div>`; return;
     }
     document.documentElement.lang = lang; document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
     document.title = (data && data.name ? data.name + ' – ' : '') + (opts.site || t.title);
@@ -349,7 +372,7 @@ function fxProfile(root, id, focusId, opts) {
   root.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) { const row = !e.target.closest('a') && e.target.closest('[data-entry]'); if (row) openEntry(row.dataset.entry); return; }
-    if (b.dataset.wrapped && typeof fxWrappedOpen === 'function') { fxWrappedOpen(data, b.dataset.wrapped, {who: String(data.name || '').trim(), url: opts.base || '', site: opts.site || ''}); return; }
+    if (b.dataset.wrapped && typeof fxWrappedOpen === 'function') { fxWrappedOpen(data, b.dataset.wrapped, {who: String(data.name || '').trim(), url: opts.base || '', site: opts.site || 'TVC15'}); return; }
     if (b.hasAttribute('data-tmatch') && PL && PL.showMine()) { tab = 'play'; render(); const tb = root.querySelector('.fx-tabs'); window.scrollTo(0, tb ? tb.offsetTop - 10 : 0); return; }
     if (PL && b.dataset.pl !== undefined) { PL.click(b); return; }
     if (opts.onButton && opts.onButton(b, render)) return;
@@ -360,7 +383,7 @@ function fxProfile(root, id, focusId, opts) {
       history.replaceState(null, '', location.href.replace(/#.*$/, '') + hashFor('')); cur = ''; if (tab === 'now') tab = 'diary'; render(); window.scrollTo(0, 0); return;
     }
     if (b.dataset.tab) { tab = b.dataset.tab; render(); if (opts.onTab) opts.onTab(tab); const tb = root.querySelector('.fx-tabs'); if (tb) { const top = tb.getBoundingClientRect().top + window.scrollY - 8; if (window.scrollY > top) window.scrollTo(0, top); } }
-    else if (b.dataset.year) { year = b.dataset.year; if (opts.keep) opts.keep.year = year; render(); }
+    else if (b.dataset.year) { year = b.dataset.year; if (opts.keep) { opts.keep.year = year; opts.keep.month = ''; } render(); }
     else if (b.dataset.pgmore) { const k = b.dataset.pgmore; if (k in shown) { shown[k] += 240; render(); } }
     else if (b.dataset.st) { const [k, v] = b.dataset.st.split(':'); if (k in stv) { stv[k] = v; if (opts.keep) opts.keep.stv = Object.assign({}, stv); render(); } }
     else if (b.dataset.spoil) { open['sp:' + b.dataset.spoil] = true; render(); }
@@ -368,6 +391,13 @@ function fxProfile(root, id, focusId, opts) {
     else if (b.dataset.perma) {
       const url = permalink(b.dataset.perma);
       (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => { b.textContent = '✓'; b.title = T().copied; }, () => { location.hash = opts.clean ? b.dataset.perma : id + '/' + b.dataset.perma; });
+    }
+  });
+  root.addEventListener('change', e => {
+    if (opts.keep && e.target.matches('[data-st-month]')) {
+      opts.keep.month = e.target.value;
+      render();
+      root.querySelector('[data-st-month]')?.focus({preventScroll:true});
     }
   });
   root.addEventListener('change', e => { if (PL && tab === 'play') PL.change(e.target); });
@@ -404,12 +434,21 @@ function fxProfile(root, id, focusId, opts) {
       if (cur) { const fe = data.diary.find(x => x.id === cur); if (fe && year !== 'all' && yw(fe) !== year) year = yw(fe) || year; }
       render();
     } catch (e) {
-      if (!data) shell(T().fail, T().later);
+      console.error('Profile render failed', e);
+      if (opts.only === 'stats') root.textContent = 'Stats couldn’t load. Try reloading this page.';
+      else if (!data) shell(T().fail, T().later);
     }
   }
   load();
   const timer = opts.data ? 0 : setInterval(() => { if (document.visibilityState === 'visible') load(); }, 300000);
-  return {stop: () => { clearInterval(timer); window.removeEventListener('hashchange', onHash); }, render: () => { if (data) render(); }, data: () => data, tab: () => tab,
+  return {updateLocal(next) {
+      if (!opts.data) return;
+      data = next;
+      if (!data.seen) data.seen = [];
+      if (cur && !data.diary.some(x => x.id === cur)) cur = '';
+      render();
+    },
+    stop: () => { clearInterval(timer); window.removeEventListener('hashchange', onHash); }, render: () => { if (data) render(); }, data: () => data, tab: () => tab,
     setTab: t => { t = t || ''; if (t !== tab) { tab = t; if (data && !cur) render(); } },
     // the entry the address names ('' for none), when the site changed the address itself
     setEntry: eid => { eid = eid || ''; if (eid === cur) return; cur = eid; if (data && cur && !data.diary.some(x => x.id === cur)) cur = ''; if (data) render(); }};

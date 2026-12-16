@@ -41,7 +41,7 @@ const Store = (() => {
   function set(k, v) {
     const val = live(v) ? v : null, cur = E[k];
     if ((!cur && val === null) || (cur && cur[0] === val)) return;
-    E[k] = [val, Date.now()];
+    E[k] = [val, Math.max(Date.now(), cur ? +cur[1] + 1 : 0)];
     if (val === null) delete data[k]; else data[k] = val;
     clearTimeout(wt); wt = setTimeout(flush, 120);
     localSubs.forEach(f => { try { f(k); } catch (e) {} });

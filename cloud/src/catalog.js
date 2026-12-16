@@ -97,8 +97,9 @@ const fxCat = (() => {
     };
     try {
       if (D && typeof fxDiary === 'function') {
-        fxDiary(D, S).forEach(e => { const md = e.md || {}; if (e.i != null) { const r = D.F[e.i]; add(r[0], r[1], r[16], r[5], e); } else add(md.t || e.t, md.y || e.y || fxYear(e.t), md.tm, '', e); });
-        if (typeof fxWatched === 'function') fxWatched(D, S).forEach(e => { const md = e.md || {}; if (e.i != null) { const r = D.F[e.i]; add(r[0], r[1], r[16], r[5]); } else add(md.t || e.t, md.y || e.y, md.tm, ''); });
+        const diary = fxDiary(D, S);
+        diary.forEach(e => { const md = e.md || {}; if (e.i != null) { const r = D.F[e.i]; add(r[0], r[1], r[16], r[5], e); } else add(md.t || e.t, md.y || e.y || fxYear(e.t), md.tm, '', e); });
+        if (typeof fxWatched === 'function') fxWatched(D, S, diary).forEach(e => { const md = e.md || {}; if (e.i != null) { const r = D.F[e.i]; add(r[0], r[1], r[16], r[5]); } else add(md.t || e.t, md.y || e.y, md.tm, ''); });
       }
     } catch (e) {}
     const keys = r => [+r.tm > 0 ? 'tm' + r.tm : '', r.slug ? 's:' + r.slug : '', norm(bare(r.t)) + '|' + (+r.y || 0)];
@@ -112,9 +113,18 @@ const fxCat = (() => {
     };
   }
   // posters: the catalog's own, or a placeholder with the title
+  document.addEventListener('error', e => {
+    const img = e.target;
+    if (!img.matches?.('.dx-pos > img')) return;
+    const label = document.createElement('span');
+    label.className = 'dx-npt';
+    label.textContent = img.dataset.title;
+    img.parentElement.classList.add('dx-nop');
+    img.replaceWith(label);
+  }, true);
   function poster(f, w, cls) {
     const src = img(f.p, w);
-    return `<span class="fx-pos dx-pos${cls ? ' ' + cls : ''}${src ? '' : ' dx-nop'}">${src ? `<img loading="lazy" decoding="async" alt="" src="${src}">` : `<span class="dx-npt">${esc(f.t)}</span>`}</span>`;
+    return `<span class="fx-pos dx-pos${cls ? ' ' + cls : ''}${src ? '' : ' dx-nop'}">${src ? `<img loading="lazy" decoding="async" alt="" data-title="${esc(f.t)}" src="${src}">` : `<span class="dx-npt">${esc(f.t)}</span>`}</span>`;
   }
   // a film in a poster grid, linking to its page
   function cell(f, mk) {

@@ -198,7 +198,7 @@ function fxFriendsTab(CS) {
   const fkeys = f => { const out = [norm(bare(f.t)) + '|' + (+f.y || 0)]; if (+f.tm > 0) out.unshift('tm' + (+f.tm)); return out; };
   async function personData(u) {
     if (u === me) {
-      const o = JSON.parse(fxShare(window.D, Object.assign({}, S(), {'cfg:pubdiary': null}), k => (typeof Posters !== 'undefined' ? Posters.src(k) : '')));
+      const o = fxDiarySnapshot(window.D, S(), k => Posters.src(k));
       o.wl = wlList(); return o;
     }
     if (tgData[u] && Date.now() - tgData[u].at < 5 * 60e3) return tgData[u].d;

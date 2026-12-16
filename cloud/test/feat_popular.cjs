@@ -87,6 +87,7 @@ CAT.fields.push('themes');
   await bob.click('[data-nav="discover"]'); await bob.waitForSelector('.dx-doors', {timeout: 10000}); await bob.waitForSelector('.pp-tease', {timeout: 8000});
   ok(/Popular on TVC15/.test(await bob.$eval('.pp-tease', e => e.innerText)), 'Discover opens with Popular on TVC15');
   // Themes: what the films are about; the one in season first
+  await bob.click('[data-channel="themes"]');
   const chips = await bob.$$eval('.dx-sec .dx-chip[href^="/discover/theme/"]', as => as.map(a => [a.textContent.replace(/\s+/g, ' ').trim(), a.classList.contains('dx-season')]));
   ok(chips.length === 2 && /^Halloween 9/.test(chips[0][0]) && chips[0][1] && /^Queer Cinema 12/.test(chips[1][0]), 'Discover: Themes, the one in season first', chips);
   await bob.click('.dx-chip[href="/discover/theme/queer-cinema"]'); await bob.waitForSelector('.dx-grid li');

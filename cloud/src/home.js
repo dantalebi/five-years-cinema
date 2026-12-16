@@ -25,12 +25,15 @@ function fxHome(o) {
   if (WIDE && WIDE.addEventListener) WIDE.addEventListener('change', () => { if (o.redraw && document.querySelector('.hm, .hm-side')) o.redraw(); });
 
   // your diary, worked out once and kept a moment (Home is drawn again on every click)
-  let memo = null, memoAt = 0;
+  let memo = null;
+  const invalidate = () => { memo = null; };
+  Store.onChange(invalidate);
+  Store.onLocalChange(invalidate);
   function diary() {
-    if (memo && Date.now() - memoAt < 1500) return memo;
+    if (memo && memo.D === window.D) return memo;
     const D = window.D || {F: [], W: [], WM: []}, S = Store.data;
     const list = typeof fxDiary === 'function' ? fxDiary(D, S) : [];
-    memo = {list, D}; memoAt = Date.now();
+    memo = {list, D};
     return memo;
   }
 
@@ -112,7 +115,12 @@ function fxHome(o) {
         if (wide()) { h = news + channel() + pop; side = watchlist(6) + onThisDay(dayHits()) + friends(); }
         else h = news + channel() + friends() + pop + watchlist(14) + onThisDay(dayHits());
       } catch (e) { h = ''; side = ''; }
-      return (h ? `<div class="hm">${h}</div>` : '') + (side ? `<aside class="hm-side" aria-label="Your watchlist and the people you follow">${side}</aside>` : '');
+      const shortcuts = `<nav class="hm-shortcuts" aria-label="Quick links">
+        <a href="/activity/tonight" data-app>Tonight</a>
+        <a href="/stats" data-app>My stats</a>
+        <a href="/discover?section=waves" data-app>Film movements</a>
+      </nav>`;
+      return (h ? `<div class="hm">${shortcuts}${h}</div>` : '') + (side ? `<aside class="hm-side" aria-label="Your watchlist and the people you follow">${side}</aside>` : '');
     },
     click(b) {
       if (o.news && o.news.click(b)) return true;

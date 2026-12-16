@@ -67,13 +67,23 @@ const CAT = {v: 1, built: '2026-11-12', fields: ['tmdb', 'slug', 'title', 'year'
   const home = await p.$eval('.fx-app', e => e.innerText.replace(/\s+/g, ' '));
   ok(/147 films, from the silent era to now/.test(home), 'the lede counts the catalog', home.slice(0, 160));
   ok(/New to film\?/i.test(home) && /Essentials/.test(home) && /Searching for meaning/i.test(home), 'ways in for different viewers');
-  ok(/Postwar Cinema/.test(home) && /The New Waves/.test(home) && home.indexOf('Film Noir') < home.indexOf('French New Wave'), 'movements in the order they began, under their eras');
-  ok(/Eras and Golden Ages/i.test(home) && /Classical Hollywood/.test(home), 'eras kept apart from movements');
-  ok(/National Cinemas/i.test(home) && /Soviet Union/.test(home) && /United States/.test(home), 'national cinemas, with names for countries that no longer exist');
-  ok(/1940s/.test(home) && /Science Fiction/.test(home), 'decades and genres');
+  const tune = async key => {
+    await p.click('[data-channel="' + key + '"]');
+    return p.locator('.dx-section').innerText();
+  };
+  const eras = await tune('eras');
+  ok(/Eras and Golden Ages/i.test(eras) && /Classical Hollywood/.test(eras), 'eras kept apart from movements');
+  const countriesText = await tune('countries');
+  ok(/National Cinemas/i.test(countriesText) && /Soviet Union/.test(countriesText) && /United States/.test(countriesText), 'national cinemas, with names for countries that no longer exist');
+  await p.fill('[data-channel-find]', 'soviet');
+  ok(await p.locator('.dx-chip:visible').count() === 1, 'country search narrows the index');
+  ok(/1940s/.test(await tune('decades')) && /Science Fiction/.test(await tune('genres')), 'decades and genres');
   ok(/not endorsed or certified by TMDB/.test(home), 'TMDB attribution');
   await p.screenshot({path: path.join(OUT, 'dx-home.png'), fullPage: false});
-
+  const waves = await tune('waves');
+  ok(/Postwar Cinema/.test(waves) && /The New Waves/.test(waves) && waves.indexOf('Film Noir') < waves.indexOf('French New Wave'), 'movements in the order they began, under their eras');
+  await p.reload(); await p.waitForSelector('.dx-list');
+  ok(p.url().endsWith('?section=waves'), 'reload restores the category');
   // a movement
   await p.click('.dx-list a[href="/discover/movement/french-new-wave"]'); await p.waitForSelector('.dx-grid');
   ok(p.url().endsWith('/discover/movement/french-new-wave'), 'the movement has its own address', p.url());

@@ -2,7 +2,7 @@
 
 The code for the multi-user version of the diary: accounts, each person's own diary and plan, public profiles at `/u/<username>`, following, a friends feed, and the taste match.
 
-- **Front end:** `public/`, built by `build_cloud.py` from the same files as the current site.
+- **Front end:** `public/`, built by `build_cloud.py` from `src/`, `src/shared/`, `brand/out/` and the catalogue in `catalog/dist/`.
 - **Server:** `functions/api/[[path]].js`, which runs as Cloudflare Pages Functions.
 - **Database:** Cloudflare D1, a SQL database.
 
@@ -80,9 +80,30 @@ It's built on GitHub by `.github/workflows/catalog.yml`, which runs `catalog/bui
 
 ## Running it locally
 
+Use Python 3 and Node.js 24 with built-in SQLite. The browser suites use Playwright for Node and Chromium. Work from the `cloud/` directory. The local server runs the Pages function against a disposable database, with TMDB and Letterboxd fixtures. It needs no production credentials.
+
+```sh
+python3 build_cloud.py
+node test/server.mjs 8790
 ```
-python3 build_cloud.py               # public/ from the shared files
-node test/server.mjs 8790            # Cloudflare stand-in: D1 on node:sqlite, TMDB and Letterboxd from test/fixtures
-node test/api_test.mjs               # 48 API checks
-node test/e2e.cjs                    # two people, three devices, in a real browser (Playwright)
+
+Edit the inputs under `src/`, including `src/shared/` for the Cloud edition of the shared UI. Rebuild after edits and commit the corresponding `public/` files. The builder prepares the files in a temporary directory and replaces the offline worker last. It leaves unrelated files alone. When retiring an asset, remove its obsolete generated file as well.
+
+Stop the manual server before running the suite. Every browser suite starts with a fresh database. A busy port will fail the run.
+
+```sh
+bash test/all.sh
 ```
+
+On the Codex image with the system Chromium adapter, set `export PLAYWRIGHT_BROWSERS_PATH=/workspace/.cinema-browsers` first. Set `OUT` to an existing or new output directory outside the checkout to keep screenshots and per-suite logs together.
+
+## Diary and Stats
+
+- `src/diary.js` projects local records into dated viewings and undated films. Only `fxProfileData` decides which diary fields are included in the public export. Private Stats can use the projection directly.
+- `src/statistics.js` counts each film once, using its latest available rating. Dated rewatches add time and diary entries. An undated entry contributes to lifetime totals only. Missing runtimes contribute no minutes.
+- `src/wrapped.js` uses the same summary for a calendar year. From Diary → Stats choose a year with at least three dated entries, then select **On air**. The story poster is generated locally. Anyone sharing it should check the included name and titles.
+- For UI changes check `/stats`, the signed-in profile's Stats tab, and the public profile separately. The local view can update before the server publishes a profile.
+
+## Release
+
+Cloudflare Pages consumes the tracked site on `main`. From a clean, committed checkout, `bash deploy.sh` checks that the local revision includes the latest upstream main, runs the suite, verifies there is no build drift and pushes HEAD to main. It does not change database settings. Verify the Pages deployment status and check the deployed worker, the catalog and a signed-in Stats refresh before calling a release live. For a rollback, restore the previous tested code and its matching public assets together via a revert.

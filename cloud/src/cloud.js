@@ -81,7 +81,7 @@
       root.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.amode) { authMode = b.dataset.amode; authNote = ''; authScreen(); } });
       return;
     }
-    shell(`<header class="fx-head fx-authhead">${typeof FX_BRAND !== 'undefined' ? `${FX_BRAND.mark({h: 64, id: 'auth', cls: 'fx-authmark'})}<h1 class="fx-authword">${FX_BRAND.word({h: 40})}</h1>` : `<h1 class="fx-h1">${esc(t.site)}</h1>`}<p class="fx-lede">${esc(t.tag)}</p>${t.about ? `<p class="fx-muted fx-small fx-about">${esc(t.about)}</p>` : ''}</header>
+    shell(`<header class="fx-head fx-authhead">${typeof FX_BRAND !== 'undefined' ? `${FX_BRAND.mark({h: 64, id: 'auth', cls: 'fx-authmark'})}<h1 class="fx-authword">${FX_BRAND.word({h: 40})}</h1>` : `<h1 class="fx-h1">${esc(t.site)}</h1>`}<p class="fx-lede">${esc(t.tag)}</p></header>
       ${up ? inviter : ''}<div class="fx-years fx-seg fx-authtabs" role="tablist"><button type="button" role="tab" data-amode="in" aria-pressed="${!up}">${t.signin}</button><button type="button" role="tab" data-amode="up" aria-pressed="${up}">${t.signup}</button></div>
       <form class="fx-card fx-authf" data-auth="${authMode}" novalidate>
         <label class="fx-field"><span>${t.user}</span><input name="u" type="text" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required maxlength="24" placeholder="${esc(t.userPh)}"${bad('u')}>${fieldNote('u')}</label>
@@ -96,6 +96,7 @@
         ${up ? '' : `<p class="fx-small"><button type="button" class="fx-link" data-amode="rec">Forgot your password?</button></p>`}
         <p class="fx-muted fx-small">${t.privacy}</p>
       </form>${ask}
+      ${t.about ? `<p class="fx-muted fx-small fx-about">${esc(t.about)}</p>` : ''}
       <p class="fx-muted fx-small fx-authfoot"><a href="/about">About ${esc(C.siteName || 'TVC15')} and your privacy</a></p>`, 'fx-auth');
     pwToggles();
     root.addEventListener('click', e => {
@@ -572,9 +573,15 @@
     view: () => `<header class="fx-head"><div class="fx-hrow"><h1 class="fx-h1">Stats</h1></div>${diaryNav('stats')}</header><div class="fx-statsroot"></div>`,
     after(el) {
       const box = el.querySelector('.fx-statsroot'); if (!box || typeof fxProfile !== 'function' || !FX) return;
-      let data; try { data = JSON.parse(fxShare(FX.plan(), Object.assign({}, Store.data, {'cfg:pubdiary': null}), k => Posters.src(k))); } catch (e) { return; }
+      let data;
+      try { data = fxDiarySnapshot(FX.plan(), Store.data, k => Posters.src(k)); }
+      catch (err) {
+        console.error('Stats unavailable', err);
+        box.textContent = 'Stats couldn’t load. Try reloading this page.';
+        return;
+      }
       if (!(data.diary || []).length && !(data.seen || []).length) { box.innerHTML = '<p class="fx-muted">Log a few films and your stats will show up here.</p>'; return; }
-      fxProfile(box, 'me', '', {data, only: 'stats', keep: statsKeep, lang: () => 'en', dirHref: fxNav.director});
+      fxProfile(box, 'me', '', {data, only: 'stats', keep: statsKeep, lang: () => 'en', filmHref: fxNav.film, dirHref: fxNav.director});
     },
     click: b => !!b.closest('.fx-statsroot'),
   };
@@ -776,9 +783,14 @@
     if (S['cfg:pubwl'] === '0') return 'Only you can see your watchlist.';
     return '';
   }
+  // Private projection for this device only. Publishing still respects cfg:pubdiary.
+  function localDiary() {
+    const plan = FX ? FX.plan() : (window.D || {F: [], W: []});
+    return fxProfileData(plan, {...Store.data, 'cfg:pubdiary': null}, k => Posters.src(k));
+  }
   function ownData() {
     let d;
-    try { d = JSON.parse(fxShare(FX ? FX.plan() : (window.D || {F: [], W: []}), Object.assign({}, Store.data, {'cfg:pubdiary': null}), k => Posters.src(k))); } catch (e) { d = {diary: []}; }
+    try { d = localDiary(); } catch (err) { console.error('Diary unavailable', err); d = {diary: []}; }
     if (FR && FR.wl) d.wl = FR.wl.list().map(x => ({t: x.t, y: x.y || 0, tm: x.tm || 0, p: x.p || ''}));
     d.av = +((CloudSync.me() || {}).av) || 0;
     return d;
@@ -897,7 +909,16 @@
         if (sub.startsWith('list/')) return LISTS ? LISTS.page(name, sub.slice(5), true) : '';
         return '<div class="pf-host"></div>';
       },
-      after(root) { if (!sub) { const h = root.querySelector('.pf-host'); if (h && el && el.parentNode !== h) h.appendChild(el); } },
+      after(root) {
+        if (sub) return;
+        const h = root.querySelector('.pf-host');
+        if (!h || !el) return;
+        if (el.parentNode !== h) h.appendChild(el);
+        if (PFi && built !== ownStamp && CloudSync.me()?.username === name) {
+          PFi.updateLocal(ownData());
+          built = ownStamp;
+        }
+      },
       url: () => (sub ? '/u/' + name + '/' + sub : tabPath(name, PFi ? PFi.tab() : '')) + (!sub && /^#[a-z0-9-]{1,120}$/i.test(location.hash) ? location.hash : ''),
       left() { if (LISTS) LISTS.reset(); },
     };
@@ -924,7 +945,7 @@
     try {
       await Store.load();
       const D = Store.data['cfg:plan'] ? await planData() : {F: [], W: []};
-      const p = JSON.parse(fxShare(D, Object.assign({}, Store.data, {'cfg:pubdiary': null}), () => ''));
+      const p = fxDiarySnapshot(D, Store.data, () => '');
       (p.diary || []).forEach(add); (p.seen || []).forEach(add);
     } catch (e) {}
     return out;
@@ -963,7 +984,20 @@
   CloudSync.onSignOut(() => { location.href = '/'; });
   CloudSync.onStatus(() => FX && FX.render());
   Store.onChange(() => { planChanged(); enrichSoon(); ownStamp++; });
-  Store.onLocalChange(() => { ownStamp++; });  // your own profile is built again when you next open it
+  // Coalesce a whole log/import into one redraw, even offline with no sync response.
+  let refreshDiary = 0;
+  Store.onLocalChange(() => {
+    ownStamp++;
+    if (!refreshDiary && FX && (FX.view() === 'stats' || FX.view() === 'profile')) {
+      refreshDiary = requestAnimationFrame(() => {
+        refreshDiary = 0;
+        if (FX && root.querySelector('.fx-statsroot, .pf-host')) FX.render();
+      });
+    }
+  });
+  Store.onLocalChange(k => {
+    if (/^(v:|wx:|md:log:)/.test(k) || /^\d{4}-\d\d-\d\d$/.test(Store.data[k] || '')) enrichSoon();
+  });
   Store.onLocalChange(k => {  // logging a film (or ticking it in the plan) takes it off the watchlist
     if (!FR || !/^\d{4}-\d\d-\d\d$/.test(Store.data[k] || '')) return;
     if (/^v:/.test(k)) setTimeout(() => FR.wlSeen(k.slice(2)), 0);
