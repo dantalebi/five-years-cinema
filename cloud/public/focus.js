@@ -549,7 +549,9 @@ function mountFocus(root, D, S, opts) {
     if (!posterOn()) return '';
     if (i == null && !title) return '<span class="fx-pos none" aria-hidden="true"></span>';
     const key = i != null ? KEY(i) : 'tx:' + title, t = i != null ? F[i][0] : title, y = i != null ? F[i][1] : fxYear(title);
-    const ov = seen()['ps:' + key], src = ov ? fxTmdbImg(ov) : (i == null && md && md.p ? fxTmdbImg(md.p) : P.src(key));
+    const ov = seen()['ps:' + key];
+    const ref = {t,y,tm:i != null ? F[i][16] : md?.tm,p:md?.p};
+    const src = fxTmdbImg(ov) || fxTmdbImg(md?.p) || P.src(key) || (typeof fxCat !== 'undefined' ? fxTmdbImg(fxCat.artwork(ref)) : '');
     return `<a class="fx-pos" ${filmA(i, title, md)} tabindex="-1" aria-hidden="true"><img alt="" loading="lazy" decoding="async" data-pk="${esc(key)}" data-pt="${esc(t.replace(/\s*\(?\b(18|19|20)\d\d\b\)?\s*$/, ''))}" data-py="${y}"${src ? ` src="${src}"` : ''}><span class="fx-pt" dir="ltr">${esc(t)}</span></a>`;
   }
   const isCustom = k => /^(add|free|log):/.test(k);
@@ -736,6 +738,13 @@ function mountFocus(root, D, S, opts) {
     if (shown === null || shown > cur) shown = cur;
     const w = shown;
     let h = '';
+    if (LS && !F.length && opts.quickLog && L()==='en') {
+      const first = !fxDiary(D,seen()).length;
+      return `<section class="fx-rest start-diary"><h1 class="fx-h1">${first?'What did you watch?':'Your next screening'}</h1>
+        <p>${first?'Start with the last film you saw. We’ll use it to suggest a double bill.':'Log another film or add a few titles to your week.'}</p>
+        <div class="fx-row"><button type="button" class="fx-btn primary" data-first-log>Log a film</button>
+        <button type="button" class="fx-btn" data-golist>${t.listAdd}</button></div></section>`;
+    }
     if (LS && (w > NW || !F.length)) return `<section class="fx-rest"><h1 class="fx-h1">${F.length ? t.end : t.listH}</h1><p>${F.length ? t.listAllDone : t.listEmpty}</p><div class="fx-row"><button type="button" class="fx-btn primary" data-golist>${t.listAdd}</button></div></section>`;
     if (w > NW) return `<section class="fx-rest"><h1 class="fx-h1">${t.end}</h1><p>${t.endP}</p></section>`;
     const m = WM[w - 1], list = itemsOf(w);
@@ -996,13 +1005,19 @@ function mountFocus(root, D, S, opts) {
     // the + in the bar: log a film from wherever you are
     if (picker && picker.log && view !== 'diary') html = `<section class="fx-card fx-qlog">${pickerBox()}</section>` + html;
     const bd = view === 'week' ? fxBd(seen()) : null, chg = view !== viewShown;
-    const top = opts.brand ? opts.brand(view) : '', y0 = window.scrollY;
-    root.innerHTML = `<div class="fx fx-app${posterOn() ? ' fx-hasp' : ''}${bd ? ' fx-withbd' : ''}${chg && viewShown !== null ? ' fx-chan' : ''}" dir="${L() === 'fa' ? 'rtl' : 'ltr'}" lang="${L()}">${bd ? `<div class="fx-hero" aria-hidden="true"><img alt="" src="${fxTmdbBd(bd.p)}" srcset="${fxTmdbBd(bd.p, 'w780')} 780w, ${fxTmdbBd(bd.p)} 1280w" sizes="100vw" decoding="async"></div>` : ''}${top}${gear()}${html}${view === 'week' ? foot() + (opts.homeExtra ? opts.homeExtra() : '') : ''}${tabbar()}</div>`;
+    const top = opts.brand ? opts.brand(view, gear()) : gear(), y0 = window.scrollY;
+    root.innerHTML = `<div class="fx fx-app${posterOn() ? ' fx-hasp' : ''}${bd ? ' fx-withbd' : ''}${chg && viewShown !== null ? ' fx-chan' : ''}" dir="${L() === 'fa' ? 'rtl' : 'ltr'}" lang="${L()}">${bd ? `<div class="fx-hero" aria-hidden="true"><img alt="" src="${fxTmdbBd(bd.p)}" srcset="${fxTmdbBd(bd.p, 'w780')} 780w, ${fxTmdbBd(bd.p)} 1280w" sizes="100vw" decoding="async"></div>` : ''}${top}${html}${view === 'week' ? foot() + (opts.homeExtra ? opts.homeExtra() : '') : ''}${tabbar()}</div>`;
     // the set switches on once per visit (not on every reload); after that, changing screens changes channel
     if (chg && opts.flip !== false) { let on = viewShown === null; if (on) { try { on = !sessionStorage.getItem('fx-on'); sessionStorage.setItem('fx-on', '1'); } catch (e) {} } if (on || viewShown !== null) fxFlip(on); }
     if (just) { const c = root.querySelector('.fx-i[data-k="' + CSS.escape(just) + '"] .fx-chk[aria-pressed="true"]'); if (c) c.classList.add('just'); just = ''; }
     if (flash) { const el = root.querySelector('[data-dk="' + CSS.escape(flash) + '"], .fx-i[data-ek="' + CSS.escape(flash) + '"]'); flash = ''; if (el) { el.classList.add('hl'); el.scrollIntoView({block: 'nearest'}); } }
-    if (posterOn()) P.fill(root);
+    if (posterOn()) {
+      P.fill(root);
+      if (view === 'diary' && typeof fxCat !== 'undefined' && !fxCat.get() && ['idle','loading'].includes(fxCat.status()) && root.querySelector('img[data-pk]:not([src])')) {
+        const page = root.firstElementChild;
+        fxCat.load().then(()=>{ if (page?.isConnected) render(); },()=>{});
+      }
+    }
     if (picker) { const q = root.querySelector('.fx-pick-q'); if (q && picker.focus) { q.focus(); const n = q.value.length; q.setSelectionRange(n, n); picker.focus = false; } }
     if (xt && xt.after) xt.after(root);
     // the same screen drawn again keeps its place, even if something on it was briefly shorter
@@ -1431,7 +1446,7 @@ function mountFocus(root, D, S, opts) {
       if (!note.planReset) { note.planReset = 1; render(); setTimeout(() => { if (note.planReset) { delete note.planReset; render(); } }, 4000); return; }
       delete note.planReset; if (opts.plan) opts.plan.reset(); return;
     }
-    if (t.hasAttribute('data-qlog')) { picker = picker && picker.log ? null : {q: '', focus: true, log: true}; if (view === 'settings' || view === 'list') view = 'diary'; render(); window.scrollTo(0, 0); return; }
+    if (t.hasAttribute('data-qlog') || t.hasAttribute('data-first-log')) { picker = picker && picker.log ? null : {q: '', focus: true, log: true}; if (view === 'settings' || view === 'list') view = 'diary'; render(); window.scrollTo(0, 0); return; }
     if (t.dataset.nav) { const was = (opts.tabs || []).find(x => x.id === view); if (was && was.left && t.dataset.nav !== view) was.left(); view = t.dataset.nav; note = {}; picker = null; listNote = null; listRm = ''; if (view === 'week') shown = null; render(); window.scrollTo(0, 0); return; }
     const xt = (opts.tabs || []).find(x => x.id === view);
     if (xt && xt.click && xt.click(t, render)) return;

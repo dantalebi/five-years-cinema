@@ -115,3 +115,17 @@ Cloudflare Pages consumes the tracked site on `main`. From a clean, committed ch
 - A `note:` key belongs to one diary entry. Treat the entire account export as private. Notes are included in sync and backups, with no end-to-end encryption. Keep the public projection in `src/diary.js` explicit when adding fields.
 - For solo picks in `/activity/tonight`, the browser can estimate how a viewer rates a film relative to their average. The model uses director, genre, catalogue group, country and decade. With at least ten matching rated films, the newest fifth is held back. The model is used only if its mean absolute error on that set is lower than predicting the personal average. A win on a small sample does not establish that recommendations will be more popular.
 - `test/feat_repertory.cjs` covers the real catalogue, the public API and the owner’s backup. `test/feat_tonight.cjs` covers group choices. The test server uses synthetic metadata, so verify artwork with real network access after release.
+
+## Director credits and posters
+
+Stats groups distinct films by director. The Credits selector in private Stats shows the actual titles, including a separate list of films with missing credits. Check the selected year before comparing counts. A second viewing adds a diary entry and leaves the director’s film count unchanged.
+
+A saved director takes precedence. The diary projection can use crew credits from the metadata cache. If those are missing, `fxCat.credit` looks up the film by TMDB ID or an unambiguous title and year. The same lookup supplies artwork. The app stores poster paths from film pages under a TMDB key, and retries a failed small rendition at the film page size. Artwork availability still depends on TMDB.
+
+## Planning from a diary
+
+Choose **Plan → Start from my diary** and preview a four-week programme or a longer schedule. The diary is matched locally. Each distinct film contributes once. A viewing without a rating is a weak signal, likes and high ratings favour related films, and low ratings reduce their weight. Common credits count less than distinctive ones. The classifier groups candidates by affinity. The generator combines that score with its existing catalogue rankings and strand quotas. The visible interests are signals from the diary, not promises that a particular film will be scheduled. The preference profile is rebuilt in memory. Only accepting a preview replaces the plan.
+
+The model in Tonight has its own evaluation against the viewer’s mean. The plan builder uses a content-based heuristic with no measured acceptance rate yet. The film page and home page also show possible double bills across directors, with the shared movement, subject or genre underneath.
+
+Run `test/feat_directors.cjs` for credit recovery and `test/feat_journey.cjs` for sign-up, privacy choices, navigation, poster fallbacks and the four-week plan. Both use the isolated server started by `test/all.sh`.

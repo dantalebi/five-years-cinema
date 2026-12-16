@@ -31,7 +31,7 @@ function fxWrappedStats(data, year) {
     year: y, n: unique.length, viewings: d.length, hours: Math.round(mins / 60), days: dates.length, streak: dates.length ? streak : 0, perDay: perDay ? perDay[1] : 0,
     rewatches: d.filter(e => e.rw).length, likes: d.filter(e => e.h).length, reviews: d.filter(e => e.rv).length,
     avg: average || 0, five: d.filter(e => +e.r === 10).length,
-    top, dirs: by(d, e => String(e.d || '').split(',').map(s => s.trim())).slice(0, 3),
+    top, dirs: by(unique, FilmStats.directors).slice(0, 3),
     genres: by(d, e => (e.g || []).map(g => FX_WGEN[g])).slice(0, 3),
     countries: by(d, e => (e.c || []).map(c => { try { return regions ? regions.of(c) : c; } catch (er) { return c; } })).slice(0, 3),
     months, busy, first: asc[0], last: asc[asc.length - 1],

@@ -216,7 +216,8 @@ function fxProfile(root, id, focusId, opts) {
     return `<ol class="fx-top">${rows.map(r => `<li><bdi>${nm(r[0])}</bdi><span class="fx-rn"><bdi>${mode === 'n' ? esc(faDigits(T().films(r[1]))) : avgTxt(r[3]) + ', ' + fa(r[2])}</bdi></span></li>`).join('')}</ol>`;
   }
   const card = (title, tools, body) => `<section class="fx-card"><div class="fx-cardh"><h2>${title}</h2>${tools || ''}</div>${body}</section>`;
-  const dirsOf = f => String(f.d || '').split(/,\s*|،\s*/).filter(Boolean);
+  const dirsOf = FilmStats.directors;
+  let awaitingCredits = false;
   // ---- every film they've watched, and their watchlist: poster grids ----
 
   function gridCell(f, extra) {
@@ -270,21 +271,45 @@ function fxProfile(root, id, focusId, opts) {
     return `<section class="fx-card st-calendar">${caption}${menu}${list || calendar}</section>`;
   }
 
+  function creditsView(films) {
+    const index = new Map();
+    for (const f of films) {
+      const names = dirsOf(f);
+      for (const name of names.length ? names : ['']) {
+        if (!index.has(name)) index.set(name,[]);
+        index.get(name).push(f);
+      }
+    }
+    const names = [...index.keys()].filter(Boolean).sort((a,b)=>a.localeCompare(b,'en'));
+    const missing = index.get('') || [];
+    const choice = opts.keep.credit;
+    const selected = index.get(choice) || [];
+    const option = (name,label) => `<option value="${esc(name)}"${choice===name?' selected':''}>${esc(label)}</option>`;
+    return `<div class="st-credits"><label>Films by director
+      <select data-credits><option value="">Choose a director…</option>
+        ${missing.length?option('@missing','Missing credits ('+missing.length+')'):''}
+        ${names.map(n=>option(n,n+' ('+index.get(n).length+')')).join('')}</select></label>
+      <small>Each film counts once, including rewatches.${missing.length?' Director unknown for '+missing.length+(missing.length===1?' film.':' films.'):''}</small>
+      <ul>${(choice==='@missing'?missing:choice?selected:[]).map(f=>`<li>${titleOf(f)}</li>`).join('')}</ul></div>`;
+  }
   function statsView() {
     // all time also counts the films marked watched with no diary entry, as Letterboxd's stats do
     const t = T(), d = inYear(), extra = year === 'all' ? data.seen : [], {films, minutes, average} = FilmStats.summary(d, extra), mw = [['n', t.most], ['r', t.best]];
-    if (opts.only === 'stats') {
-      const C = fxCat.get();
-      if (C) {
-        for (const f of films) {
-          if (Array.isArray(f.c) && f.c.length) continue;
-          const row = fxCat.find(f);
-          if (row && row.c.length && (!f.tm || row.tm === +f.tm)) f.c = row.c.map(i => C.countries[i]);
-        }
-      } else if (['idle','loading'].includes(fxCat.status()) && films.some(f=>!f.c?.length)) {
-        // Keep the diary usable while the same-origin catalogue loads. Ignore stale views.
-        fxCat.load().then(()=>{ if (root.isConnected) render(); },()=>{});
+    const local = opts.only === 'stats';
+    const C = fxCat.get();
+    if (C && local) {
+      for (const f of films) {
+        if (Array.isArray(f.c) && f.c.length) continue;
+        const row = fxCat.credit(f);
+        if (row?.c.length) f.c = row.c.map(i => C.countries[i]);
       }
+    }
+    if (!C && !awaitingCredits && ['idle','loading'].includes(fxCat.status()) &&
+        films.some(f=>!String(f.d || '').trim() || (local && !f.c?.length))) {
+      awaitingCredits = true;
+      fxCat.load().then(()=>{
+        if (root.isConnected && (local || tab === 'stats')) render();
+      },()=>{}).finally(()=>{ awaitingCredits = false; });
     }
     const hasMeta = films.some(f => Array.isArray(f.g) || Array.isArray(f.c));
     // the headline numbers
@@ -327,7 +352,7 @@ function fxProfile(root, id, focusId, opts) {
       const rows = ranked(tally(films, pick), stv.gm, 10);
       h += card(t.gcl, `<div class="fx-segs">${seg('gcl', [['g', t.genres], ['c', t.countries], ['l', t.languages]])}${seg('gm', mw)}</div>`, barList(rows, stv.gm, label[stv.gcl]));
     }
-    opts.dirLinks = true; h += card(t.dirsH, seg('dir', mw), nameList(ranked(tally(films, dirsOf), stv.dir, 10), stv.dir)); opts.dirLinks = false;
+    opts.dirLinks = true; h += card(t.dirsH, seg('dir', mw), nameList(ranked(tally(films, dirsOf), stv.dir, 10), stv.dir) + (local && opts.keep && films.length ? creditsView(films) : '')); opts.dirLinks = false;
     if (hasMeta) h += card(t.cast, seg('cast', mw), nameList(ranked(tally(films, f => f.ca || []), stv.cast, 10), stv.cast));
     const mins = d.reduce((a, e) => a + (+e.m || 0), 0);
     h += `<section class="fx-card"><h2>${t.totals}</h2><div class="fx-eye fx-strip"><span class="fx-tw">${[t.films(d.length), t.runtime + ' ' + t.hmf(mins), d.filter(e => e.r).length + ' ' + t.rated, d.filter(e => e.h).length + ' ' + t.liked, d.filter(e => e.rv).length + ' ' + t.reviewed].map(x => '<span>' + esc(faDigits(x)) + '</span>').join('')}</span></div></section>`;
@@ -335,6 +360,16 @@ function fxProfile(root, id, focusId, opts) {
   }
   function render() {
     const t = T();
+    if (opts.only !== 'stats') {
+      const items = [...(data.now?.films || data.films || []), ...data.diary, ...data.seen, ...(data.wl || [])];
+      for (const item of items) {
+        if (!item || okPoster(item.p)) continue;
+        const filled = fxCat.illustrated(item);
+        if (okPoster(filled.p)) item.p = filled.p;
+        else if (!fxCat.get() && opts.fill) { opts.fill(item); break; }
+      }
+      withP = items.some(f=>f && okPoster(f.p));
+    }
     if (opts.only === 'stats') {
       // inside the app the page is redrawn often: the year and the cards' choices are kept across redraws (opts.keep)
       if (opts.keep) { if (opts.keep.year !== undefined && year === null) year = opts.keep.year; else opts.keep.year = year; Object.assign(stv, opts.keep.stv || {}); opts.keep.stv = Object.assign({}, stv); }
@@ -408,6 +443,12 @@ function fxProfile(root, id, focusId, opts) {
     }
   });
   root.addEventListener('change', e => {
+    if (opts.keep && e.target.matches('[data-credits]')) {
+      opts.keep.credit = e.target.value;
+      render();
+      root.querySelector('[data-credits]')?.focus({preventScroll:true});
+      return;
+    }
     if (opts.keep && e.target.matches('[data-st-month]')) {
       opts.keep.month = e.target.value;
       render();

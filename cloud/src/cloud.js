@@ -25,11 +25,11 @@
 
   const GT = {
     en: {
-      site: C.siteName || 'Film Diary', tag: 'A film diary with a plan. Log what you watch, follow your friends, and pick tonight’s film together.', langL: 'فارسی',
+      site: C.siteName || 'Film Diary', tag: 'Log the films you see. Find the next one in a friend’s favourites or a programme of your own.', langL: 'فارسی',
       about: 'Named after “TVC 15,” David Bowie’s song about a television set that swallows people whole.',
       signin: 'Sign in', signup: 'Create an account', user: 'Username', userPh: 'Letters, numbers and underscores', pass: 'Password', passNew: 'Password (at least 8 characters)', name: 'Your name', namePh: 'Shown on your profile', code: 'Invite code',
-      pub: 'Make my profile public (people can see your diary and follow you)', go: 'Sign in', make: 'Create account', working: 'One moment…', short: 'Your password needs at least 8 characters.',
-      privacy: 'Your password is scrambled on your device before it’s sent, so the site never sees it. No email or phone number required.',
+      pub: 'Public profile · Anyone can read my diary and reviews. Members can follow me.', go: 'Sign in', make: 'Create account', working: 'One moment…', short: 'Your password needs at least 8 characters.',
+      privacy: 'No email or phone number required. You’ll get a recovery key when you sign up.',
       h0: 'Build your plan', p0: 'Choose how long and how many films a week, and get a schedule made for you from the Discover catalog: film history, great directors, recent films and popular favorites, mixed week by week. It leaves out what you’ve already logged.', b0: 'Build your plan',
       h1: 'Make your own list', p1: 'Search for films and add them. Your list is split into weeks, so you only ever see this week’s films.', b1: 'Start a list',
       h2: 'Start from your Letterboxd watchlist', p2: 'Export your data on letterboxd.com (Settings → Data → Export your data), then upload watchlist.csv or any list. You can bring in your full history (the .zip) from Settings later.', b2: 'Upload a .csv',
@@ -60,6 +60,7 @@
 
   // ================= signed out =================
   let authMode = 'in', authNote = '', cfg = null, join = null, authVals = {}, authField = '';  // join: an invite link being used ({code, by})
+  const progress = step => `<div class="join-steps" aria-label="Step ${step} of 3">${['Account','Recovery','First steps'].map((label,i)=>`<span ${i+1===step?'aria-current="step"':''} class="${i<step?'reached':''}">${label}</span>`).join('')}</div>`;
   async function authScreen() {
     fresh();
     if (!cfg) { const r = await CloudSync.config(); cfg = r.ok ? r.j : {}; }
@@ -76,13 +77,14 @@
     const ask = up && cfg.code && !(join && join.by) ? `<p class="fx-muted fx-small au-ask">No invite? Ask someone on ${esc(C.siteName || 'TVC15')} for a link${contact}.</p>` : '';
     if (up && cfg.closed) {
       shell(`<header class="fx-head fx-authhead">${typeof FX_BRAND !== 'undefined' ? `${FX_BRAND.mark({h: 64, id: 'auth', cls: 'fx-authmark'})}<h1 class="fx-authword">${FX_BRAND.word({h: 40})}</h1>` : `<h1 class="fx-h1">${esc(t.site)}</h1>`}<p class="fx-lede">${esc(t.tag)}</p></header>
-        <div class="fx-years fx-seg fx-authtabs" role="tablist"><button type="button" role="tab" data-amode="in" aria-pressed="false">${t.signin}</button><button type="button" role="tab" data-amode="up" aria-pressed="true">${t.signup}</button></div>
+        <div class="fx-years fx-seg fx-authtabs" role="group" aria-label="Account access"><button type="button" data-amode="in" aria-pressed="false">${t.signin}</button><button type="button" data-amode="up" aria-pressed="true">${t.signup}</button></div>
         <section class="fx-card"><h2>Not taking new members right now</h2><p class="fx-muted">${esc(C.siteName || 'TVC15')} is closed to new accounts for the moment${contact ? `. To ask about it${contact.replace(/^, or /, ', ')}` : ''}.</p></section>`, 'fx-auth');
       root.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.amode) { authMode = b.dataset.amode; authNote = ''; authScreen(); } });
       return;
     }
     shell(`<header class="fx-head fx-authhead">${typeof FX_BRAND !== 'undefined' ? `${FX_BRAND.mark({h: 64, id: 'auth', cls: 'fx-authmark'})}<h1 class="fx-authword">${FX_BRAND.word({h: 40})}</h1>` : `<h1 class="fx-h1">${esc(t.site)}</h1>`}<p class="fx-lede">${esc(t.tag)}</p></header>
-      ${up ? inviter : ''}<div class="fx-years fx-seg fx-authtabs" role="tablist"><button type="button" role="tab" data-amode="in" aria-pressed="${!up}">${t.signin}</button><button type="button" role="tab" data-amode="up" aria-pressed="${up}">${t.signup}</button></div>
+      ${up ? inviter : ''}<div class="fx-years fx-seg fx-authtabs" role="group" aria-label="Account access"><button type="button" data-amode="in" aria-pressed="${!up}">${t.signin}</button><button type="button" data-amode="up" aria-pressed="${up}">${t.signup}</button></div>
+      ${up ? progress(1) : ''}
       <form class="fx-card fx-authf" data-auth="${authMode}" novalidate>
         <label class="fx-field"><span>${t.user}</span><input name="u" type="text" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required maxlength="24" placeholder="${esc(t.userPh)}"${bad('u')}>${fieldNote('u')}</label>
         ${up ? `<label class="fx-field"><span>${t.name}</span><input name="n" type="text" dir="auto" maxlength="60" autocomplete="name" placeholder="${esc(t.namePh)}"></label>` : ''}
@@ -90,7 +92,7 @@
         ${up && cfg.mail ? `<label class="fx-field"><span>Email <span class="au-optl">(optional)</span></span><input name="e" type="email" dir="ltr" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254"${bad('e')}>${fieldNote('e') || '<small class="fx-fsub">Only to reset your password if you forget it. Nobody else sees it.</small>'}</label>` : ''}
         ${up && cfg.code && !join ? `<label class="fx-field"><span>${t.code}</span><input name="c" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" required${bad('c')}>${fieldNote('c')}</label>` : ''}
         ${up && join ? `<input type="hidden" name="c" value="${esc(join.code)}">` : ''}
-        ${up ? `<label class="fx-check"><input type="checkbox" name="pub" checked> ${t.pub}</label>` : ''}
+        ${up ? `<label class="fx-check"><input type="checkbox" name="pub" ${authVals.pub === false ? '' : 'checked'}> ${t.pub}</label>` : ''}
         <div class="fx-row"><button type="submit" class="fx-btn primary">${up ? t.make : t.go}</button></div>
         ${authNote && !authField ? `<p class="fx-note ${authNote === t.working ? 'busy' : 'bad'}">${esc(authNote)}</p>` : ''}
         ${up ? '' : `<p class="fx-small"><button type="button" class="fx-link" data-amode="rec">Forgot your password?</button></p>`}
@@ -101,7 +103,11 @@
     pwToggles();
     root.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.amode) { authMode = b.dataset.amode; authNote = ''; authField = ''; authScreen(); }
+      if (b.dataset.amode) {
+        const pub = root.querySelector('input[name=pub]');
+        if (pub) authVals.pub = pub.checked;
+        authMode = b.dataset.amode; authNote = ''; authField = ''; authScreen();
+      }
     });
     // what was typed before an error, back in place; the field the error's about, ready to fix
     const F = root.querySelector('form[data-auth]');
@@ -120,9 +126,13 @@
       const f = e.target, u = f.elements.u.value.trim().toLowerCase(), p = f.elements.p.value, t2 = T();
       // what was typed stays typed, whatever goes wrong
       const em = f.elements.e ? f.elements.e.value.trim() : '';
-      authVals = {u: f.elements.u.value, n: f.elements.n ? f.elements.n.value : '', e: em, c: f.elements.c && f.elements.c.type !== 'hidden' ? f.elements.c.value : '', p};
+      authVals = {pub: f.elements.pub?.checked ?? authVals.pub, u: f.elements.u.value, n: f.elements.n ? f.elements.n.value : '', e: em, c: f.elements.c && f.elements.c.type !== 'hidden' ? f.elements.c.value : '', p};
       if (authMode === 'up' && !/^[a-z0-9_]{3,24}$/.test(u)) { authNote = CloudSync.say('username'); authField = 'u'; authScreen(); return; }
-      if (!u || !p) return;
+      if (!u || !p) {
+        authField = !u ? 'u' : 'p';
+        authNote = !u ? 'Enter your username.' : 'Enter your password.';
+        authScreen(); return;
+      }
       if (authMode === 'up' && p.length < 8) { authNote = t2.short; authField = 'p'; authScreen(); return; }
       if (authMode === 'up' && em && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { authNote = CloudSync.say('email'); authField = 'e'; authScreen(); return; }
       const note = f.querySelector('.fx-note') || f.appendChild(Object.assign(document.createElement('p'), {className: 'fx-note busy'}));
@@ -274,12 +284,12 @@
   }
   // a recovery key, shown once: copy it or download it, then carry on
   // while the recovery key is on screen, nothing (a sync bringing your plan in, say) replaces it
-  let keyHold = false;
+  let keyHold = false, firstSetup = false;
   function keyScreen(rk, isNew, then, sentTo) {
     keyHold = true;
     fresh();
-    shell(`<header class="fx-head"><div class="fx-eye">${isNew ? 'One more thing' : 'Password reset'}</div><h1 class="fx-h1">Your recovery key</h1>
-      <p class="fx-lede">${isNew ? 'If you ever forget your password, this key and your username get you back in.' : 'Your password is changed, and you’re signed out everywhere else. Your old recovery key is used up; here’s a new one.'} Save it now: it won’t be shown again.</p></header>
+    shell(`<header class="fx-head"><div class="fx-eye">${isNew ? progress(2) : 'Password reset'}</div><h1 class="fx-h1">Your recovery key</h1>
+      <p class="fx-lede">${isNew ? 'If you ever forget your password, this key and your username get you back in.' : 'Your password is changed, and you’re signed out everywhere else. Your old recovery key is used up; here’s a new one.'} Save it now. You’ll only see it once.</p></header>
       <section class="fx-card ac-key"><code class="ac-keybig" dir="ltr">${esc(rk)}</code>
         <div class="fx-row"><button type="button" class="fx-btn" data-kcopy>Copy</button><button type="button" class="fx-btn" data-kdl>Download as a text file</button></div>
         <label class="fx-check"><input type="checkbox" data-kok> I’ve saved my recovery key somewhere safe</label>
@@ -294,7 +304,7 @@
         a.href = URL.createObjectURL(new Blob([`${C.siteName || 'TVC15'} recovery key\nUsername: ${me.username || ''}\nRecovery key: ${rk}\n\nKeep this somewhere safe. With your username, it resets your password.\n`], {type: 'text/plain'}));
         a.download = (C.siteName || 'TVC15') + '-recovery-key.txt'; document.body.appendChild(a); a.click(); a.remove();
       }
-      if (b.hasAttribute('data-knext')) { keyHold = false; then(); }
+      if (b.hasAttribute('data-knext')) { keyHold = false; firstSetup = isNew; then(); }
     });
   }
 
@@ -430,13 +440,17 @@
           Store.set('md:' + k, JSON.stringify({tm: m.id || 0, t, y, d: d.d || '', m: d.m || 0, p: d.p || m.p || ''})); n++;
         } catch (e) {}
       });
-      const todo = Object.keys(Store.data).filter(k => (k.startsWith('md:log:') || k.startsWith('md:wx:')) && !tried.has(k)).map(k => { try { return [k, JSON.parse(Store.data[k])]; } catch (e) { return [k, null]; } })
-        .filter(([, md]) => md && md.tm && (md.d === undefined || !md.p));
-      await pool(todo, 3, async ([k, md]) => {
+      const todo = Object.keys(Store.data).filter(k => (k.startsWith('md:log:') || k.startsWith('md:wx:')) && !tried.has(k)).map(k => { try { return [k, JSON.parse(Store.data[k]), Store.data[k]]; } catch (e) { return [k, null]; } })
+        .filter(([, md]) => md && +md.tm > 0 && (!String(md.d || '').trim() || !md.p));
+      await pool(todo, 3, async ([k, md, before]) => {
         tried.add(k);
         try {
+          if (Store.data[k] !== before) return;
           const d = await Posters.details(md.tm);
-          Store.set(k, JSON.stringify(Object.assign({}, md, {d: d.d || md.d || '', m: d.m || md.m || 0, p: d.p || md.p || ''})));
+          if (Store.data[k] !== before || !Store.data[k.slice(3)]) return;
+          const next = {...md, d: String(md.d || '').trim() || d.d || '', m: md.m || d.m || 0, p: md.p || d.p || ''};
+          if (JSON.stringify(next) === before) return;
+          Store.set(k, JSON.stringify(next));
           const v = Store.data[k.slice(3)]; if (d.p && v) Posters.put('tx:' + String(v).slice(2), d.p);
           if (++n % 10 === 0 && FX) FX.render();
         } catch (e) {}
@@ -494,7 +508,8 @@
   // the owner's page: the site's numbers and every account (the server answers only its owner)
   const ADMIN = typeof fxAdmin === 'function' ? fxAdmin(CloudSync, {redraw: () => FX && FX.render(), news: () => NEWS ? NEWS.list() : [], onNews: () => NEWS && NEWS.reload()}) : null;
   // the top of each main screen: the wordmark, which takes you home
-  const brandBar = () => `<div class="fx-topbar"><a class="fx-brand" href="/" aria-label="${esc(C.siteName || 'TVC15')}, home">${FX_BRAND.word({h: 15})}</a></div>`;
+  const brandBar = (corner = null) => `<div class="fx-topbar${corner === null ? '' : ' cinema-nav'}"><a class="fx-brand" href="/" aria-label="${esc(C.siteName || 'TVC15')}, home">${FX_BRAND.word({h: 15})}</a>
+    ${corner === null ? '' : `<nav aria-label="Quick links"><a href="/discover" data-find-film aria-label="Search films and directors"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><span>Search</span></a><a href="/plan/new">Plan</a><a href="/activity/tonight">Tonight</a></nav>${corner}`}</div>`;
   // ---- addresses: each screen has one (nav.js), so Back steps through the app and any screen can be reloaded or shared ----
   const VIEWS = {'/plan/new': 'build', '/about': 'about', '/admin': 'admin', '/invite': 'invite', '/news': 'news', '/week': 'week', '/diary': 'diary', '/stats': 'stats', '/settings': 'settings', '/plan': 'plan', '/list': 'list'};
   const pathOf = v => v === 'profile' ? PV.url() : v === 'week' && HM ? '/' : v === 'settings' ? '/settings' + (FX && FX.section() ? '/' + FX.section() : '') : v === 'build' ? '/plan/new' : v === 'friends' ? (FR ? FR.path() : '/activity') : v === 'discover' && DX ? DX.url() : v === 'popular' && POP ? POP.url() : v === 'film' && FP ? FP.url() : v === 'director' && FP ? FP.dirUrl() : '/' + v;
@@ -528,6 +543,11 @@
     if (!/^\/((u|film|director|discover|popular|activity|week|diary|stats|settings|plan|list|about|admin|invite|news)(\/|\?|#|$)|$)/.test(href)) return;
     if (/^\/film\//.test(href)) seqFrom(a, href);
     e.preventDefault(); FX.closeSheet(); fxNav.open(href);
+    if (a.hasAttribute('data-find-film')) {
+      const focusSearch = () => root.querySelector('[data-dx-q]')?.focus();
+      if (fxCat.get()) focusSearch();
+      else fxCat.load().then(()=>requestAnimationFrame(focusSearch),()=>{});
+    }
   });
   // a film opened from a row or grid of films: its page steps to the one before or after it (buttons, a swipe, the arrow
   // keys) in place of this page, so Back still returns to the row or grid in one step, however many films you went through
@@ -637,7 +657,7 @@
     FX = mountFocus(root, D, S, {posters: Posters, settings: CloudSync, letterboxd: LBX, list: kind === 'list' ? listAdapter() : null, plan: {reset, own: kind === 'own'},
       tabs: [FR, PM, DX, FP && FP.film, FP && FP.director, STATS, planner(true), ABOUT, PV, POP, ADMIN, INV, NEWS && NEWS.tab].filter(Boolean), tabsFirst: !!FR, settingsGear: true, noLang: true, quickLog: true, startView: startView(), settingsExtra: homeChoice,
       fullView: PM ? 'plan' : '', filmHref: fxNav.film, diaryNav, accountUI: AC ? where => AC.ui(where, () => FX && FX.render()) : null,
-      topButton: AC ? on => AC.corner(on) : null, brand: v => v === 'film' || v === 'director' || v === 'build' ? '' : brandBar(), homeLabel: HM ? 'Home' : '', homeExtra: HM ? () => HM.html() : null, weekFold: HM ? 4 : 0, profileMore: true, onView: v => fxNav.note(pathOf(v)), onSettings: x => fxNav.note('/settings' + (x ? '/' + x : ''), x ? {fromIdx: 1} : {}),
+      topButton: AC ? on => AC.corner(on) : null, brand: (v, corner) => brandBar(corner), homeLabel: HM ? 'Home' : '', homeExtra: HM ? () => HM.html() : null, weekFold: HM ? 4 : 0, profileMore: true, onView: v => fxNav.note(pathOf(v)), onSettings: x => fxNav.note('/settings' + (x ? '/' + x : ''), x ? {fromIdx: 1} : {}),
       // a section's back link: to the list it was opened from, or to Settings when it was opened some other way
       settingsBack: () => { if (fxNav.state().fromIdx) history.back(); else fxNav.open('/settings', 'replace'); }, modal: {open: fxNav.modal, close: fxNav.unmodal}});
     const logTo = (t, y, md) => FX && FX.logFilm(t, y, md);
@@ -677,7 +697,7 @@
     const gen = typeof fxPlanner === 'function' ? `<section class="fx-card"><h2>Build a new plan</h2><p class="fx-muted">A schedule made from the Discover catalog, with your choice of length, pace and balance. It leaves out everything you’ve logged, so it’s worth rebuilding after you bring in your Letterboxd history.</p><div class="fx-row"><a class="fx-btn" href="/plan/new" data-app>Build a new plan</a></div></section>` : '';
     return gen + `<section class="fx-card"><h2>Open the app on</h2><div class="fx-row"><button type="button" class="fx-btn${act ? '' : ' primary'}" data-home="week">Home</button><button type="button" class="fx-btn${act ? ' primary' : ''}" data-home="friends">Activity</button></div></section>`;
   }
-  function reset() { unlinkPlan(window.D); Store.set('cfg:since', null); Store.set('cfg:plan', null); kind = ''; onboard(); window.scrollTo(0, 0); }
+  function reset() { firstSetup = false; unlinkPlan(window.D); Store.set('cfg:since', null); Store.set('cfg:plan', null); kind = ''; onboard(); window.scrollTo(0, 0); }
   // before a plan goes: the diary entries that lean on it are rewritten to stand on their own (focus.js, fxUnlink)
   function unlinkPlan(D) {
     if (!D || !Array.isArray(D.F) || typeof fxUnlink !== 'function') return 0;
@@ -706,11 +726,12 @@
     // three ways in, as big buttons: a diary straight away (the shortest), a plan made for you, or a Letterboxd watchlist;
     // the old site's file folded away (hardly anyone needs it). Nothing here is final: Settings → Your plan changes it.
     shell(`<header class="fx-head"><div class="fx-hrow"><div class="fx-eye">${esc(t.hi(me ? me.username : ''))}</div></div><h1 class="fx-h1">${intro === 'retired' ? 'Your diary is all here' : 'You’re in'}</h1>
-      <p class="fx-lede">How do you want to start? You can change this any time in Settings.</p></header>
+      <p class="fx-lede">Where would you like to begin? You can change your plan in Settings and keep every diary entry.</p></header>
       ${intro === 'retired' ? `<section class="fx-card ob-retired"><h2>Time for a plan of your own</h2><p>“Five Years of Cinema” was one person’s plan, and TVC15 doesn’t offer it anymore. Your diary, ratings, reviews and likes are all still here. Choose how you’d like to fill your weeks from now on.</p></section>` : ''}
+      ${intro === 'retired' || !firstSetup ? '' : progress(3)}
       <div class="ob-opts">
         <button type="button" class="ob-opt primary" data-ostart="list"><b>Just keep a diary</b><span>Log what you watch and follow your friends. You can add a plan later.</span></button>
-        ${typeof fxPlanner === 'function' ? `<button type="button" class="ob-opt" data-obuild><b>Make me a plan</b><span>Answer a few questions and get films week by week, from film history to new releases.</span></button>` : ''}
+        ${typeof fxPlanner === 'function' ? `<button type="button" class="ob-opt" data-obuild><b>Make me a plan</b><span>Choose your pace and interests, then preview your first few weeks.</span></button>` : ''}
         <label class="ob-opt fx-file"><b>Start from my Letterboxd watchlist</b><span>Upload watchlist.csv from your Letterboxd export. Your whole history can come in later, from Settings.</span><input type="file" accept=".csv,text/csv" data-oimport multiple></label>
       </div>
       <p class="fx-note" data-oprog ${busy ? '' : 'hidden'}></p>
@@ -826,7 +847,7 @@
       fill: f => {
         if (typeof fxCat === 'undefined') return null;
         if (!fxCat.get()) { if (fxCat.status() === 'idle') fxCat.load().then(rer, () => {}); return null; }
-        const c = fxCat.find({t: String(f.t || '').replace(/\s*\(\d{4}\)\s*$/, ''), y: +f.y || 0});
+        const c = fxCat.credit(f);
         return c && c.tm > 0 ? {tm: c.tm, p: /^\/[A-Za-z0-9._-]+$/.test(c.p || '') ? 'https://image.tmdb.org/t/p/w185' + c.p : ''} : null;
       },
       // the tab's address follows the tab (Back still leaves the profile in one step)

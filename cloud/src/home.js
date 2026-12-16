@@ -37,6 +37,20 @@ function fxHome(o) {
     return memo;
   }
 
+  function afterFilm() {
+    const C = U.get(), recent = diary();
+    if (!C || !recent.list.length) return '';
+    const mk = U.marks(FR?.wl);
+    if (!recent.next) {
+      const e = recent.list[0], row = e.i != null && recent.D.F[e.i];
+      const first = U.credit(row ? {t:row[0],y:row[1],tm:row[16]} : e.md || e);
+      recent.next = first ? {first,picks:Repertory.pairings(C,first,mk)} : {};
+    }
+    const {first,picks} = recent.next;
+    if (!picks?.length) return '';
+    return sec('hm-after','After <i>'+esc(first.t)+'</i>',more('/plan/new','Plan a series'),U.pairingRow(picks,mk));
+  }
+
   function friends() {
     if (!FR) return '';
     const rows = FR.recent ? FR.recent(3) : null;  // three on Home; All activity has the rest
@@ -45,6 +59,7 @@ function fxHome(o) {
     if (!rows.length) return sec('hm-fr', 'From people you follow', '', `<p class="fx-muted">Follow people to see what they’re watching. ${more('/activity/people', 'Find people')}</p>`);
     const av = e => typeof fxAvatar === 'function' ? fxAvatar(e.u, e.n, e.a, 's') : '';
     return sec('hm-fr', 'From people you follow', more('/activity', 'All activity'), `<ul class="hm-feed">${rows.map(e => {
+      e = U.illustrated(e);
       const href = filmHref(e), title = U.bare(String(e.t));
       return `<li><a class="hm-fpos" href="${esc(href)}" data-app aria-hidden="true" tabindex="-1">${okPoster(e.p) ? `<img src="${esc(small(e.p))}" alt="" loading="lazy">` : ''}</a>`
         + `<div class="hm-fb"><div class="hm-fw"><a href="/u/${esc(e.u)}">${av(e)}<b dir="auto">${esc(e.n || '@' + e.u)}</b></a>${e.id ? `<a class="hm-fwhen" href="/u/${esc(e.u)}#${esc(e.id)}">${esc(ago(e.w))}</a>` : `<span>${esc(ago(e.w))}</span>`}</div>`
@@ -59,7 +74,7 @@ function fxHome(o) {
     const list = FR.wl.list().slice().sort((a, b) => (+b.at || 0) - (+a.at || 0));
     if (!list.length) return '';
     return sec('hm-wl', `Your watchlist <span class="hm-count">${num(list.length)}</span>`, `<button type="button" class="fx-link hm-more" data-hm-pick>Pick one for me</button>`,
-      `<ul class="hm-strip">${list.slice(0, n).map(f => `<li><a class="hm-sp" href="${esc(filmHref(f))}" data-app title="${esc(f.t + (f.y ? ' (' + f.y + ')' : ''))}">${okPoster(f.p) ? `<img src="${esc(small(f.p))}" alt="" loading="lazy">` : `<span>${esc(f.t)}</span>`}</a></li>`).join('')}</ul>`);
+      `<ul class="hm-strip">${list.slice(0, n).map(U.illustrated).map(f => `<li><a class="hm-sp" href="${esc(filmHref(f))}" data-app title="${esc(f.t + (f.y ? ' (' + f.y + ')' : ''))}">${okPoster(f.p) ? `<img src="${esc(small(f.p))}" alt="" loading="lazy">` : `<span>${esc(f.t)}</span>`}</a></li>`).join('')}</ul>`);
   }
 
   // films you watched on this day in other years
@@ -112,13 +127,14 @@ function fxHome(o) {
       let h = '', side = '';
       try {
         const news = o.news ? o.news.card() : '', pop = o.pop ? o.pop.teaser('friends') : '';
-        if (wide()) { h = news + channel() + pop; side = watchlist(6) + onThisDay(dayHits()) + friends(); }
-        else h = news + channel() + friends() + pop + watchlist(14) + onThisDay(dayHits());
+        const next = afterFilm();
+        if (wide()) { h = news + next + channel() + pop; side = watchlist(6) + onThisDay(dayHits()) + friends(); }
+        else h = news + next + channel() + friends() + pop + watchlist(14) + onThisDay(dayHits());
       } catch (e) { h = ''; side = ''; }
       const shortcuts = `<nav class="hm-shortcuts" aria-label="Quick links">
-        <a href="/activity/tonight" data-app>Tonight</a>
+        <a href="/discover?section=series" data-app>Four in Focus</a>
         <a href="/stats" data-app>My stats</a>
-        <a href="/discover?section=waves" data-app>Film movements</a>
+        <a href="/discover?section=waves" data-app>Movements</a>
       </nav>`;
       return (h ? `<div class="hm">${shortcuts}${h}</div>` : '') + (side ? `<aside class="hm-side" aria-label="Your watchlist and the people you follow">${side}</aside>` : '');
     },

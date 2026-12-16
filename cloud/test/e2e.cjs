@@ -40,6 +40,10 @@ let fails = 0; const ok = (c, what, x) => { console.log((c ? 'ok   ' : 'FAIL ') 
   await a.waitForSelector('[data-omove]', {state: 'attached', timeout: 15000});
   ok(true, 'signed up → setup screen');
   const reqs = []; a.on('request', r => { if (r.url().includes('/api/')) reqs.push(r.method() + ' ' + new URL(r.url()).pathname); });
+  // Hold the automatic feed until we have counted the imported diary alone.
+  let releaseFeed;
+  const feedReady = new Promise(resolve => { releaseFeed = resolve; });
+  await a.route('**/api/lb/danial_lb', async route => { await feedReady; await route.continue(); });
   await a.setInputFiles('[data-omove]', path.join(OUT, 'film-diary-move.json'));
   await a.waitForSelector('.fx-tabbar', {timeout: 20000}); await a.waitForTimeout(1500);
   ok(await a.evaluate(() => Store.data['cfg:plan']) === 'own', 'his own plan came over (cfg:plan = own)');
@@ -47,7 +51,9 @@ let fails = 0; const ok = (c, what, x) => { console.log((c ? 'ok   ' : 'FAIL ') 
   ok(await a.evaluate(() => Store.data['cfg:since']) === '2026-11-02', 'plan start taken from the first tick', await a.evaluate(() => Store.data['cfg:since']));
   ok(await diaryCount(a) === 4, 'diary: 2 plan ticks + 2 logs', await diaryCount(a));
   ok(reqs.includes('PUT /api/plan') && reqs.some(r => r === 'POST /api/sync'), 'plan saved and diary synced to the server', reqs.slice(0, 6));
-  await a.waitForTimeout(2500);
+  releaseFeed();
+  await a.waitForFunction(()=>fxDiary(window.D, Store.data).length===6, null, {timeout:15000});
+  await a.waitForFunction(()=>!CloudSync.unsent() && CloudSync.status().state==='ok',null,{timeout:15000});
   // the Letterboxd feed through the site (cfg:lb = danial_lb has two new logs)
   ok(await a.evaluate(() => Object.values(Store.data).filter(v => v === 't:Heat (1995)').length >= 1), 'feed pulled in through /api/lb');
   // second device

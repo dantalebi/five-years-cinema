@@ -55,6 +55,7 @@ function fxLists(CS, o) {
     if (!L.films.length) return h + `<div class="fx-blank"><p class="fx-muted">${pg.own ? 'No films yet. Add some with Edit list, or from any film’s page.' : 'No films yet.'}</p></div>`;
     h += `<ol class="fx-pgrid ls-grid${L.ranked ? ' ranked' : ''}">${L.films.map((f, i) => {
       const lab = f.t + (f.y ? ' (' + f.y + ')' : ''), hr = inApp || member() ? filmHref(f) : (+f.tm > 0 ? 'https://letterboxd.com/tmdb/' + (+f.tm) + '/' : '');
+      f = U.illustrated(f);
       const pic = okPath(f.p) ? `<img src="${img(f.p)}" alt="" loading="lazy" decoding="async">` : `<span class="fx-pgt" dir="auto">${esc(f.t)}</span>`;
       const box = hr ? `<a class="fx-pg" href="${esc(hr)}"${hr.startsWith('http') ? ' target="_blank" rel="noopener noreferrer"' : ''} title="${esc(lab)}" aria-label="${esc(lab)}">${pic}</a>` : `<span class="fx-pg" title="${esc(lab)}">${pic}</span>`;
       return `<li>${L.ranked ? `<b class="ls-rank">${i + 1}</b>` : ''}${box}${f.c ? `<span class="ls-c" dir="auto">${esc(f.c)}</span>` : ''}</li>`;

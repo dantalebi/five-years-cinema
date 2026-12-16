@@ -130,6 +130,7 @@ function fxFriendsTab(CS) {
   const filmHref = e => typeof fxNav !== 'undefined' ? fxNav.film({slug: /^[a-z0-9-]{1,120}$/.test(e.l || '') ? e.l : '', tm: +e.tm || 0, t: bare(e.t), y: +e.y || 0}) : '#';
   const filmLink = (e, cls) => `<a class="${cls}" href="${esc(filmHref(e))}" data-app><bdi>${esc(bare(e.t))}</bdi> <span class="fx-y">${+e.y || ''}</span></a>`;
   function posterBox(e) {
+    e = fxCat.illustrated(e);
     return `<a class="fx-apos${okPoster(e.p) ? '' : ' none'}" href="${esc(filmHref(e))}" data-app aria-hidden="true" tabindex="-1">${okPoster(e.p) ? `<img alt="" loading="lazy" src="${e.p}">` : ''}<span class="fx-pt" dir="ltr">${esc(bare(e.t))}</span></a>`;
   }
   const feedRows = () => {

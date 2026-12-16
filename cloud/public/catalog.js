@@ -76,8 +76,28 @@ const fxCat = (() => {
   // a film in the catalog, by slug, TMDB id, or title and year
   function find(r) {
     if (!C || !r) return null;
-    if (!ix) { ix = {slug: new Map(), tm: new Map(), ny: new Map()}; C.films.forEach(f => { if (f.slug) ix.slug.set(f.slug, f); if (f.tm) ix.tm.set(f.tm, f); if (!ix.ny.has(f.ny)) ix.ny.set(f.ny, f); }); }
+    if (!ix) { ix = {ambiguous:new Set(), slug: new Map(), tm: new Map(), ny: new Map()}; C.films.forEach(f => { if (f.slug) ix.slug.set(f.slug, f); if (f.tm) ix.tm.set(f.tm, f); if (!ix.ny.has(f.ny)) ix.ny.set(f.ny, f); else ix.ambiguous.add(f.ny); }); }
     return (r.slug && ix.slug.get(r.slug)) || (r.tm && ix.tm.get(+r.tm)) || (r.t ? ix.ny.get(norm(bare(r.t)) + '|' + (+r.y || 0)) : null) || null;
+  }
+  // Never borrow a credit from a namesake with a different id or an ambiguous title.
+  function credit(f) {
+    const row = find(f);
+    if (!row) return null;
+    if (+f.tm) return row.tm === +f.tm ? row : null;
+    return f.y && !ix.ambiguous.has(row.ny) ? row : null;
+  }
+  // Accept a validated TMDB path or URL from any of the diary, lists or film page.
+  function artwork(f) {
+    const raw = String(f.p || '').replace(/^https:\/\/image\.tmdb\.org\/t\/p\/w\d+\//,'/');
+    if (okPath(raw)) return raw;
+    const row = credit(f);
+    if (row?.p) return row.p;
+    const id = +f.tm || row?.tm;
+    return id && typeof Posters !== 'undefined' ? Posters.path('tmdb:'+id) : '';
+  }
+  function illustrated(f) {
+    const p = img(artwork(f),'w185');
+    return p ? {...f,p} : f;
   }
   const dirIndex = s => C ? C.dslug.indexOf(s) : -1;
   // is a theme in season on a day (YYYY-MM-DD)? A season runs from [month, day] to [month, day]
@@ -115,6 +135,13 @@ const fxCat = (() => {
   // posters: the catalog's own, or a placeholder with the title
   document.addEventListener('error', e => {
     const img = e.target;
+    // Retry a missing small rendition once using the film page size.
+    if (img.tagName === 'IMG' && navigator.onLine && !img.dataset.triedLarger &&
+        /^https:\/\/image\.tmdb\.org\/t\/p\/w(92|154|185)\//.test(img.src)) {
+      img.dataset.triedLarger = '1';
+      img.src = img.src.replace(/\/w\d+\//,'/w342/');
+      return;
+    }
     if (img.matches?.('.fx-apos > img, .fx-tgbig > img')) {
       img.parentElement.classList.add('none');
       img.remove();
@@ -128,7 +155,7 @@ const fxCat = (() => {
     img.replaceWith(label);
   }, true);
   function poster(f, w, cls) {
-    const src = img(f.p, w);
+    const src = img(artwork(f), w);
     return `<span class="fx-pos dx-pos${cls ? ' ' + cls : ''}${src ? '' : ' dx-nop'}">${src ? `<img loading="lazy" decoding="async" alt="" data-title="${esc(f.t)}" src="${src}">` : `<span class="dx-npt">${esc(f.t)}</span>`}</span>`;
   }
   // a film in a poster grid, linking to its page
@@ -137,7 +164,11 @@ const fxCat = (() => {
     return `<li><a class="dx-cell" href="${esc(fxNav.film(f))}" data-app title="${esc(f.t + (f.y ? ' (' + f.y + ')' : ''))}">${poster(f, 'w185')}${s ? '<i class="dx-mk dx-mseen" aria-label="Watched"></i>' : w ? '<i class="dx-mk dx-mwl" aria-label="On your watchlist"></i>' : ''}</a>`
       + `<span class="dx-ct">${esc(f.t)}</span><span class="dx-cy">${f.y || ''}</span></li>`;
   }
+  function pairingRow(picks,mk) {
+    return `<ul class="dx-row">${picks.map(({film,thread})=>
+      cell(film,mk).replace('</li>',`<small class="pair-thread">${esc(thread)}</small></li>`)).join('')}</ul>`;
+  }
   const attr = () => `<p class="fx-muted dx-attr">Film data and posters from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>`;
-  return {load, get: () => C, status: () => status, retry: () => { if (status !== 'ready' && status !== 'loading') status = 'idle'; }, find, dirIndex, marks, poster, cell, attr, inSeason,
+  return {load, get: () => C, status: () => status, retry: () => { if (status !== 'ready' && status !== 'loading') status = 'idle'; }, find, credit, artwork, illustrated, dirIndex, marks, poster, cell, pairingRow, attr, inSeason,
     esc, num, norm, bare, okPath, okSlug, img, hm, longDay, cname, GENRES, POLLS};
 })();

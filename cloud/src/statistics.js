@@ -22,6 +22,15 @@ const FilmStats = (() => {
     return [...films.values()];
   }
 
+  function directors(f) {
+    let names = String(f.d || '').trim();
+    if (!names && typeof fxCat !== 'undefined' && fxCat.get()) {
+      const row = fxCat.credit(f);
+      if (row) names = row.d.map(i=>fxCat.get().dirs[i]).join(', ');
+    }
+    return [...new Set(names.split(/[,،]/).map(s=>s.trim().normalize('NFC').replace(/\s+/g,' ')).filter(Boolean))];
+  }
+
   function summary(diary, seen = []) {
     const films = filmsOf(diary.concat(seen));
     const minutes = diary.reduce((n,e) => n + (+e.m || 0), 0)
@@ -42,6 +51,6 @@ const FilmStats = (() => {
     }
     return [...buckets].map(([k,[n,sum,count]]) => [k,n,count,count ? sum / count / 2 : 0]);
   }
-  return {filmsOf, summary, tally};
+  return {filmsOf, summary, tally, directors};
 })();
 if (typeof module !== 'undefined') module.exports = FilmStats;

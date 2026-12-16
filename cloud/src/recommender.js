@@ -80,6 +80,61 @@ const Repertory = (() => {
     }
     return {best, personalized:!!model, n:rated.length};
   }
-  return {train,picks};
+  // A local content profile. Rare shared credits carry more information than
+  // tags common to most of the catalogue. Neutral viewings are weak signals.
+  function profile(C, history) {
+    const seeds = new Map();
+    for (const entry of history) {
+      const f = fxCat.credit(entry);
+      if (!f || seeds.has(f.i)) continue;
+      const weight = entry.h ? 2 : entry.r ? (entry.r - 6) / 2 : 0.35;
+      seeds.set(f.i,{f,weight});
+    }
+    if (!seeds.size) return null;
+    const freq = new Map(), sums = new Map(), refs = new Map();
+    const keys = f => features(f).concat((f.th || []).map(i=>'t'+i));
+    for (const f of C.films) for (const k of keys(f)) freq.set(k,(freq.get(k)||0)+1);
+    for (const {f,weight} of seeds.values()) for (const k of keys(f)) {
+      sums.set(k,(sums.get(k)||0)+weight);
+      if (weight>0 && !refs.has(k)) refs.set(k,f.t);
+    }
+    const weights = new Map();
+    for (const [k,sum] of sums) {
+      const rarity = Math.log((C.films.length+1)/(1+freq.get(k)));
+      weights.set(k,Math.tanh(sum/3)*rarity);
+    }
+    const labels = {d:C.dirs,c:C.cnames,g:C.gname,m:C.groups.map(g=>g.name),t:C.themes.map(t=>t.name)};
+    const label = k => k[0]==='y' ? k.slice(1)+'s' : labels[k[0]]?.[+k.slice(1)];
+    const leading = [...weights].filter(([k,w])=>w>0 && label(k)).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    function classify(f) {
+      const ks = keys(f);
+      const score = ks.reduce((n,k)=>n+(weights.get(k)||0),0)/Math.sqrt(ks.length);
+      return {score,category:score>=1?'familiar':score<0?'unlikely':'explore'};
+    }
+    return {classify,count:seeds.size,interests:leading.map(([k])=>label(k)),anchor:leading.length ? refs.get(leading[0][0]) : ''};
+  }
+  // Score cross-director pairings by shared subjects, movements, genres and countries.
+  function pairings(C,f,mk) {
+    const shared = (a,b) => a.filter(k=>b.includes(k));
+    const candidates = [];
+    for (const g of C.films) {
+      if (g.tm<=0 || g.tm===f.tm || f.d.some(i=>g.d.includes(i))) continue;
+      const themes = shared(f.th,g.th), groups = shared(f.m,g.m), genres = shared(f.g,g.g);
+      const score = 6*themes.length + 4*groups.length + 2*genres.length + shared(f.c,g.c).length;
+      if (score<4) continue;
+      const thread = C.themes[themes[0]]?.name || C.groups[groups[0]]?.name || genres.map(i=>C.gname[i]).filter(Boolean).join(' · ');
+      if (thread) candidates.push({film:g,thread,score:score+g.rec/60});
+    }
+    const used = new Set(), out = [];
+    for (const row of candidates.sort((a,b)=>b.score-a.score)) {
+      const g = row.film;
+      if (used.has(g.d[0]) || mk.seen(g)) continue;
+      used.add(g.d[0]);
+      out.push(row);
+      if (out.length===8) break;
+    }
+    return out;
+  }
+  return {train,picks,profile,pairings};
 })();
 if (typeof module !== 'undefined') module.exports = Repertory;

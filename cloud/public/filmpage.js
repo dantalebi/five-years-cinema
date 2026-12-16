@@ -53,6 +53,11 @@ function fxFilmPages(o) {
     if (!me.f && !me.x && !me.pl) me.state = 'none';
     else {
       me.state = 'ready';
+      const art = film();
+      if (art.p && tm) {
+        Posters.put('tmdb:'+tm,art.p);
+        if (me.pl) Posters.put(me.pl.row[8],art.p);
+      }
       if (!ref.slug && !(+ref.tm) && (me.f || tm)) fxNav.replace(fxNav.film(me.f || {tm}));
     }
     if (me.state === 'ready' && o.ratings) {
@@ -189,6 +194,12 @@ function fxFilmPages(o) {
       const k = C.dirs.indexOf(F.dirs[0]), more = k < 0 ? [] : C.films.filter(g => g !== f && g.d.includes(k) && !(F.tm && g.tm === F.tm)).sort((a, b) => a.y - b.y);
       h += `<section class="fx-card dx-sec"><div class="dx-sh"><h2>More by ${esc(F.dirs[0])}</h2><a class="fx-link" href="${esc(fxNav.director(F.dirs[0]))}" data-app>All their films</a></div>`
         + (more.length ? `<ul class="dx-row">${more.slice(0, 12).map(g => U.cell(g, mk)).join('')}</ul>` : '') + '</section>';
+    }
+    if (f && C) {
+      if (!fp.pairings) fp.pairings = Repertory.pairings(C,f,mk);
+      const picks = fp.pairings.filter(({film})=>!mk.seen(film));
+      if (picks.length) h += `<section class="fx-card dx-sec"><h2>For a double bill</h2>
+        <p class="fx-muted">A different director, a familiar thread.</p>${U.pairingRow(picks,mk)}</section>`;
     }
     return h + U.attr();
   }

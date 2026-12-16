@@ -21,12 +21,25 @@ function fxPlanner(o) {
   ];
   const EXTRAS = [['doc', 'Documentaries', .07], ['anim', 'Animation', .05], ['exp', 'Experimental film', .06]];
   const LANE_NAME = {H: 'Film history', A: 'Great directors', C: 'Recent films', P: 'Popular favorites', F: 'Open slot'};
-  const cfg = {years: 2, per: 4, preset: 'balanced', extra: {doc: true, anim: true, exp: false}, focusG: [], focusC: [], wl: true, open: true};
+  const cfg = {personal: false, years: 2, per: 4, preset: 'balanced', extra: {doc: true, anim: true, exp: false}, focusG: [], focusC: [], wl: true, open: true};
   let plan = null, busy = false, err = '', saved = false, redraw = null;
 
   // ================= the generator =================
+  const duration = () => cfg.years ? cfg.years * 52 : 4;
+  let taste = null;
   function generate(C, mk, wlist) {
-    const weeks = cfg.years * 52, per = Math.max(2, cfg.per), open = cfg.open ? 1 : 0, core = weeks * (per - open), ty = new Date().getFullYear();
+    taste = null;
+    if (cfg.personal && window.D) {
+      const snapshot = fxDiarySnapshot(window.D,Store.data);
+      taste = Repertory.profile(C, FilmStats.filmsOf(snapshot.diary.concat(snapshot.seen)));
+      // Reweight a private copy. Keep the original rankings for Discover and Tonight.
+      if (taste) C = {...C, films:C.films.map(f=>{
+        const {score,category} = taste.classify(f);
+        const boost = Math.tanh(score/3)*26;
+        return {...f,rec:f.rec+boost, affinity:category};
+      })};
+    }
+    const weeks = duration(), per = Math.max(2, cfg.per), open = cfg.open ? 1 : 0, core = weeks * (per - open), ty = new Date().getFullYear();
     const bit = id => { const l = C.lenses.find(x => x.id === id); return l ? 1 << l.i : 0; };
     const AV = bit('avant-garde');
     const usable = f => f.tm > 0 && f.y && f.y <= ty && !mk.seen(f) && (f.rt >= 40 || (f.rt === 0 && f.canon) || (cfg.extra.exp && (f.l & AV) && f.rt > 0));
@@ -122,7 +135,7 @@ function fxPlanner(o) {
     const cseats = dhondt(cparties, Math.max(0, quota.C - lanes.C.length));
     cparties.forEach(p => { let k = cseats.get(p.id); for (const f of cfilms.get(p.id)) { if (k <= 0) break; if (free(f)) { take(f, 'C'); k--; } } });
     // ---- popular favorites ----
-    const pscore = f => Math.log10(1 + f.v) * (f.q >= 0 ? .6 + f.q / 250 : .8);
+    const pscore = f => (f.affinity === 'familiar' ? 0.8 : f.affinity === 'unlikely' ? -0.8 : 0) + Math.log10(1 + f.v) * (f.q >= 0 ? .6 + f.q / 250 : .8);
     fill('P', f => f.v >= 3000, pscore, 3);
     // a strand that ran short hands its films to the others
     let short = core - [...taken.values()].length - extraRows.length;
@@ -261,7 +274,7 @@ function fxPlanner(o) {
     const C = U.get();
     let h = `<header class="fx-head dx-head"><div class="fx-hrow"><button type="button" class="fx-link fx-bk" data-pb-back>${tab.inApp ? 'Back' : 'Other ways to start'}</button></div>
       <div class="fx-eye">Your plan</div><h1 class="fx-h1 dx-h1">Build your plan</h1>
-      <p class="dx-lede">A week-by-week schedule made from the ${C ? num(C.films.length) + '-film ' : ''}Discover catalog. It leaves out what you’ve seen and mixes film history, great directors, recent films and popular favorites.</p></header>`;
+      <p class="dx-lede">Set your pace. We’ll choose from ${C ? num(C.films.length) + ' films' : 'the catalogue'} and skip anything you’ve seen.</p></header>`;
     if (!C) {
       const s = U.status();
       if (s === 'idle' || s === 'loading') { U.load().then(() => redraw && redraw(), () => redraw && redraw()); return h + `<p class="fx-muted dx-wait">Loading the catalog…</p>`; }
@@ -270,9 +283,12 @@ function fxPlanner(o) {
     if (plan) return h + preview(C);
     const seg = (name, list, cur) => `<div class="fx-years fx-seg pb-seg" role="radiogroup">${list.map(([v, l]) => `<button type="button" data-pb-${name}="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
     const avg = 108, hours = Math.round(cfg.per * avg / 60 * 10) / 10;
-    h += `<section class="fx-card pb-sec"><h2>How long</h2>${seg('years', [[1, '1 year'], [2, '2 years'], [3, '3 years'], [5, '5 years']], cfg.years)}</section>`;
+    if (tab.inApp) h += `<section class="fx-card pb-sec"><button type="button" data-pb-personal class="pb-opt" aria-pressed="${cfg.personal}"><b>Start from my diary · ${cfg.personal?'On':'Off'}</b>
+      <span>Use my viewing history, ratings and likes to find connections. Keep a few surprises in the mix.</span></button>
+      ${cfg.personal?'<small>Calculated on this device. Preview the selection before changing your plan.</small>':''}</section>`;
+    h += `<section class="fx-card pb-sec"><h2>How long</h2>${seg('years', [[0, '4 weeks'], [1, '1 year'], [2, '2 years'], [3, '3 years'], [5, '5 years']], cfg.years)}</section>`;
     h += `<section class="fx-card pb-sec"><h2>Films a week</h2>${seg('per', [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6'], [7, '7']], cfg.per)}
-      <p class="fx-muted">About ${String(hours).replace(/\.0$/, '')} hours a week, ${num(cfg.per * cfg.years * 52)} films in all.</p></section>`;
+      <p class="fx-muted">About ${String(hours).replace(/\.0$/, '')} hours a week, ${num(cfg.per * duration())} films in all.</p></section>`;
     h += `<section class="fx-card pb-sec"><h2>Balance</h2><div class="pb-opts">${PRESETS.map(([k, n, d]) => `<button type="button" class="pb-opt" data-pb-preset="${k}" aria-pressed="${cfg.preset === k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div></section>`;
     h += `<section class="fx-card pb-sec"><h2>Make room for</h2><div class="dx-hides">${EXTRAS.map(([k, n]) => `<button type="button" class="dx-tog" data-pb-extra="${k}" aria-pressed="${!!cfg.extra[k]}">${n}</button>`).join('')}</div></section>`;
     const gsel = C.groups.filter(g => !cfg.focusG.includes(g.i)).sort((a, b) => a.from - b.from);
@@ -294,13 +310,17 @@ function fxPlanner(o) {
     return h + U.attr();
   }
   function preview(C) {
-    const D = plan, mix = laneMix(D), first = D.W.slice(0, 3);
+    const D = plan, mix = laneMix(D), first = D.W.slice(0, D.W.length===4 ? 4 : 3);
     const dirs = Object.values(D.R || {}).sort((a, b) => b.f.length - a.f.length).slice(0, 14);
     const groups = new Map(); D.W.forEach(wk => wk.forEach(it => { if (it[2] === 1) { const g = D.F[it[1]][13]; if (g >= 0 && (D.gkind[g] === 'movement' || D.gkind[g] === 'period') && D.groups[g] !== 'Other Landmarks') groups.set(g, (groups.get(g) || 0) + 1); } }));
     const gtop = [...groups.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12);
     const cell = n => { const r = D.F[n], p = (D.posters.find(x => x[0] === r[8]) || [])[1] || ''; return U.cell({t: r[0], y: r[1], slug: r[5], tm: r[16], p}, {seen: () => '', wl: () => false}); };
     let h = `<section class="fx-card pb-sec"><div class="fp-prog"><b>${num(D.W.length)} weeks, ${num(mix.t)} films, about ${num(hoursOf(D))} hours</b></div>
       <div class="pb-mix">${['H', 'A', 'C', 'P'].filter(k => mix.n[k]).map(k => `<span><i class="l-${k}"></i>${LANE_NAME[k]} <b>${Math.round(mix.n[k] / mix.t * 100)}%</b></span>`).join('')}${cfg.open ? `<span><i class="l-F"></i>One open slot a week</span>` : ''}</div></section>`;
+    if (cfg.personal) h += `<section class="fx-card pb-sec pb-taste"><h2>From your diary</h2>
+      ${taste ? `<p>Based on ${num(taste.count)} ${taste.count===1?'film':'films'} in the catalogue.${taste.anchor?' One starting point was <i>'+esc(taste.anchor)+'</i>.':''}</p>
+        ${taste.interests.length ? '<div class="dx-chips">'+taste.interests.map(name=>'<span class="dx-chip">'+esc(name)+'</span>').join('')+'</div>':''}` :
+      '<p>No matches in your diary yet. This preview uses your plan settings alone.</p>'}</section>`;
     first.forEach((wk, k) => { h += `<section class="fx-card pb-sec"><h2>Week ${k + 1}</h2><ul class="dx-grid pb-week">${wk.filter(it => it[2] === 1).map(it => cell(it[1])).join('')}</ul></section>`; });
     if (dirs.length) h += `<section class="fx-card pb-sec"><h2>Directors you’ll follow</h2><p class="pb-names">${dirs.map(d => `<span>${esc(d.en)} <b>${d.f.length}</b></span>`).join('')}</p></section>`;
     if (gtop.length) h += `<section class="fx-card pb-sec"><h2>Movements and eras</h2><p class="pb-names">${gtop.map(([g, n]) => `<span>${esc(D.groups[g])} <b>${n}</b></span>`).join('')}</p></section>`;
@@ -334,6 +354,7 @@ function fxPlanner(o) {
       const d = b.dataset;
       if (b.hasAttribute('data-pb-back')) { if (tab.inApp) fxNav.back('/settings'); else if (o.leave) o.leave(); return true; }
       if (b.hasAttribute('data-pb-retry')) { U.retry(); render(); return true; }
+      if (b.hasAttribute('data-pb-personal')) { cfg.personal = !cfg.personal; render(); return true; }
       if (d.pbYears) { cfg.years = +d.pbYears; render(); return true; }
       if (d.pbPer) { cfg.per = +d.pbPer; render(); return true; }
       if (d.pbPreset) { cfg.preset = d.pbPreset; render(); return true; }

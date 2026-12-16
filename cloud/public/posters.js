@@ -71,14 +71,16 @@ const Posters = (() => {
   const fresh = c => c && (c[0] || Date.now() - c[1] < 3 * 864e5);
   let chosen = () => '';
   const okPath = p => typeof p === 'string' && /^\/[A-Za-z0-9._-]+$/.test(p);
+  function path(key) { const p = cache[key]?.[0]; return okPath(p) ? p : ''; }
   function src(key) { const o = chosen(key); if (okPath(o)) return IMG + o; const c = cache[key]; return c && c[0] ? IMG + c[0] : ''; }
   // a site can know a film's poster without asking TMDB (its own catalog): Posters.setResolver((t, y) => path or '')
   let resolver = null;
   function want(key, t, y, cb) {
     const o = chosen(key); if (okPath(o)) { cb(IMG + o); return; }
     const c = cache[key];
-    if (fresh(c)) { cb(c[0] ? IMG + c[0] : ''); return; }
+    if (fresh(c) && c[0]) { cb(IMG + c[0]); return; }
     if (resolver) { let r = ''; try { r = resolver(t, y); } catch (e) {} if (okPath(r)) { cache[key] = [r, Date.now()]; save(); cb(IMG + r); return; } }
+    if (fresh(c) && !c[0]) { cb(''); return; }
     if ((!token && !proxy) || authFail) { cb(''); return; }
     if (waiting[key]) { waiting[key].push(p => cb(p ? IMG + p : '')); return; }
     waiting[key] = [p => cb(p ? IMG + p : '')]; queue.push([key, t, y]); pump();
@@ -105,10 +107,11 @@ const Posters = (() => {
     const j = await api('/search/movie?query=' + encodeURIComponent(q) + '&include_adult=false&language=en-US&page=1');
     return (j.results || []).slice(0, 8).map(m => ({id: m.id, t: m.title, y: +(m.release_date || '').slice(0, 4) || 0, p: m.poster_path || ''}));
   }
+  const directors = j => [...new Set((j.credits?.crew || []).filter(c => c.job === 'Director')
+    .map(c => String(c.name || '').trim()).filter(Boolean))].join(', ');
   async function details(id) {
     const j = await api('/movie/' + encodeURIComponent(id) + '?append_to_response=credits&language=en-US');
-    const dirs = ((j.credits && j.credits.crew) || []).filter(c => c.job === 'Director').map(c => c.name);
-    return {d: dirs.slice(0, 3).join(', '), m: j.runtime || 0, p: j.poster_path || ''};
+    return {d: directors(j), m: j.runtime || 0, p: j.poster_path || ''};
   }
   // best TMDB match for a title and year (for imports): {id, t, y, p} or null
   async function match(t, y) {
@@ -136,9 +139,9 @@ const Posters = (() => {
     if (tv) g = [].concat(...g.map(x => TVG[x] || (x < 10759 ? [x] : [])));
     const c = tv ? (j.origin_country || []) : (j.production_countries || []).map(x => x.iso_3166_1);
     const cast = ((j.credits && j.credits.cast) || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0)).slice(0, 6).map(x => String(x.name || '').slice(0, 60)).filter(Boolean);
-    return {g: [...new Set(g)].slice(0, 5), c: c.filter(x => /^[A-Z]{2}$/.test(x)).slice(0, 4), l: /^[a-z]{2}$/.test(j.original_language || '') ? j.original_language : '', a: cast};
+    return {d: tv ? '' : directors(j), g: [...new Set(g)].slice(0, 5), c: c.filter(x => /^[A-Z]{2}$/.test(x)).slice(0, 4), l: /^[a-z]{2}$/.test(j.original_language || '') ? j.original_language : '', a: cast};
   }
   function put(key, path) { if (path && /^\/[A-Za-z0-9._-]+$/.test(path)) { cache[key] = [path, Date.now()]; save(); } }
   const url = path => path && /^\/[A-Za-z0-9._-]+$/.test(path) ? IMG + path : '';
-  return {setToken, setProxy: p => { proxy = p || ''; }, setResolver: f => { resolver = f; }, proxied: () => !!proxy, on: () => !!(token || proxy), failed: () => authFail, shared: () => usingDef, setChosen: f => { chosen = f; }, src, fill, test, search, details, match, images, meta, put, url};
+  return {path, setToken, setProxy: p => { proxy = p || ''; }, setResolver: f => { resolver = f; }, proxied: () => !!proxy, on: () => !!(token || proxy), failed: () => authFail, shared: () => usingDef, setChosen: f => { chosen = f; }, src, fill, test, search, details, match, images, meta, put, url};
 })();
