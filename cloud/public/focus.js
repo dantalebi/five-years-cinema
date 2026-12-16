@@ -332,7 +332,7 @@ function fxEid(seen, k) { const o = seen && seen['eid:' + k]; return typeof o ==
 // its date, rating, like, review and id; the plan's own bookkeeping (skips, swaps, rest weeks) goes. Nothing in the
 // diary changes. poster(planKey) → the film's TMDB poster path, if known. Returns [[key, value or null]] to set.
 function fxUnlink(D, seen, poster) {
-  const F = (D && D.F) || [], KI = D && D.F ? fxKeyIdx(D) : {}, out = [], day = /^\d{4}-\d\d-\d\d$/, ATTR = ['r:', 'l:', 'rv:', 'rw:', 'sp:', 'ww:', 'tg:'];
+  const F = (D && D.F) || [], KI = D && D.F ? fxKeyIdx(D) : {}, out = [], day = /^\d{4}-\d\d-\d\d$/, ATTR = ['r:', 'l:', 'rv:', 'note:', 'rw:', 'sp:', 'ww:', 'tg:'];
   const has = k => seen[k] !== undefined && seen[k] !== null && seen[k] !== '';
   const set = (k, v) => { if (v === null ? has(k) : seen[k] !== v) out.push([k, v]); };
   const title = i => F[i][0] + (F[i][1] ? ' (' + F[i][1] + ')' : '');
@@ -906,7 +906,7 @@ function mountFocus(root, D, S, opts) {
     } else if (sec === 'account') {
       h += opts.accountUI('security') + opts.accountUI('delete');
     } else if (sec === 'data') {
-      h += `<section class="fx-card"><h2>Download</h2><p class="fx-muted">Everything in your account as a file: your diary, ratings, reviews, plan progress and settings.</p><div class="fx-row"><button type="button" class="fx-btn" data-dl-data>Download my data</button><button type="button" class="fx-btn" data-dl-all>${t.dlAll}</button></div></section>
+      h += `<section class="fx-card"><h2>Download</h2><p class="fx-muted">Your download includes your diary, private notes, ratings, reviews, plan progress and settings. Keep the file somewhere safe.</p><div class="fx-row"><button type="button" class="fx-btn" data-dl-data>Download my data</button><button type="button" class="fx-btn" data-dl-all>${t.dlAll}</button></div></section>
         <section class="fx-card"><h2>${t.bkH}</h2><p class="fx-muted">${t.bkP}</p>
         <div class="fx-row"><button type="button" class="fx-btn" data-bk-copy>${t.bkCopy}</button></div>
         <form class="fx-form" data-bk><input type="text" autocomplete="off" dir="ltr" placeholder="${esc(t.bkPh)}" aria-label="${esc(t.bkPh)}" required><button type="submit" class="fx-btn">${t.bkLoad}</button></form>${msg('bk')}</section>`;
@@ -1032,7 +1032,7 @@ function mountFocus(root, D, S, opts) {
   function removeAdd(a) {
     const s = seen(), rp = s['rp:' + a];
     if (rp) S.set('sk:' + rp, null);
-    ['rp:', 'v:', 'r:', 'l:', 'rv:', 'md:', 'rw:', 'sp:', 'ww:', 'tg:'].forEach(p => S.set(p + a, null));
+    ['rp:', 'v:', 'r:', 'l:', 'rv:', 'note:', 'md:', 'rw:', 'sp:', 'ww:', 'tg:'].forEach(p => S.set(p + a, null));
     S.set(a, null);
   }
   function setFav(n, item) {
@@ -1106,12 +1106,12 @@ function mountFocus(root, D, S, opts) {
     const md = f.md || {}, key = norm(md.t || String(f.t || '').replace(/\s*\(\d{4}\)\s*$/, ''));
     return !!key && all.some(e => (e.md && e.md.tm && md.tm ? e.md.tm === md.tm : norm(e.i != null ? F[e.i][0] : String(e.t).replace(/\s*\(\d{4}\)\s*$/, '')) === key));
   }
-  const draftKey = d => JSON.stringify([d.date, d.r, d.l, d.rv.trim(), d.sp, d.rw, d.ww.trim(), d.tg, d.tq.trim()]);
+  const draftKey = d => JSON.stringify([d.date, d.r, d.l, d.rv.trim(), d.privateNote.trim(), d.sp, d.rw, d.ww.trim(), d.tg, d.tq.trim()]);
   function openSheet(o) {
     if (!sheet && opts.modal) opts.modal.open('sheet', sheetBack);
     const s = seen(), ek = o.ek || null;
-    const d = ek ? {date: (isCustom(ek) ? s['v:' + ek] : s[ek]) || today(), r: +(s['r:' + ek] || 0), l: !!s['l:' + ek], rv: s['rv:' + ek] || '', sp: !!s['sp:' + ek], rw: !!s['rw:' + ek], ww: s['ww:' + ek] || '', tg: splitTags(s['tg:' + ek]), tq: ''}
-      : {date: today(), r: 0, l: false, rv: '', sp: false, rw: !!o.rw || seenBefore(o.info), ww: '', tg: [], tq: ''};
+    const d = ek ? {date: (isCustom(ek) ? s['v:' + ek] : s[ek]) || today(), r: +(s['r:' + ek] || 0), l: !!s['l:' + ek], rv: s['rv:' + ek] || '', privateNote: s['note:' + ek] || '', sp: !!s['sp:' + ek], rw: !!s['rw:' + ek], ww: s['ww:' + ek] || '', tg: splitTags(s['tg:' + ek]), tq: ''}
+      : {date: today(), r: 0, l: false, rv: '', privateNote: '', sp: false, rw: !!o.rw || seenBefore(o.info), ww: '', tg: [], tq: ''};
     sheet = {ek, create: o.create || null, info: o.info || infoOf(ek), d, init: '', del: false, discard: false, note: '', more: !!(d.ww || d.tg.length || d.sp)};
     sheet.init = draftKey(d);
     renderSheet();
@@ -1206,9 +1206,11 @@ function mountFocus(root, D, S, opts) {
           ${sw('rw', '<i class="fx-ico rw" aria-hidden="true"></i>' + t.shRewatch)}
         </div>
         <div class="fx-shrate"><span class="fx-shlab">${d.r ? t.shRated : t.shRate}</span><div class="fx-shrrow"><span class="fx-stars big" dir="ltr" style="--r:${d.r}" role="group" aria-label="${esc(t.shRate)}">${stars}</span><button type="button" class="fx-heart big${d.l ? ' on' : ''}" data-slike aria-pressed="${d.l}" aria-label="${esc(t.liked)}"></button></div></div>
-        <textarea class="fx-shrv" data-sf="rv" dir="auto" rows="6" placeholder="${esc(t.shReviewPh)}">${esc(d.rv)}</textarea>
+        <textarea aria-label="Review" class="fx-shrv" data-sf="rv" dir="auto" rows="6" placeholder="${esc(t.shReviewPh)}">${esc(d.rv)}</textarea>
         <div class="fx-shgroup">
           ${sw('sp', t.shSpoil)}
+          <label class="fx-jot"><strong>Private note</strong><small>Syncs across your devices. Never appears on your profile or in your review.</small>
+            <textarea data-sf="privateNote" dir="auto" rows="2" maxlength="4000" placeholder="A line, a cut, a detail worth remembering…">${esc(d.privateNote)}</textarea></label>
           <label class="fx-shline fx-shtext"><span>${t.withL}</span><input type="text" data-sf="ww" dir="auto" maxlength="80" autocomplete="off" placeholder="${esc(t.withPh)}" value="${esc(d.ww)}"></label>
         </div>
         <div class="fx-shtags"><span class="fx-shlab">${t.tagsL}</span>
@@ -1237,6 +1239,8 @@ function mountFocus(root, D, S, opts) {
     if (!sheetEl || !sheet) return;
     const d = sheet.d, q = sel => sheetEl.querySelector(sel);
     const rv = q('[data-sf="rv"]'), ww = q('[data-sf="ww"]'), dt = q('[data-sf="date"]'), tq = q('.fx-tagin');
+    const jot = q('[data-sf="privateNote"]');
+    if (jot) d.privateNote = jot.value;
     if (rv) d.rv = rv.value; if (ww) d.ww = ww.value; if (tq) d.tq = tq.value;
     if (dt && /^\d{4}-\d\d-\d\d$/.test(dt.value)) d.date = dt.value;
   }
@@ -1250,13 +1254,14 @@ function mountFocus(root, D, S, opts) {
     else if (isCustom(ek)) S.set('v:' + ek, date); else S.set(ek, date);
     const rv = d.rv.replace(/\s+$/, '');
     S.set('r:' + ek, d.r || null); S.set('l:' + ek, d.l ? 1 : null); S.set('rv:' + ek, rv.trim() ? rv : null);
+    S.set('note:' + ek, d.privateNote.trim() || null);
     S.set('sp:' + ek, d.sp ? 1 : null); S.set('rw:' + ek, d.rw ? 1 : null);
     S.set('ww:' + ek, d.ww.trim().slice(0, 80) || null); S.set('tg:' + ek, d.tg.length ? d.tg.join(', ') : null);
     if (pickK && (pickK === ek)) pickK = null;
     return {ek, date};
   }
   function deleteEntry(k2) {
-    const extra = ['r:', 'l:', 'rv:', 'rw:', 'sp:', 'ww:', 'tg:'];
+    const extra = ['r:', 'l:', 'rv:', 'note:', 'rw:', 'sp:', 'ww:', 'tg:'];
     if (k2.startsWith('log:')) ['', 'v:', 'md:'].concat(extra).forEach(p => S.set(p + k2, null));
     else if (k2.startsWith('add:')) ['v:'].concat(extra).forEach(p => S.set(p + k2, null));  // the film stays in the week, unwatched
     else if (k2.startsWith('free:')) ['', 'v:'].concat(extra).forEach(p => S.set(p + k2, null));
@@ -1338,6 +1343,7 @@ function mountFocus(root, D, S, opts) {
         return;
       }
       if (el.dataset.sf === 'rv') { sheet.d.rv = el.value; grow(el); }
+      else if (el.dataset.sf === 'privateNote') sheet.d.privateNote = el.value;
       else if (el.dataset.sf === 'ww') sheet.d.ww = el.value;
     });
     function readSheetInputsExceptTags() { const d = sheet.d, rv = sheetEl.querySelector('[data-sf="rv"]'), ww = sheetEl.querySelector('[data-sf="ww"]'); if (rv) d.rv = rv.value; if (ww) d.ww = ww.value; }

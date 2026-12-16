@@ -30,8 +30,20 @@ let fails = 0; const ok = (c, what, x) => { console.log((c ? 'ok   ' : 'FAIL ') 
   const also = await kim.$eval('.fx-tgcard ~ .fx-card:last-child', e => e.innerText.replace(/\s+/g, ' ')).catch(() => '');
   const all = await kim.$eval('.fx-app', e => e.innerText);
   ok(/Jaws/.test(all) && /Lou gave it ★★★★★/.test(all), 'Jaws: Lou loved it, Kim hasn’t seen it', also);
-  ok(!/Heat/.test(all.split('Also good')[1] || ''), 'Heat left out: both have seen it');
-  ok(!/\bRan\b/.test(all.split('Also good')[1] || '') || !/watchlist of Lou/.test(all), 'Ran (on Lou’s watchlist) left out: Kim has seen it');
+  ok(!/Heat/.test(all.split('Other options')[1] || ''), 'Heat left out: both have seen it');
+  ok(!/\bRan\b/.test(all.split('Other options')[1] || '') || !/watchlist of Lou/.test(all), 'Ran (on Lou’s watchlist) left out: Kim has seen it');
+  const vote = async (a,b) => {
+    await kim.click('[data-ballot]');
+    await kim.click('[data-vote="' + a + '"]');
+    ok(/Voter 2 of 2/.test(await kim.innerText('.tg-ballot')), 'each voter has a turn');
+    await kim.click('[data-vote="' + b + '"]');
+    return kim.innerText('.tg-ballot');
+  };
+  ok(/A tie/.test(await vote(0,1)), 'a split vote leaves both titles in contention');
+  const winner = await vote(0,0);
+  ok(/Tonight’s film/.test(winner) && /Stalker · 2/.test(winner), 'both viewers picked Stalker', winner);
+  await kim.click('[data-tglen="90"]');
+  ok(!await kim.$('.tg-ballot') && !await kim.$('.fx-tgpick'), 'changing the running time clears the ballot and drops over-budget films');
   // Letterboxd's watchlist.csv through Settings
   const fs = require('fs'), path = require('path'), f = path.join(process.env.OUT || '/tmp', 'watchlist.csv');
   fs.writeFileSync(f, 'Date,Name,Year,Letterboxd URI\n2026-02-13,An Autumn Afternoon,1962,https://boxd.it/CUU\n2026-02-13,Heat,1995,https://boxd.it/x\n');

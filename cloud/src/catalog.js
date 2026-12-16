@@ -115,6 +115,11 @@ const fxCat = (() => {
   // posters: the catalog's own, or a placeholder with the title
   document.addEventListener('error', e => {
     const img = e.target;
+    if (img.matches?.('.fx-apos > img, .fx-tgbig > img')) {
+      img.parentElement.classList.add('none');
+      img.remove();
+      return;
+    }
     if (!img.matches?.('.dx-pos > img')) return;
     const label = document.createElement('span');
     label.className = 'dx-npt';

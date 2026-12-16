@@ -22,6 +22,8 @@ let fails = 0; const ok = (c, what, x) => { console.log((c ? 'ok   ' : 'FAIL ') 
   ok(/87% taste match, 3 films in common/.test(chip), 'taste match in the header', chip);
   await z.click('.fx-tchip'); await z.waitForSelector('.fx-score');
   ok(/87/.test(await z.$eval('.fx-score', e => e.innerText)) && /Your ratings vs./.test(await z.$eval('.fx-gintro', e => e.innerText)), 'opens the full comparison');
+  const detail = await z.innerText('.match-detail');
+  ok(/0.3 stars/.test(detail) && /half a star on 3/.test(detail), 'average rating gap and agreement', detail);
   await a.goto(B + '/u/amy'); await a.waitForSelector('.fx-pmeta', {timeout: 10000}); await a.waitForTimeout(800);
   ok(await a.$('.fx-tchip') === null, 'not on your own profile');
   await b.close();

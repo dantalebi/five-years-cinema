@@ -26,7 +26,7 @@ function fxPlay(ctx) {
       score: (a, n) => 'You and ' + n + ' are ' + a + '% alike', tooFew: n => 'Not enough films you’ve both rated yet. Log a few more and check back.',
       basis: (k, m) => 'Based on ' + k + ' films you’ve both seen' + (m === 'rss' ? ' (from your recent Letterboxd logs)' : '') + '.',
       tiers: [[85, 'Film twins'], [70, 'Very close'], [55, 'On the same wavelength'], [40, 'Some overlap'], [0, 'Worlds apart']],
-      bothLoved: 'You both loved', apart: 'Where you disagree', recs: n => n + ' recommends', recsNote: m => m === 'rss' ? 'Not in your recent logs.' : 'You haven’t seen these yet.',
+      bothLoved: 'Shared favourites', apart: 'Worth arguing about', recs: n => n + ' recommends', recsNote: m => m === 'rss' ? 'Not in your recent logs.' : 'You haven’t seen these yet.',
       you: 'you', matchShare: (n, a) => n + ' and I are ' + a + '% alike in movies 🎬 What about you?', tryOther: 'Try another username',
     },
     fa: {
@@ -230,7 +230,7 @@ function fxPlay(ctx) {
     const loved = pairs.filter(([f, x]) => f.r >= 8 && x.r >= 8).sort((a, b) => (b[0].r + b[1].r) - (a[0].r + a[1].r)).slice(0, 6);
     const apart = pairs.filter(([f, x]) => Math.abs(f.r - x.r) >= 3).sort((a, b) => Math.abs(b[0].r - b[1].r) - Math.abs(a[0].r - a[1].r)).slice(0, 3);
     const recs = shuffle(mine.filter(f => f.r >= 9 && f.p && !seenMine.has(f))).sort((a, b) => b.r - a.r).slice(0, 6);
-    return {mode, score, common: common.length, pairs: pairs.length, loved, apart, recs};
+    return {mode, score, gap: diff / 2, agree: pairs.filter(([a,b]) => Math.abs(a.r-b.r) <= 1).length, common: common.length, pairs: pairs.length, loved, apart, recs};
   }
   async function loadFriend(u, listed = true) {
     match.state = 'busy'; match.user = u; match.note = ''; ctx.render();
@@ -290,6 +290,9 @@ function fxPlay(ctx) {
       const pair = ([f, x]) => `<li>${posterBox(f, 'fx-rkpos')}<span class="fx-b"><bdi class="fx-mt">${esc(f.t)}</bdi><span class="fx-mr"><span>${esc(n)}</span> <span class="fx-mini" dir="ltr">${stars(f.r)}</span></span><span class="fx-mr"><span>${esc(t.you)}</span> <span class="fx-mini" dir="ltr">${stars(x.r)}</span></span></span></li>`;
       h += r.score == null ? `<p class="fx-muted fx-center">${esc(t.tooFew(n))}</p>` : `<div class="fx-score"><b>${esc(digits(r.score))}<small>%</small></b><span>${esc(tier)}</span></div>`;
       h += `<p class="fx-muted fx-center fx-small">${esc(digits(t.basis(r.common, r.mode)))}</p>`;
+      if (r.pairs && ctx.lang() === 'en') {
+        h += `<section class="match-detail"><h3>Comparing notes</h3><p>Across ${r.pairs} ${r.pairs===1?'film':'films'} you both rated, your scores differ by ${r.gap.toFixed(1)} stars on average. You were within half a star on ${r.agree}.</p></section>`;
+      }
       if (r.loved.length) h += `<h3 class="fx-gh2">${t.bothLoved}</h3><ul class="fx-pairs">${r.loved.map(pair).join('')}</ul>`;
       if (r.apart.length) h += `<h3 class="fx-gh2">${t.apart}</h3><ul class="fx-pairs">${r.apart.map(pair).join('')}</ul>`;
       if (r.recs.length) h += `<h3 class="fx-gh2">${esc(t.recs(n))}</h3><p class="fx-muted fx-small">${t.recsNote(r.mode)}</p><div class="fx-recs">${r.recs.map(f => { const lb = lbLink(f); return `<${lb ? `a href="${lb}" target="_blank" rel="noopener noreferrer"` : 'span'} class="fx-rec">${posterBox(f, 'fx-recpos')}<span class="fx-mini" dir="ltr">${stars(f.r)}</span></${lb ? 'a' : 'span'}>`; }).join('')}</div>`;

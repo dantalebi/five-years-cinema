@@ -8,7 +8,7 @@ stage = tempfile.TemporaryDirectory(dir=HERE)
 OUT = stage.name + '/'
 
 # One ordered list drives the HTML, the output assets and offline shell.
-scripts = ('config.js', 'brand.js', 'store.js', 'posters.js', 'fxcal.js', 'focus.js', 'diary.js', 'fxlb.js', 'play.js', 'statistics.js', 'wrapped.js', 'share.js', 'fxlist.js', 'cloudsync.js', 'nav.js', 'catalog.js', 'friends.js', 'home.js', 'lists.js', 'popular.js', 'admin.js', 'invites.js', 'news.js', 'planmap.js', 'discover.js', 'filmpage.js', 'planner.js', 'avatar.js', 'account.js', 'cloud.js')
+scripts = ('config.js', 'brand.js', 'store.js', 'posters.js', 'fxcal.js', 'focus.js', 'diary.js', 'fxlb.js', 'play.js', 'statistics.js', 'wrapped.js', 'share.js', 'fxlist.js', 'cloudsync.js', 'nav.js', 'catalog.js', 'atlas.js', 'geography.js', 'programmes.js', 'recommender.js', 'friends.js', 'home.js', 'lists.js', 'popular.js', 'admin.js', 'invites.js', 'news.js', 'planmap.js', 'discover.js', 'filmpage.js', 'planner.js', 'avatar.js', 'account.js', 'cloud.js')
 for f in (*scripts[1:], 'app.css', 'focus.css', 'sample-plan.json'):
     shared = SRC + f
     shutil.copy(shared if os.path.isfile(shared) else HERE + 'src/' + f, OUT + f)

@@ -273,6 +273,19 @@ function fxProfile(root, id, focusId, opts) {
   function statsView() {
     // all time also counts the films marked watched with no diary entry, as Letterboxd's stats do
     const t = T(), d = inYear(), extra = year === 'all' ? data.seen : [], {films, minutes, average} = FilmStats.summary(d, extra), mw = [['n', t.most], ['r', t.best]];
+    if (opts.only === 'stats') {
+      const C = fxCat.get();
+      if (C) {
+        for (const f of films) {
+          if (Array.isArray(f.c) && f.c.length) continue;
+          const row = fxCat.find(f);
+          if (row && row.c.length && (!f.tm || row.tm === +f.tm)) f.c = row.c.map(i => C.countries[i]);
+        }
+      } else if (['idle','loading'].includes(fxCat.status()) && films.some(f=>!f.c?.length)) {
+        // Keep the diary usable while the same-origin catalogue loads. Ignore stale views.
+        fxCat.load().then(()=>{ if (root.isConnected) render(); },()=>{});
+      }
+    }
     const hasMeta = films.some(f => Array.isArray(f.g) || Array.isArray(f.c));
     // the headline numbers
     const days = {}; d.forEach(e => { if (day.test(e.w)) days[e.w] = (days[e.w] || 0) + 1; });
@@ -295,6 +308,7 @@ function fxProfile(root, id, focusId, opts) {
       if (wrapYear && opts.only === 'stats') h += `<button type="button" class="st-reel" data-wrapped="${wrapYear}"><span>${wrapYear} on air</span><small>Your year in film →</small></button>`;
     }
     h += watchCalendar(d, t);
+    if (opts.only === 'stats') h += cinemaMap(films);
     const hist = Array(11).fill(0); films.forEach(e => { if (e.r) hist[e.r]++; });
     const hm = Math.max(1, ...hist);
     h += `<section class="fx-card"><h2>${t.spread}</h2><div class="fx-hist2" dir="ltr">${hist.slice(1).map((n, k) => `<div class="fx-bar" title="${(k + 1) / 2}★: ${n}"><i style="height:${Math.round(n / hm * 100)}%"></i></div>`).join('')}</div><div class="fx-hist2-ax" dir="ltr"><span>½★</span><span>★★★★★</span></div></section>`;

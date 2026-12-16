@@ -35,7 +35,7 @@ run() {
   stop_server
 }
 python3 build_cloud.py
-node --test test/statistics.test.cjs
+node --test test/*.test.cjs
 run test/api_test.mjs
 run test/e2e.cjs
 run test/poster_csp.cjs 8790

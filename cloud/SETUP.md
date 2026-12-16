@@ -107,3 +107,11 @@ On the Codex image with the system Chromium adapter, set `export PLAYWRIGHT_BROW
 ## Release
 
 Cloudflare Pages consumes the tracked site on `main`. From a clean, committed checkout, `bash deploy.sh` checks that the local revision includes the latest upstream main, runs the suite, verifies there is no build drift and pushes HEAD to main. It does not change database settings. Verify the Pages deployment status and check the deployed worker, the catalog and a signed-in Stats refresh before calling a release live. For a rollback, restore the previous tested code and its matching public assets together via a revert.
+
+## Programmes, maps and Tonight
+
+- The five programmes in `src/programmes.js` refer to TMDB IDs. Verify them against the current catalogue when changing the selection. The routes start at `/discover?section=series`.
+- `src/atlas.js` contains static Equal Earth paths from Natural Earth’s public-domain 1:110m boundaries via world-atlas 2.0.2. The file includes the distribution licence. Maps use production credits and can fall back to the same-origin catalogue. No viewing history is sent to a map service.
+- A `note:` key belongs to one diary entry. Treat the entire account export as private. Notes are included in sync and backups, with no end-to-end encryption. Keep the public projection in `src/diary.js` explicit when adding fields.
+- For solo picks in `/activity/tonight`, the browser can estimate how a viewer rates a film relative to their average. The model uses director, genre, catalogue group, country and decade. With at least ten matching rated films, the newest fifth is held back. The model is used only if its mean absolute error on that set is lower than predicting the personal average. A win on a small sample does not establish that recommendations will be more popular.
+- `test/feat_repertory.cjs` covers the real catalogue, the public API and the owner’s backup. `test/feat_tonight.cjs` covers group choices. The test server uses synthetic metadata, so verify artwork with real network access after release.

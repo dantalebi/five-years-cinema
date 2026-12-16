@@ -18,7 +18,7 @@ function fxDiscover(o) {
     ['picks', 'Collections'], ['waves', 'Movements'], ['countries', 'Countries'],
     ['themes', 'Themes'], ['eras', 'Eras'], ['decades', 'Decades'], ['genres', 'Genres']
   ];
-  let channel = 'picks';
+  let channel = 'picks', run = '';
   const channelUrl = id => '/discover' + (id === 'picks' ? '' : '?section=' + id);
   let C = null, redraw = null, root = null, qt = null, pending = null;
   const st = {page: 'home', f: {}, primary: '', q: '', sort: 'rec', n: PAGE, fOpen: false, seed: 1};
@@ -96,7 +96,7 @@ function fxDiscover(o) {
     return null;
   }
   function url() {
-    if (!C || st.page === 'home') return channelUrl(channel);
+    if (!C || st.page === 'home') return channelUrl(channel) + (channel === 'series' && run ? '&run=' + run : '');
     const pr = st.primary && st.f[st.primary] != null ? st.primary : '';
     let p = '/discover/all';
     if (pr) p = '/discover/' + (pr === 'group' ? (C.groups[st.f.group].kind === 'period' ? 'era' : 'movement') : PARAM[pr]) + '/' + encodeURIComponent(enc(pr, st.f[pr]));
@@ -119,6 +119,8 @@ function fxDiscover(o) {
     st.q = String(params.get('q') || '').slice(0, 80);
     if (!parts.length) {
       channel = channels.find(([k]) => k === params.get('section'))?.[0] || 'picks';
+      if (params.get('section') === 'series' && Programmes.available()) channel = 'series';
+      run = Programmes.get(params.get('run'))?.id || '';
       st.page = st.q ? 'browse' : 'home'; }
     else {
       st.page = 'browse';
@@ -197,30 +199,32 @@ function fxDiscover(o) {
       if (k === 'eras') return C.groups.some(g => g.kind === 'period' && n.group.get(g.i));
       return true;
     });
-    if (!available.some(([k]) => k === channel)) channel = 'picks';
+    if (channel !== 'series' && !available.some(([k]) => k === channel)) channel = 'picks';
     const index = `<nav class="dx-index" aria-label="Explore the catalog">
       ${available.map(([k, name], i) => `<button type="button" data-channel="${k}" aria-pressed="${channel === k}"><small aria-hidden="true">0${i+1}</small>${name}</button>`).join('')}
       ${link('/discover/all', 'All films →')}</nav>`;
     return index + '<div class="dx-section">' + section(n) + '</div>' + attr();
   }
   function section(n) {
-    if (channel === 'picks') return `<section class="fx-card dx-sec"><h2>Where to start</h2><ul class="dx-doors">` + C.lenses.filter(l => n.lens.get(l.i)).map(l =>
+    if (channel === 'series') return Programmes.html(run);
+    const feature = Programmes.available() ? `<a class="pr-feature" href="/discover?section=series" data-app><b>Four in Focus</b><span>Browse the programmes →</span></a>` : '';
+    if (channel === 'picks') return feature + `<section class="fx-card dx-sec"><h2>Where to start</h2><ul class="dx-doors">` + C.lenses.filter(l => n.lens.get(l.i)).map(l =>
       `<li>${link('/discover/collection/' + l.id, `<span class="dx-door">${esc(l.door)}</span><b>${esc(l.name)}</b><span class="dx-dd">${esc(l.desc)}</span><span class="dx-n">${filmsN(n.lens.get(l.i))}</span>`)}</li>`).join('') + '</ul></section>' + freshRow(U.marks(WL)) + (o && o.top ? o.top() : '');
     // themes: what films are about; one in season comes first
     const today = new Date().toISOString().slice(0, 10), ths = (C.themes || []).filter(t => (n.theme.get(t.i) || 0) >= 8)
       .sort((a, b) => U.inSeason(b, today) - U.inSeason(a, today) || a.name.localeCompare(b.name, 'en'));
-    if (channel === 'themes') return `<section class="fx-card dx-sec"><h2>Themes</h2><p class="fx-muted">What the films are about: a subject, a place, a season.</p><div class="dx-chips">${ths.map(t => link('/discover/theme/' + t.id, `${esc(t.name)} <span>${num(n.theme.get(t.i))}</span>`, 'dx-chip' + (U.inSeason(t, today) ? ' dx-season' : ''))).join('')}</div></section>`;
+    if (channel === 'themes') return `<section class="fx-card dx-sec"><h2>Themes</h2><p class="fx-muted">Follow a subject, a setting or a season across films.</p><div class="dx-chips">${ths.map(t => link('/discover/theme/' + t.id, `${esc(t.name)} <span>${num(n.theme.get(t.i))}</span>`, 'dx-chip' + (U.inSeason(t, today) ? ' dx-season' : ''))).join('')}</div></section>`;
     const filter = name => `<input class="dx-find" type="search" placeholder="Find a ${name}…" aria-label="Find a ${name}" data-channel-find><p hidden class="fx-muted" data-channel-empty>No matches in this section.</p>`;
     const row = g => `<li>${link(gurl(g), `<b>${esc(g.name)}</b><span class="dx-yrs">${g.from}–${g.to >= new Date().getFullYear() ? 'now' : g.to}</span><span class="dx-n">${num(n.group.get(g.i))}</span>`)}</li>`;
     const movs = C.groups.filter(g => g.kind === 'movement' && n.group.get(g.i)).sort((a, b) => a.from - b.from || a.to - b.to);
-    let h = `<section class="fx-card dx-sec"><h2>Movements</h2><p class="fx-muted">Schools, waves and avant-gardes, in the order they began. Each one includes its lesser-known films.</p>${filter('movement')}`;
+    let h = `<section class="fx-card dx-sec"><h2>Movements</h2><p class="fx-muted">Follow a movement from its landmarks to the films that rarely make the retrospectives.</p>${filter('movement')}`;
     ERAS.forEach(([from], k) => {
       const to = k + 1 < ERAS.length ? ERAS[k + 1][0] : 1e4, these = movs.filter(g => g.from >= from && g.from < to);
       if (these.length) h += `<h3 class="dx-era">${ERAS[k][1]}</h3><ul class="dx-list">${these.map(row).join('')}</ul>`;
     });
     if (channel === 'waves') return h + '</section>';
     const eras = C.groups.filter(g => g.kind === 'period' && n.group.get(g.i)).sort((a, b) => a.from - b.from);
-    if (channel === 'eras') return `<section class="fx-card dx-sec"><h2>Eras and Golden Ages</h2><p class="fx-muted">Periods when a whole film industry was at its peak.</p><ul class="dx-list">${eras.map(row).join('')}</ul></section>`;
+    if (channel === 'eras') return `<section class="fx-card dx-sec"><h2>Eras and Golden Ages</h2><p class="fx-muted">Explore the years that shaped a national cinema.</p><ul class="dx-list">${eras.map(row).join('')}</ul></section>`;
     if (channel === 'countries') {
       const countries = [...n.country].sort(([a],[b]) => C.cnames[a].localeCompare(C.cnames[b], 'en'));
       return `<section class="fx-card dx-sec"><h2>National Cinemas</h2>${filter('country')}<div class="dx-chips">${countries.map(([c,k]) => link('/discover/country/' + C.countries[c].toLowerCase(), `${esc(C.cnames[c])} <span>${num(k)}</span>`, 'dx-chip')).join('')}</div></section>`;
@@ -304,8 +308,9 @@ function fxDiscover(o) {
       if (b.hasAttribute('data-dx-filters')) { st.fOpen = !st.fOpen; partial(); return true; }
       if (b.hasAttribute('data-dx-more')) { st.n += PAGE * 2; partial(); keep(); return true; }
       if (b.hasAttribute('data-dx-shuffle')) { st.seed = (st.seed * 7 + 13) % 100003; partial(); return true; }
+      if (d.runAdd) { Programmes.add(d.runAdd); partial(); return true; }
       if (d.channel && channels.some(([k]) => k === d.channel)) {
-        channel = d.channel;
+        run = ''; channel = d.channel;
         partial(); keep();
         root.querySelector('[data-channel][aria-pressed="true"]')?.focus({preventScroll:true});
         return true;

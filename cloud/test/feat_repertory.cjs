@@ -1,0 +1,132 @@
+// Real catalogue, private notes, production map, solo Tonight.
+const {chromium} = require('playwright');
+const assert = require('node:assert/strict');
+const base = 'http://localhost:' + (process.env.REP_PORT || 8790);
+const out = process.env.OUT || '/tmp';
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const user = 'repertory' + Date.now();
+    const ctx = await browser.newContext({viewport:{width:390,height:844}, serviceWorkers:'block'});
+    await ctx.route(/image\.tmdb\.org|fonts\.g/, r => r.abort());
+    const p = await ctx.newPage(), errors = [];
+    p.on('pageerror', e => errors.push(e.stack));
+    p.setDefaultTimeout(8000);
+    await p.goto(base);
+    await p.click('[data-amode="up"]');
+    await p.fill('input[name=u]', user);
+    await p.fill('input[name=n]', 'Rory');
+    await p.fill('input[name=p]', 'test account for repertory');
+    await p.click('form[data-auth] button[type=submit]');
+    await p.check('[data-kok]'); await p.click('[data-knext]');
+    await p.click('[data-ostart="list"]');
+    await p.waitForSelector('.fx-tabbar');
+    const visit = page => p.goto(base + page);
+    const shot = async file => p.screenshot({path:out+'/'+file+'.png'});
+    const fits = async () => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    try {
+      await visit('/discover?section=series');
+      await p.waitForSelector('.pr-cover');
+      assert.equal(await p.locator('.pr-cover').count(),5);
+      await fits();
+      await shot('Four-in-Focus');
+      await p.click('[href$="run=witness"]');
+      await p.waitForSelector('.pr-stop');
+      assert.equal(await p.locator('.pr-stop').count(),4);
+      await shot('Witness');
+      await p.click('[data-run-add]');
+      await p.waitForSelector('[data-run-add]', {state:'detached'});
+      assert.equal(await p.evaluate(()=>Object.keys(Store.data).filter(k=>k.startsWith('pl:')).length),4);
+      console.log('ok   film series, four stops added to the plan, no duplicates');
+      await p.locator('.pr-stop').first().click();
+      await p.click('[data-fp-log]');
+      await p.fill('[data-sf="rv"]','The courtyard is a screen.');
+      await p.fill('[data-sf="privateNote"]','My private scribble');
+      await p.click('[data-ssave]');
+      await p.waitForSelector('.fx-sheet', {state:'hidden'});
+      const key = await p.evaluate(()=>Object.keys(Store.data).find(k=>k.startsWith('note:')));
+      assert.ok(key);
+      await p.evaluate(()=>Store.set("mx:tm567", JSON.stringify({g:[18],c:[]})));
+      await p.waitForFunction(()=>CloudSync.unsent()===0);
+      await visit('/stats');
+      await p.waitForSelector('.st-atlas');
+      assert.match(await p.innerText('.st-atlas'),/United States · 1/);
+      console.log('ok   catalogue supplies missing country credits on a fresh visit');
+      await p.evaluate(()=>{ Store.set('mx:tm567',JSON.stringify({g:[18],c:['US','FR','FR','SU']})); });
+      await p.waitForFunction(()=>CloudSync.unsent()===0);
+      await p.evaluate(()=>CloudSync.run());
+      const prof = await browser.newContext();
+      const res = await prof.request.get(base + '/api/u/' + user);
+      const pub = await res.text();
+      assert.match(pub,/The courtyard is a screen/);
+      assert.doesNotMatch(pub,/private scribble/);
+      await prof.close();
+      await visit('/settings/data');
+      const download = p.waitForEvent('download');
+      await p.click('[data-dl-all]');
+      const file = require('node:fs').readFileSync(await (await download).path());
+      assert.equal(JSON.parse(file).e[key][0],'My private scribble');
+      console.log('ok   private notes restored after reload, in owner export, absent from public API');
+      await visit('/stats');
+      await p.waitForSelector('.st-atlas');
+      const map = p.locator('.st-atlas');
+      assert.match(await map.innerText(),/France · 1/);
+      assert.match(await map.innerText(),/Soviet Union/);
+      await map.scrollIntoViewIfNeeded();
+      await fits();
+      await shot('World-cinema');
+      await p.click('.st-atlas .dx-chip[href="/discover/country/fr"]');
+      await p.waitForURL('**/discover/country/fr');
+      console.log('ok   co-productions, historic credits and country link');
+      await visit('/activity/tonight');
+      await p.click('[data-tune]');
+      await p.click('[data-tglen="90"]');
+      await p.click('[data-tggo]');
+      await p.waitForSelector('.fx-tgpick');
+      assert.match(await p.innerText('.fx-app'),/ten films/);
+      await fits();
+      await p.locator('.fx-tgpick').scrollIntoViewIfNeeded();
+      await p.waitForSelector('.fx-tgbig img', {state:'detached'});
+      assert.ok(await p.locator('.fx-tgbig .fx-pt').innerText());
+      await shot('Tonight');
+      const picks = await p.evaluate(()=>{
+        const C = fxCat.get();
+        const from = country => C.films.filter(f => f.c.includes(C.countries.indexOf(country))).slice(0,14);
+        const ir = from('IR'), jp = from('JP');
+        const diary = ir.flatMap((f,i)=>[{tm:f.tm,r:10},{tm:jp[i].tm,r:2}]);
+        const cold = Repertory.picks(C,{diary},false);
+        const warm = Repertory.picks(C,{diary},true);
+        return {off:cold.personalized,on:warm.personalized,n:warm.n,
+          diverse:new Set(warm.best.map(f=>f.d)).size, count:warm.best.length,
+          seen:warm.best.some(f=>diary.some(e=>e.tm===f.tm)),
+          broken:warm.best.some(f=>/undefined|NaN/.test(f.reason)),
+          short:warm.best.some(f=>f.m>0 && f.m<=90)};
+      });
+      assert.ok(!picks.off && picks.on && picks.n===28 && !picks.seen && !picks.broken && picks.short);
+      assert.equal(picks.diverse,picks.count);
+      console.log('ok   opt-in recommendations use the catalogue and avoid repeats');
+      await p.emulateMedia({colorScheme:'dark'});
+      await p.setViewportSize({width:1280,height:800});
+      await visit('/discover?section=series&run=iran');
+      await p.waitForSelector('.pr-stop');
+      await fits();
+      await shot('Iran');
+      await p.setViewportSize({width:320,height:640});
+      await fits();
+      await visit('/diary');
+      await p.click('[data-dview="grid"]');
+      await p.click('.fx-dgrid .fx-gcell');
+      assert.equal(await p.inputValue('[data-sf="privateNote"]'),'My private scribble');
+      await p.click('[data-sdel]');
+      await p.click('[data-sdel]');
+      await p.waitForSelector('.fx-sheet',{state:'hidden'});
+      assert.ok(await p.evaluate(key=>!Store.data[key],key));
+      console.log('ok   removing the entry also removes its note');
+      assert.deepEqual(errors,[]);
+      console.log('ALL PASSED');
+    } catch(e) {
+      console.log(errors.slice(-3),p.url(),(await p.innerText('body')).slice(0,950));
+      throw e;
+    }
+  } finally {await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

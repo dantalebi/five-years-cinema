@@ -7,15 +7,15 @@
 function fxFriendsTab(CS) {
   const T = {
     h: 'Activity', segF: 'Friends', segN: 'Notifications', segP: 'People', segT: 'Tonight',
-    tH: 'What are we watching tonight?', tP: 'Pick who’s watching. Films on more than one of your watchlists come first, then films one of you loved that the others haven’t seen.',
-    tWho: 'Who’s watching', tYou: 'You', tNoFriends: 'Follow a few people first.', tGo: 'Find something', tBusy: 'Going through everyone’s diaries…', tNone: 'Nothing fits yet. Add more to your watchlists, or try a different group.',
+    tH: 'What are we watching tonight?', tP: 'On your own, start with your watchlist. With friends, try a film you’ve all been meaning to see or introduce someone to a favourite.',
+    tWho: 'Who’s watching', tYou: 'You', tNoFriends: 'Follow a few people first.', tGo: 'Pick a film', tBusy: 'Putting together a shortlist…', tNone: 'No films fit this selection. Try a longer running time or add a few titles to your watchlist.',
     tAgain: 'Show me another', tAlso: 'Other options', tLen: 'Running time', tAny: 'Any', tShort: 'Under 2 hours', tWant: 'Add to watchlist',
     // whose watchlist: "your watchlist", "Sara’s watchlist", "your watchlist and Sara’s", "Sara’s and Negin’s watchlists"
     why: {all: 'On everyone’s watchlist', wl: (mine, others) => {
       const poss = n => n + '’s', list = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
       if (mine) return others.length ? 'On your watchlist and ' + list(others.map(poss)) : 'On your watchlist';
       return others.length === 1 ? 'On ' + poss(others[0]) + ' watchlist' : 'On ' + list(others.map(poss)) + ' watchlists';
-    }, loved: (n, r) => n + ' gave it ' + r + ', and nobody else has seen it'},
+    }, loved: (n, r) => n + ' gave it ' + r + ', and it’s new to the rest of the group according to their diaries'},
     none: 'Nothing on this channel yet. Follow people to see what they’re watching.', findPeople: 'Find people to follow',
     find: 'Search people', follow: 'Follow', following: 'Following', followBack: 'Follow back', followsYou: 'Follows you', loading: 'Loading…', fail: 'Couldn’t load this.', retry: 'Try again',
     alone: 'No one else is here yet. Send a friend your link.', more: 'Show more',
@@ -36,7 +36,10 @@ function fxFriendsTab(CS) {
   const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
   const bare = t => String(t || '').replace(/\s*\(\d{4}\)\s*$/, '');
   let feed = null, re = [], inbox = null, people = null, me = '', err = false, loading = false, q = '', shown = 30, nShown = 30, redraw = null;
-  let tg = {sel: new Set(), state: 'pick', list: [], i: 0, len: 'any'}, tgData = {};
+  const tg = {sel:new Set(), state:'pick', i:0, len:'any', tune:false, ballot:null, revision:0};
+  function resetPicks() {
+    tg.revision++; tg.state = 'pick'; tg.ballot = null; tg.all = []; tg.personal = '';
+  }
   let logger = null, seg = 'f', openC = new Set(), openN = new Set(), seenBefore = null, wlOpen = false, busyKeys = new Set();
   const when = d => { try { return /^\d{4}-\d\d-\d\d$/.test(d) ? new Intl.DateTimeFormat('en-US', {day: 'numeric', month: 'short'}).format(new Date(d + 'T12:00:00')) : ''; } catch (e) { return ''; } };
   const ago = ms => {
@@ -201,57 +204,92 @@ function fxFriendsTab(CS) {
       const o = fxDiarySnapshot(window.D, S(), k => Posters.src(k));
       o.wl = wlList(); return o;
     }
-    if (tgData[u] && Date.now() - tgData[u].at < 5 * 60e3) return tgData[u].d;
     const r = await fetch('/api/u/' + u, {credentials: 'same-origin', cache: 'no-store'});
     if (!r.ok) return null;
-    const j = await r.json(); tgData[u] = {at: Date.now(), d: j.data || {}}; return tgData[u].d;
+    const j = await r.json(); return j.data || {};
   }
   async function findTonight() {
+    resetPicks();
+    const rev = tg.revision;
     tg.state = 'busy'; if (redraw) redraw();
     const who = [me].concat([...tg.sel]), names = {}; (people || []).forEach(p => { names[p.username] = p.name || '@' + p.username; }); names[me] = T.tYou;
-    const all = await Promise.all(who.map(u => personData(u).catch(() => null)));
+    const [all, C] = await Promise.all([Promise.all(who.map(u => personData(u).catch(() => null))), fxCat.load().catch(()=>null)]);
+    if (rev !== tg.revision) return;
+    if (all.some(d=>!d)) { tg.state = 'unavailable'; if (redraw) redraw(); return; }
+    const solo = who.length === 1;
     const seenBy = new Map(), cand = new Map();
     const mark = (f, u) => fkeys(f).forEach(k => { if (!seenBy.has(k)) seenBy.set(k, new Set()); seenBy.get(k).add(u); });
     all.forEach((d, i) => { if (d) ((d.diary || []).concat(d.seen || [])).forEach(f => { if (f && typeof f.t === 'string') mark(f, who[i]); }); });
     const seenByAny = (f, except) => fkeys(f).some(k => [...(seenBy.get(k) || [])].some(u => u !== except));
-    const slot = f => { const k = fkeys(f)[0]; if (!cand.has(k)) cand.set(k, {t: bare(f.t), y: +f.y || 0, tm: +f.tm || 0, p: okPoster(f.p) ? f.p : '', m: +f.m || 0, d: f.d || '', wl: new Set(), loved: []}); const c = cand.get(k); if (!c.p && okPoster(f.p)) c.p = f.p; if (!c.m && f.m) c.m = +f.m; if (!c.d && f.d) c.d = f.d; if (!c.tm && +f.tm > 0) c.tm = +f.tm; return c; };
+    const slot = f => { const cat = fxCat.find(f), k = cat ? 'cat'+cat.i : fkeys(f)[0]; if (!cand.has(k)) cand.set(k, {t: bare(f.t), y: +f.y || 0, tm: +f.tm || 0, p: okPoster(f.p) ? f.p : '', m: +f.m || 0, d: f.d || '', wl: new Set(), loved: []}); const c = cand.get(k); if (!c.p && okPoster(f.p)) c.p = f.p; if (!c.m) c.m = +f.m || cat?.rt || 0; if (!c.d && f.d) c.d = f.d; if (!c.tm && +f.tm > 0) c.tm = +f.tm; return c; };
     all.forEach((d, i) => {
       if (!d) return;
       (Array.isArray(d.wl) ? d.wl : []).forEach(f => { if (f && typeof f.t === 'string' && !seenByAny(f)) slot(f).wl.add(who[i]); });
-      ((d.diary || []).concat(d.seen || [])).forEach(f => { if (f && +f.r >= 8 && !seenByAny(f, who[i])) { const c = slot(f); if (!c.loved.some(x => x[0] === who[i])) c.loved.push([who[i], +f.r]); } });
+      ((d.diary || []).concat(d.seen || [])).forEach(f => { if (!solo && f && +f.r >= 8 && !seenByAny(f, who[i])) { const c = slot(f); if (!c.loved.some(x => x[0] === who[i])) c.loved.push([who[i], +f.r]); } });
     });
     // titles that are the same film under a TMDB id and a bare title: keep the richer one
     const list = [...cand.values()].filter(c => c.wl.size || c.loved.length);
     list.forEach(c => { c.score = c.wl.size * 3 + (c.wl.size === who.length && who.length > 1 ? 4 : 0) + c.loved.reduce((a, [, r]) => a + (r - 6), 0) + Math.random() * 1.5; });
     list.sort((a, b) => b.score - a.score);
+    if (solo && C) {
+      const picks = Repertory.picks(C, all[0], tg.tune);
+      const existing = new Set(list.map(f=>fxCat.find(f)?.tm));
+      for (const f of picks.best) if (!existing.has(f.tm)) list.push({...f,wl:new Set(),loved:[]});
+      if (tg.tune) tg.personal = picks.personal ? 'Based on ' + picks.n + ' films you’ve rated. Watchlist picks still come first.' :
+        picks.n < 10 ? 'Rate ten films in the catalogue to get personal picks. Until then, we’ll draw from the critics’ polls and the wider catalogue.' :
+        'No clear pattern in your recent ratings yet. These picks come from the wider catalogue.';
+    }
     tg.names = names; tg.who = who; tg.all = list; tg.i = 0; tg.state = 'done';
     if (redraw) redraw();
   }
-  const tgList = () => (tg.all || []).filter(c => tg.len !== 'short' || !c.m || c.m < 120);
+  const tgList = () => (tg.all || []).filter(c => tg.len === 'any' || (c.m > 0 && c.m <= (tg.len === 'short' ? 119 : 90)));
   function why(c) {
     const n = u => tg.names[u] || '@' + u, out = [];
+    if (c.reason) out.push(c.reason);
     if (c.wl.size && c.wl.size === tg.who.length && tg.who.length > 1) out.push(T.why.all);
     else if (c.wl.size) out.push(T.why.wl(c.wl.has(me), [...c.wl].filter(u => u !== me).map(n)));
     c.loved.slice(0, 2).forEach(([u, r]) => out.push(T.why.loved(n(u), stars(r))));
     return out;
   }
+  // A pass-the-phone ballot. Neither votes nor the shortlist leave this page.
+  function ballotView() {
+    const ballot = tg.ballot;
+    if (!ballot) return '<button class="fx-btn" data-ballot>Vote on a shortlist</button>';
+    const {choices,votes} = ballot;
+    const n = votes.length;
+    if (n < tg.who.length) return `<section class="fx-card tg-ballot"><h2>Pass the phone</h2>
+      <p>Voter ${n+1} of ${tg.who.length}. Choose a film${n+1===tg.who.length?' to see the result':', then pass the phone'}. Votes stay on this device.</p>
+      ${choices.map((f,i)=>`<button class="fx-btn" data-vote="${i}">${esc(f.t)} (${f.y})</button>`).join('')}</section>`;
+    const counts = choices.map((_,i)=>votes.filter(x=>x===i).length);
+    const winners = choices.filter((_,i)=>counts[i]===Math.max(...counts));
+    return `<section class="fx-card tg-ballot"><h2>${winners.length>1?'A tie':'Tonight’s film'}</h2>
+      ${winners.map(f=>filmLink(f,'fx-at')).join('')}
+      <p>${counts.map((c,i)=>esc(choices[i].t)+' · '+c).join(' / ')}</p>
+      <button class="fx-link" data-ballot>Start another vote</button></section>`;
+  }
   function tonightHtml() {
     const follows = (people || []).filter(p => p.following);
     let h = `<section class="fx-card fx-tgcard"><h2 class="fx-tgh">${T.tH}</h2><p class="fx-muted">${T.tP}</p>`;
-    if (!follows.length) return h + `<p class="fx-muted">${T.tNoFriends} <button type="button" class="fx-link" data-seg="p">${T.findPeople}</button></p></section>`;
+
     h += `<div class="fx-field"><span>${T.tWho}</span><div class="fx-tgwho"><span class="fx-tgc on" aria-disabled="true">${T.tYou}</span>${follows.map(p => `<button type="button" class="fx-tgc${tg.sel.has(p.username) ? ' on' : ''}" data-tgp="${p.username}" aria-pressed="${tg.sel.has(p.username)}">${esc(p.name || '@' + p.username)}</button>`).join('')}</div></div>`;
-    h += `<div class="fx-field"><span>${T.tLen}</span><div class="fx-years fx-seg">${[['any', T.tAny], ['short', T.tShort]].map(([v, l]) => `<button type="button" data-tglen="${v}" aria-pressed="${tg.len === v}">${l}</button>`).join('')}</div></div>`;
-    h += `<div class="fx-row"><button type="button" class="fx-btn primary" data-tggo${tg.sel.size ? '' : ' disabled'}>${T.tGo}</button></div></section>`;
+    h += `<div class="fx-field"><span>${T.tLen}</span><div class="fx-years fx-seg">${[['any', T.tAny], ['90','90 min or less'], ['short', T.tShort]].map(([v, l]) => `<button type="button" data-tglen="${v}" aria-pressed="${tg.len === v}">${l}</button>`).join('')}</div></div>`;
+    if (!tg.sel.size) h += `<button class="tg-tune" data-tune aria-pressed="${tg.tune}">Use my ratings · ${tg.tune?'On':'Off'}</button><small class="fx-muted">For this session, let your browser use your ratings to find films beyond your watchlist.</small>`;
+    if (tg.len !== 'any') h += '<small class="fx-muted">Only films with a known running time.</small>';
+    h += `<div class="fx-row"><button type="button" class="fx-btn primary" data-tggo${tg.state==='busy'?' disabled':''}>${T.tGo}</button></div></section>`;
+    if (tg.state === 'unavailable') return h + '<p role="status">One of the diaries couldn’t be reached. Try again or change the group.</p>';
+    if (tg.personal) h += `<p class="fx-muted">${esc(tg.personal)}</p>`;
+
     if (tg.state === 'busy') return h + `<p class="fx-note busy">${T.tBusy}</p>`;
     if (tg.state !== 'done') return h;
     const list = tgList();
     if (!list.length) return h + `<section class="fx-card"><p class="fx-muted">${T.tNone}</p></section>`;
     const c = list[tg.i % list.length], rest = list.filter(x => x !== c).slice(0, 5);
     const wl = wlHas(c) || c.loved.some(x => x[0] === me);  // nothing to add for a film you've seen
-    h += `<section class="fx-card fx-tgpick"><a class="fx-tgbig" href="${esc(filmHref(c))}" data-app>${c.p ? `<img alt="" src="${c.p}">` : `<span class="fx-pt" dir="ltr">${esc(c.t)}</span>`}</a>
+    h += `<section class="fx-card fx-tgpick"><a class="fx-tgbig" href="${esc(filmHref(c))}" data-app><span class="fx-pt" dir="ltr">${esc(c.t)}</span>${okPoster(c.p) ? `<img alt="" src="${c.p}">` : ''}</a>
       <div class="fx-tgb">${filmLink(c, 'fx-at')}${c.d || c.m ? `<div class="fx-muted">${esc(c.d.split(',')[0] || '')}${c.d && c.m ? ', ' : ''}${c.m ? Math.floor(c.m / 60) + 'h ' + (c.m % 60) + 'm' : ''}</div>` : ''}
       <ul class="fx-why">${why(c).map(w => `<li>${esc(w)}</li>`).join('')}</ul>
       <div class="fx-row"><button type="button" class="fx-btn primary" data-tgnext>${T.tAgain}</button>${wl ? '' : `<button type="button" class="fx-btn" data-tgwl>${T.tWant}</button>`}${logger && !c.loved.some(x => x[0] === me) ? `<button type="button" class="fx-btn" data-tglog>${T.logIt}</button>` : ''}</div></div></section>`;
+    if (tg.who.length > 1 && list.length > 1) h += ballotView();
     if (rest.length) h += `<section class="fx-card"><h2>${T.tAlso}</h2><ul class="fx-wll">${rest.map(x => `<li>${posterBox(x)}<div class="fx-ab">${filmLink(x, 'fx-at')}<span class="fx-muted fx-small">${esc(why(x)[0] || '')}</span></div><span></span></li>`).join('')}</ul></section>`;
     return h;
   }
@@ -260,7 +298,7 @@ function fxFriendsTab(CS) {
   function fillPoster(c) {
     if (!c || c.p || posterTried.has(c.t + c.y) || typeof Posters === 'undefined' || !Posters.match) return;
     posterTried.add(c.t + c.y);
-    Posters.match(c.t, c.y).then(m => { if (m && m.p) { c.p = 'https://image.tmdb.org/t/p/w342' + m.p; if (m.id && !c.tm) c.tm = m.id; if (redraw) redraw(); } }).catch(() => {});
+    Posters.match(c.t, c.y).then(m => { if (m && fxCat.img(m.p,'w342')) { c.p = fxCat.img(m.p,'w342'); if (m.id && !c.tm) c.tm = m.id; if (redraw) redraw(); } }).catch(() => {});
   }
   const entry = (owner, eid) => feedRows().find(x => x.u === owner && x.id === eid);
   const filmOf = (owner, eid) => {
@@ -302,10 +340,21 @@ function fxFriendsTab(CS) {
     left() { seenBefore = null; },
     click(b, render) {
       redraw = render;
-      if (b.dataset.tgp) { const u = b.dataset.tgp; if (tg.sel.has(u)) tg.sel.delete(u); else if (tg.sel.size < 5) tg.sel.add(u); tg.state = 'pick'; render(); return true; }
-      if (b.dataset.tglen) { tg.len = b.dataset.tglen === 'short' ? 'short' : 'any'; tg.i = 0; render(); return true; }
+      if (b.dataset.tgp) { const u = b.dataset.tgp; if (tg.sel.has(u)) tg.sel.delete(u); else if (tg.sel.size < 5) tg.sel.add(u); resetPicks(); render(); return true; }
+      if (b.hasAttribute('data-tune')) { tg.tune = !tg.tune; resetPicks(); render(); return true; }
+      if (b.hasAttribute('data-ballot')) {
+        const list = tgList(), first = tg.i % list.length;
+        tg.ballot = {choices:list.slice(first).concat(list.slice(0,first)).slice(0,3), votes:[]};
+        render(); return true;
+      }
+      if (b.hasAttribute('data-vote') && tg.ballot) {
+        const i = +b.dataset.vote;
+        if (tg.ballot.choices[i] && tg.ballot.votes.length < tg.who.length) tg.ballot.votes.push(i);
+        render(); return true;
+      }
+      if (b.dataset.tglen) { tg.len = b.dataset.tglen; tg.i = 0; tg.ballot = null; render(); return true; }
       if (b.hasAttribute('data-tggo')) { findTonight().then(() => fillPoster(tgList()[0])); return true; }
-      if (b.hasAttribute('data-tgnext')) { tg.i++; render(); const l = tgList(); fillPoster(l[tg.i % Math.max(1, l.length)]); return true; }
+      if (b.hasAttribute('data-tgnext')) { tg.ballot = null; tg.i++; render(); const l = tgList(); fillPoster(l[tg.i % Math.max(1, l.length)]); return true; }
       if (b.hasAttribute('data-tgwl')) { const l = tgList(), c = l[tg.i % l.length]; if (c) { wlSet(c, true, ''); render(); typeof fxOSD === 'function' && fxOSD('On your watchlist'); } return true; }
       if (b.hasAttribute('data-tglog')) { const l = tgList(), c = l[tg.i % l.length]; if (c && logger) logger(c.t, c.y, {tm: c.tm || 0, t: c.t, y: c.y || 0, p: String(c.p || '').replace(/^https:\/\/image\.tmdb\.org\/t\/p\/w\d+/, '')}); return true; }
       if (b.dataset.seg) { if (seg === 'n' && b.dataset.seg !== 'n') seenBefore = null; seg = b.dataset.seg; render(); window.scrollTo(0, 0); if (typeof fxNav !== 'undefined') fxNav.note(SEGP[seg]); return true; }
