@@ -1,0 +1,55 @@
+const assert = require('node:assert/strict');
+const {chromium} = require('playwright');
+const B='http://localhost:8790';
+(async()=>{
+ const browser=await chromium.launch();
+ try {
+  const p=await browser.newPage({serviceWorkers:'block',viewport:{width:1280,height:800}});
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  p.setDefaultTimeout(7500);
+  await p.route(/fonts\.g|image\.tmdb\.org/,r=>r.abort());
+  await p.goto(B);
+  await p.click('[data-amode=up]');
+  await p.fill('[name=u]','editor');
+  await p.fill('[name=p]','cinema diaries');
+  await p.click('form[data-auth] [type=submit]');
+  await p.check('[data-kok]');await p.click('[data-knext]');
+  await p.click('[data-ostart="list"]');await p.waitForSelector('.cinema-nav');
+  await p.evaluate(()=>{
+    Store.set('log:a','t:Heat (1995)'); Store.set('v:log:a','2025-03-10');
+    Store.set('rv:log:a','🎥');Store.set('r:log:a',9);Store.set('note:log:a','private');
+    Store.set('cfg:share','editor');
+  });
+  await p.goto(B+'/u/editor/reviews');
+  await p.waitForSelector('.entry-open');
+  assert.equal(await p.locator('.fx-de [data-perma]').count(),0);
+  assert.equal(await p.evaluate(()=>fxExcerpt('Review 🎬',8)),'Review ');
+  assert.equal(await p.evaluate(()=>fxExcerpt('Review 👩🏽‍🎤',11)),'Review ');
+  await p.click('.entry-open');
+  await p.waitForSelector('[data-perma]');
+  await p.evaluate(()=>Object.defineProperty(navigator,'share',{value:async ({url})=>window.testShared=url}));
+  await p.click('[data-perma]');
+  assert.equal(await p.evaluate(()=>window.testShared),B+'/u/editor'+new URL(p.url()).hash);
+  assert.ok(await p.evaluate(async()=> (await document.fonts.load('16px "Noto Emoji"', '🎬')).length>0));
+  await p.click('[data-edit-entry]');
+  const review='🎬 👩🏽‍🎤 عالی ❤️';
+  await p.fill('[data-sf=rv]',review);
+  await p.click('[data-ssave]');
+  await p.waitForFunction(t=>document.querySelector('.fx-rvfull')?.textContent===t,review);
+  assert.match(await p.$eval('.fx-rvfull',e=>getComputedStyle(e).fontFamily),/Noto Emoji/);
+  await p.click('[data-edit-entry]');
+  await p.click('[data-clear-review]');
+  await p.click('[data-ssave]');
+  await p.waitForSelector('.fx-rvfull',{state:'detached'});
+  assert.deepEqual(await p.evaluate(()=>['v:','r:','note:'].map(k=>Store.data[k+'log:a'])),['2025-03-10',9,'private']);
+  await p.click('[data-delete-entry]');
+  await p.click('button[data-scancel]');
+  await p.click('[data-delete-entry]');
+  await p.click('[data-sdel]');
+  await p.waitForFunction(()=>!location.hash&&!document.querySelector('[data-edit-entry]'));
+  assert.ok(await p.evaluate(()=>!Store.data['log:a']&&!Store.data['note:log:a']));
+  assert.deepEqual(errors,[]);
+  console.log('ALL PASSED');
+ } finally {await browser.close();}
+})().catch(err=>{console.error(err);process.exitCode=1;});

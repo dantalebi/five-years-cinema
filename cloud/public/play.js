@@ -177,7 +177,7 @@ function fxPlay(ctx) {
     const f = night.pick && pool.includes(night.pick) ? night.pick : null;
     if (f) {
       const lb = lbLink(f), meta = [f.d ? `<bdi>${esc(f.d)}</bdi>` : '', f.m ? esc(hm(f.m)) : ''].filter(Boolean).join(' · ');
-      const rv = f.rv ? `<p class="fx-rvx fx-clamp" dir="auto">${esc(f.rv.slice(0, 600))}</p>${f.rvId ? `<button type="button" class="fx-link" data-entry="${esc(f.rvId)}">${t.readMore}</button>` : ''}` : '';
+      const rv = f.rv ? `<p class="fx-rvx fx-clamp" dir="auto">${esc(fxExcerpt(f.rv,600))}</p>${f.rvId ? `<button type="button" class="fx-link" data-entry="${esc(f.rvId)}">${t.readMore}</button>` : ''}` : '';
       h += `<div class="fx-pick">${posterBox(f, 'fx-pickpos')}<div class="fx-b"><div class="fx-ctitle"><bdi>${esc(f.t)}</bdi> <span class="fx-y">${f.y || ''}</span></div>
         ${meta ? `<div class="fx-sub">${meta}</div>` : ''}<div class="fx-dm"><span class="fx-mini" dir="ltr">${stars(f.r)}</span>${f.h ? '<i class="fx-ico lk"></i>' : ''}${f.n > 1 ? `<span class="fx-hd">${esc(digits(t.seenN(n, f.n)))}</span>` : ''}</div>
         ${rv}${lb ? `<a class="fx-link" href="${lb}" target="_blank" rel="noopener noreferrer">${t.onLb}</a>` : ''}</div></div>`;

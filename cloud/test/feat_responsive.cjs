@@ -11,7 +11,11 @@ const B = 'http://localhost:8790';
     p.setDefaultTimeout(9000);
     await p.route(/fonts\.g|image\.tmdb\.org/,r=>r.abort());
     await p.goto(B);
-    const box = s => p.locator(s).first().boundingBox();
+    // The Home columns are rebuilt on resize. Resolve and measure in one browser task.
+    const box = s => p.evaluate(selector=>{
+      const {x,y,width,height}=document.querySelector(selector).getBoundingClientRect();
+      return {x,y,width,height};
+    },s);
     await p.waitForSelector('form[data-auth]');
     assert.ok((await box('[data-amode=rec]')).y > (await box('[name=p]')).y);
     assert.ok((await box('[data-amode=up]')).y > (await box('[data-amode=rec]')).y);
@@ -25,7 +29,7 @@ const B = 'http://localhost:8790';
     await p.click('[data-knext]');
     await p.click('[data-ostart="list"]');
     await p.waitForSelector('.hm-ch');
-    const palette = () => p.evaluate(()=>['body','.cinema-nav','.cinema-nav [data-qlog]','.club-feature','.primary-nav'].map(s=>{
+    const palette = () => p.evaluate(()=>['body','.cinema-nav','.club-feature'].map(s=>{
       const style=getComputedStyle(document.querySelector(s));
       return [style.backgroundColor,style.color];
     }));
@@ -43,6 +47,14 @@ const B = 'http://localhost:8790';
       }
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
       assert.deepEqual(await palette(),light);
+      const main=await box('.primary-nav');
+      if(width>=1000){
+        assert.ok(main.y>=bar.y && main.y+main.height<=bar.y+bar.height);
+        assert.ok(main.x+main.width<=(await box('[data-find-film]')).x);
+        assert.equal(await p.locator('.primary-nav svg:visible').count(),0);
+      } else assert.ok(main.y>height-110);
+      const logColor=await p.$eval('[data-qlog]',e=>getComputedStyle(e).color);
+      assert.equal(logColor,width>=1000?'rgb(15, 117, 56)':'rgb(255, 255, 255)');
       if ([320,820,1440].includes(width)) await p.screenshot({path:(process.env.OUT||'/tmp')+'/layout-'+width+'.png'});
     }
     const before = await box('.cinema-nav');

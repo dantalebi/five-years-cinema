@@ -67,11 +67,43 @@
 
   // ================= signed out =================
   let proof = null;
-  let authMode = 'in', authNote = '', cfg = null, join = null, authVals = {}, authField = '';  // join: an invite link being used ({code, by})
+  let authMode = 'welcome', authNote = '', cfg = null, join = null, authVals = {}, authField = '';  // join: an invite link being used ({code, by})
   const progress = step => `<div class="join-steps" aria-label="Step ${step} of 3">${['Account','Recovery','First steps'].map((label,i)=>`<span ${i+1===step?'aria-current="step"':''} class="${i<step?'reached':''}">${label}</span>`).join('')}</div>`;
   async function authScreen() {
     fresh();
-    if (!cfg) { const r = await CloudSync.config(); cfg = r.ok ? r.j : {verification:true,mail:false}; }
+    if (!cfg || (authMode === 'up' && cfg.verification && !cfg.mail)) {
+      const r = await CloudSync.config(); cfg = r.ok ? r.j : {verification:true,mail:false};
+    }
+    if (authMode === 'welcome' && cfg.verification) {
+      shell(`<main class="welcome-inner">
+        <div class="welcome-art" aria-hidden="true">
+          <svg viewBox="0 0 400 400" fill="none">
+            <defs><clipPath id="screen"><rect x="14" y="46" width="372" height="308" rx="38"/></clipPath></defs>
+            <g clip-path="url(#screen)">
+              <rect width="400" height="400" fill="#192d28"/>
+              <circle cx="247" cy="158" r="115" fill="#efb765"/>
+              <path d="M0 94 400 264V400H0" fill="#29795c"/>
+              <path d="M0 310 400 125V400H0" fill="#98d4ae"/>
+              <path d="M0 224 400 336V400H0" fill="#103f33"/>
+              <path d="M0 362 400 254V400H0" fill="#192d28"/>
+            </g>
+          </svg>
+        </div>
+        <section class="welcome-copy">
+          ${FX_BRAND.word({h:23})}
+          <h1>Keep a film diary.<br>Find your film club.</h1>
+          <p>Log what you watch, write about the films that stay with you and see what your friends are watching next.</p>
+          <div class="welcome-actions"><button class="fx-btn primary" data-amode="in">Log in</button>
+          <button class="fx-btn" data-amode="up">Sign up</button></div>
+          <a class="fx-muted fx-small" href="/about">About TVC15 and your privacy</a>
+        </section></main>`, 'welcome');
+      root.addEventListener('click', e => {
+        const mode = e.target.closest('[data-amode]')?.dataset.amode;
+        if (mode) { authMode = mode; authScreen(); }
+      });
+      return;
+    }
+    if (authMode === 'welcome') authMode = 'in';
     const t = T(), up = authMode === 'up';
     if (authMode === 'rec') { recoverScreen(); return; }
     // an error belongs to the field it's about: said under it, and the field marked
@@ -86,6 +118,7 @@
     const ask = up && cfg.code && !(join && join.by) ? `<p class="fx-muted fx-small au-ask">No invite? Ask someone on ${esc(C.siteName || 'TVC15')} for a link${contact}.</p>` : '';
     const closed = up && cfg.closed;
     const header = `<header class="fx-authhead">
+      ${cfg.verification ? '<button type="button" class="fx-link" data-amode="welcome">← Back</button>' : ''}
       <div class="auth-brand">${FX_BRAND.mark({h:40,id:'auth'})}${FX_BRAND.word({h:23})}</div>
       <h1>${up ? 'Create your account' : 'Sign in'}</h1>
       ${up && !closed ? progress(1) : ''}</header>`;
@@ -103,7 +136,7 @@
       });
     };
     if (up && cfg.verification && !cfg.mail) {
-      renderAccess('<p class="fx-muted">We can’t send verification codes right now. Please try again later.</p>');
+      renderAccess('<p class="fx-muted">Registration is paused while we set up email verification. Existing members can still log in.</p>');
       return;
     }
     if (closed) {
@@ -713,6 +746,7 @@
         else return false;
         return true;
       },
+      afterDelete: view => { if (view === 'profile' && location.hash) fxNav.replace(location.pathname); },
       theme: TvTheme, topButton: AC ? on => AC.corner(on) : null, brand: (v, corner) => brandBar(corner), homeLabel: HM ? 'Home' : '', homeExtra: HM ? week => HM.html(week) : null, weekFold: HM ? 4 : 0, profileMore: true, onView: v => fxNav.note(pathOf(v)), onSettings: x => fxNav.note('/settings' + (x ? '/' + x : ''), x ? {fromIdx: 1} : {}),
       // a section's back link: to the list it was opened from, or to Settings when it was opened some other way
       settingsBack: () => { if (fxNav.state().fromIdx) history.back(); else fxNav.open('/settings', 'replace'); }, modal: {open: fxNav.modal, close: fxNav.unmodal}});
@@ -909,6 +943,12 @@
       },
       // the tab's address follows the tab (Back still leaves the profile in one step)
       profileHref: '/u/' + name,
+      canShare: () => !own || (Store.data['cfg:share'] === name && Store.data['cfg:pubdiary'] !== '0'),
+      editEntry: own ? (id,remove) => {
+        if (!FX || CloudSync.me()?.username !== name) return;
+        const entry = fxDiary(FX.plan(),Store.data).find(e => fxEid(Store.data,e.k) === id);
+        if (entry) FX.openEntry(entry.k, remove);
+      } : null,
       // inside the app an entry is a screen of its own: Back returns to wherever you were (the feed, the film, the diary)
       openEntry: inApp ? eid => fxNav.open(location.pathname + '#' + eid) : null,
       back: inApp ? () => fxNav.back('/u/' + name) : null, canBack: inApp ? () => fxNav.depth() > 0 : null,

@@ -12,7 +12,9 @@ scripts = ('config.js', 'brand.js', 'store.js', 'posters.js', 'fxcal.js', 'focus
 for f in (*scripts[1:], 'theme.js', 'app.css', 'focus.css', 'sample-plan.json'):
     shared = SRC + f
     shutil.copy(shared if os.path.isfile(shared) else HERE + 'src/' + f, OUT + f)
+shutil.copytree(HERE + 'src/emoji', OUT + 'emoji')
 with open(OUT + 'focus.css', 'a') as css:
+    css.write('\n' + open(HERE + 'src/emoji.css').read())
     css.write('\n' + open(HERE + 'src/club.css').read())
 # the logo's icons and share image, drawn by brand/render.cjs from src/brand.js (drawn again if they're missing)
 if not os.path.exists(HERE + 'brand/out/og.jpg'):

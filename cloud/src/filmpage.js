@@ -146,7 +146,7 @@ function fxFilmPages(o) {
     el.textContent = text;
   }
   function filmView() {
-    let h = `<header class="fx-head dx-head"><div class="fx-hrow"><button type="button" class="fx-link fx-bk" data-fp-back>Back</button>${seqBar()}</div></header>`;
+    let h = `<header class="fx-head dx-head"><div class="fx-hrow"><button type="button" class="fx-link fx-bk" data-fp-back>Back</button></div></header>`;
     if (!fp || fp.state === 'loading') return h + `<p class="fx-muted dx-wait">Loading…</p>`;
     if (fp.state === 'none') return h + `<section class="fx-card"><h2>Film not found</h2><p class="fx-muted">We couldn’t find this film. It may have been removed from TMDB.</p></section>`;
     const F = film(), C = U.get(), mk = U.marks(WL), seen = mk.seen(F), wl = mk.wl(F), entries = mk.entries(F);
@@ -163,6 +163,8 @@ function fxFilmPages(o) {
       <h1 class="dx-ft">${esc(F.t)}</h1>${F.ot ? `<p class="dx-ot">${esc(F.ot)}</p>` : ''}
       <p class="dx-by">${year ? `<span>${year}</span>` : ''}${dn.length ? `<span>Directed by ${dn.join(', ')}</span>` : ''}</p>
       ${meta.length ? `<p class="dx-meta">${meta.join('<i aria-hidden="true"></i>')}</p>` : ''}${gen.length ? `<p class="dx-meta">${gen.join('<i aria-hidden="true"></i>')}</p>` : ''}</div></section>`;
+    const sequence = seqBar();
+    if (sequence) h += `<div class="film-position">${sequence}</div>`;
     h += `<div class="dx-acts"><button type="button" class="fx-btn${wl ? '' : ' primary'} dx-wlb" data-fp-wl aria-pressed="${wl}">${wl ? 'On your watchlist' : 'Add to watchlist'}</button>`
       + (logger ? `<button type="button" class="fx-btn" data-fp-log>${seen ? 'Log again' : 'Log'}</button>` : '')
       + (o.addToList ? `<button type="button" class="fx-btn" data-fp-addlist>Add to a list</button>` : '')
@@ -172,14 +174,14 @@ function fxFilmPages(o) {
     if (entries.length) {
       h += `<section class="fx-card dx-sec fp-you"><h2>${entries.length > 1 ? 'You’ve watched it ' + plural(entries.length, 'time', 'times') : 'Your diary'}</h2><ul class="fp-ents">${entries.map(e => {
         const bits = (e.r ? `<span class="fx-mini" dir="ltr">${stars(e.r)}</span>` : '') + (e.l ? '<i class="fx-ico lk" title="Liked"></i>' : '') + (e.rw ? '<i class="fx-ico rw" title="Rewatch"></i>' : '');
-        return `<li><button type="button" class="fp-ent" data-fp-entry="${esc(e.k)}"><span class="fp-ed">${esc(U.longDay(e.date))}</span><span class="fp-eb">${bits || '<span class="fx-muted">No rating</span>'}</span>${e.rv ? `<span class="fp-erv" dir="auto">${esc(String(e.rv).slice(0, 220))}${String(e.rv).length > 220 ? '…' : ''}</span>` : ''}</button></li>`;
+        return `<li><button type="button" class="fp-ent" data-fp-entry="${esc(e.k)}"><span class="fp-ed">${esc(U.longDay(e.date))}</span><span class="fp-eb">${bits || '<span class="fx-muted">No rating</span>'}</span>${e.rv ? `<span class="fp-erv" dir="auto">${esc(fxExcerpt(String(e.rv),220))}${String(e.rv).length > 220 ? '…' : ''}</span>` : ''}</button></li>`;
       }).join('')}</ul></section>`;
     } else if (seen) h += `<p class="dx-seen">You’ve seen this.</p>`;
     if (pw) h += `<p class="fp-plan"><span>In your plan</span> ${pw.done ? 'Watched, week ' + num(pw.w) : pw.now ? 'This week' : 'Week ' + num(pw.w) + (pw.when ? ', ' + esc(pw.when) : '')}</p>`;
     if (fp.soc) h += socialHtml();
     else if (fp.friends && fp.friends.length) {
       h += `<section class="fx-card dx-sec"><h2>People you follow</h2><ul class="fp-fr">${fp.friends.slice(0, 12).map(e => `<li><a class="fx-who" href="/u/${esc(e.u)}${e.id ? '#' + esc(e.id) : ''}">${typeof fxAvatar === 'function' ? fxAvatar(e.u, e.n, e.a, 's') : ''}<b dir="auto">${esc(e.n || '@' + e.u)}</b></a>`
-        + `<span class="fx-mini" dir="ltr">${stars(+e.r)}</span>${e.h ? '<i class="fx-ico lk"></i>' : ''}${e.w ? `<span class="fx-muted">${esc(U.longDay(e.w))}</span>` : ''}${e.rx ? `<p dir="auto">${esc(String(e.rx).slice(0, 200))}</p>` : ''}</li>`).join('')}</ul></section>`;
+        + `<span class="fx-mini" dir="ltr">${stars(+e.r)}</span>${e.h ? '<i class="fx-ico lk"></i>' : ''}${e.w ? `<span class="fx-muted">${esc(U.longDay(e.w))}</span>` : ''}${e.rx ? `<p dir="auto">${esc(fxExcerpt(String(e.rx),200))}</p>` : ''}</li>`).join('')}</ul></section>`;
     }
     if (o.discuss) h += o.discuss.film(F);
     if (F.tag || F.ov) h += `<section class="dx-ov">${F.tag ? `<p class="dx-tag">${esc(F.tag)}</p>` : ''}${F.ov ? `<p>${esc(F.ov)}</p>` : ''}${F.cast.length ? `<p class="fx-muted">Starring ${esc(F.cast.join(', '))}</p>` : ''}</section>`;

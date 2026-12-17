@@ -64,7 +64,7 @@ const fxNav = (() => {
     if (url === location.pathname + location.search) return;
     if (dropModal()) history.replaceState(Object.assign({}, st(), {m: 0}, extra || {}), '', url); else push(url, extra);
   }
-  function replace(url) { if (url !== location.pathname + location.search) history.replaceState(Object.assign({}, st()), '', url); }
+  function replace(url) { if (url !== location.pathname + location.search + location.hash) history.replaceState(Object.assign({}, st()), '', url); }
   function back(fallback) {
     if ((st().n || 0) > 0) history.back();
     else open(fallback || '/', 'replace');
@@ -72,18 +72,19 @@ const fxNav = (() => {
   function modalOpen(id, onBack) {
     if (modal) { modal = {id, onBack}; return; }  // one sheet gives way to another: same history step
     modal = {id, onBack};
-    history.pushState(Object.assign({}, st(), {m: 1}), '', location.pathname + location.search);
+    history.pushState(Object.assign({}, st(), {m: 1}), '', location.pathname + location.search + location.hash);
   }
-  function modalClose(id) {
+  function modalClose(id, after) {
     if (!modal || modal.id !== id) return;
     modal = null; skip++;
+    if (after) window.addEventListener('popstate',after,{once:true});
     history.back();
   }
   window.addEventListener('popstate', () => {
     if (skip) { skip--; return; }
     if (modal) {
       const m = modal; modal = null;
-      if (m.onBack() === false) { modal = m; history.pushState(Object.assign({}, st(), {m: 1}), '', location.pathname + location.search); }
+      if (m.onBack() === false) { modal = m; history.pushState(Object.assign({}, st(), {m: 1}), '', location.pathname + location.search + location.hash); }
       return;
     }
     if (handler) handler(location.pathname + location.search, 'pop');

@@ -586,7 +586,7 @@ on('PUT', '/api/profile', async (req, env, u) => {
   const keep = ['id', 't', 'y', 'p', 'r', 'h', 'rw', 'w', 'd', 'tm', 'sp'];
   const recent = p.diary.slice(0, 30).map(e => {
     const o = {}; keep.forEach(k => { if (e && e[k] !== undefined && e[k] !== '') o[k] = e[k]; });
-    if (e && e.rv) { o.rv = 1; if (!e.sp && typeof e.rv === 'string') o.rx = e.rv.slice(0, 280); }  // the start of the review, for the feed
+    if (e && e.rv) { o.rv = 1; if (!e.sp && typeof e.rv === 'string') o.rx = e.rv.slice(0, 280).replace(/[\uD800-\uDBFF]$/, ''); }  // the start of the review, for the feed
     return o;
   });
   const name = String(p.name || '').trim().slice(0, 60), now = Date.now(), pub = b.public === false ? 0 : 1;

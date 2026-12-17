@@ -327,6 +327,18 @@ function fxCropStyle(bd) {
   const {x,y,zoom} = fxCrop(bd);
   return `--bx:${x}%;--by:${y}%;--bz:${zoom}`;
 }
+// Keep a whole grapheme at the end of a review excerpt, including joined emoji.
+let fxSegmenter;
+function fxExcerpt(text,limit) {
+  text = String(text || '');
+  if (text.length <= limit) return text;
+  if (typeof Intl.Segmenter === 'function') {
+    fxSegmenter ||= new Intl.Segmenter(undefined,{granularity:'grapheme'});
+    const cluster = fxSegmenter.segment(text).containing(limit);
+    if (cluster) return text.slice(0,cluster.index);
+  }
+  return text.slice(0,limit).replace(/[\uD800-\uDBFF]$/,'');
+}
 function fxBd(seen) { try { const o = JSON.parse(seen['cfg:bd'] || 'null'); return o && /^\/[A-Za-z0-9._-]+$/.test(o.p || '') ? o : null; } catch (e) { return null; } }
 function fxEntryId(k) {
   if (/^[a-z0-9-]+$/.test(k)) return k;
@@ -1172,7 +1184,7 @@ function mountFocus(root, D, S, opts) {
     const d = ek ? {date: (isCustom(ek) ? s['v:' + ek] : s[ek]) || today(), r: +(s['r:' + ek] || 0), l: !!s['l:' + ek], rv: s['rv:' + ek] || '', privateNote: s['note:' + ek] || '', sp: !!s['sp:' + ek], rw: !!s['rw:' + ek], ww: s['ww:' + ek] || '', tg: splitTags(s['tg:' + ek]), tq: ''}
       : {date: today(), r: 0, l: false, rv: '', privateNote: '', sp: false, rw: !!o.rw || seenBefore(o.info), ww: '', tg: [], tq: ''};
     sheet = {ek, create: o.create || null, info: o.info || infoOf(ek), d, init: '', del: false, discard: false, note: '', more: !!(d.ww || d.tg.length || d.sp)};
-    sheet.init = draftKey(d);
+    sheet.init = draftKey(d); sheet.confirmDelete = !!o.remove;
     renderSheet();
     const body = sheetEl && sheetEl.querySelector('.fx-shbody'); if (body) body.scrollTop = 0;
   }
@@ -1183,8 +1195,9 @@ function mountFocus(root, D, S, opts) {
     if (!sheet.discard && draftKey(sheet.d) !== sheet.init) { sheet.discard = true; renderSheet(); return false; }
     closeSheet(true); return true;
   }
-  function closeSheet(byBack) {
-    if (sheet && !byBack && opts.modal) opts.modal.close('sheet');
+  function closeSheet(byBack, after) {
+    if (sheet && !byBack && opts.modal) opts.modal.close('sheet',after);
+    else if (after) after();
     sheet = null; clearTimeout(delTimer);
     if (sheetEl) fxSheetOut(sheetEl);
     document.documentElement.classList.remove('fx-lock');
@@ -1250,6 +1263,16 @@ function mountFocus(root, D, S, opts) {
       return;
     }
     const t = T(), d = sheet.d, isNew = !sheet.ek, rtl = L() === 'fa';
+    if (sheet.confirmDelete) {
+      fxSheetFill(sheetEl, `<div class="fx-scrim" data-scancel></div>
+        <div class="fx fx-sheet" role="dialog" aria-modal="true" aria-label="Delete diary entry">
+          <div class="fx-shbody entry-delete"><strong>Delete this diary entry?</strong>
+            <p>This also removes its rating, review and private note.</p>
+            <div class="fx-row"><button type="button" class="fx-btn" data-scancel>Cancel</button>
+              <button type="button" class="fx-btn" data-sdel>Delete entry</button></div></div></div>`);
+      fxSheetIn(sheetEl); document.documentElement.classList.add('fx-lock');
+      sheetEl.querySelector('button[data-scancel]').focus(); return;
+    }
     const old = sheetEl.querySelector('.fx-shbody'), top = old ? old.scrollTop : 0;
     let stars = '';
     for (let n = 1; n <= 10; n++) stars += `<button type="button" data-srate="${n}" aria-label="${esc(t.stars(fa(n / 2)))}" aria-pressed="${n === d.r}"></button>`;
@@ -1265,7 +1288,9 @@ function mountFocus(root, D, S, opts) {
           ${sw('rw', '<i class="fx-ico rw" aria-hidden="true"></i>' + t.shRewatch)}
         </div>
         <div class="fx-shrate"><span class="fx-shlab">${d.r ? t.shRated : t.shRate}</span><div class="fx-shrrow"><span class="fx-stars big" dir="ltr" style="--r:${d.r}" role="group" aria-label="${esc(t.shRate)}">${stars}</span><button type="button" class="fx-heart big${d.l ? ' on' : ''}" data-slike aria-pressed="${d.l}" aria-label="${esc(t.liked)}"></button></div></div>
+
         <textarea aria-label="Review" class="fx-shrv" data-sf="rv" dir="auto" rows="6" placeholder="${esc(t.shReviewPh)}">${esc(d.rv)}</textarea>
+        ${sheet.ek && d.rv ? '<button type="button" class="fx-link clear-review" data-clear-review>Remove review</button>' : ''}
         <div class="fx-shgroup">
           ${sw('sp', t.shSpoil)}
           <label class="fx-jot"><strong>Private note</strong><small>Syncs across your devices. Never appears on your profile or in your review.</small>
@@ -1377,9 +1402,13 @@ function mountFocus(root, D, S, opts) {
       if (b.hasAttribute('data-slike')) { d.l = !d.l; renderSheet(); return; }
       if (b.dataset.tagrm) { d.tg.splice(+b.dataset.tagrm, 1); renderSheet(); return; }
       if (b.dataset.tagadd) { addTags(b.dataset.tagadd); renderSheet(); return; }
+      if (b.hasAttribute('data-clear-review')) {
+        d.rv = ''; d.sp = false; renderSheet();
+        sheetEl.querySelector('[data-sf=rv]').focus(); fxOSD('Save to remove the review'); return;
+      }
       if (b.hasAttribute('data-sdel')) {
-        if (!sheet.del) { sheet.del = true; renderSheet(); clearTimeout(delTimer); delTimer = setTimeout(() => { if (sheet && sheet.del) { readSheetInputs(); sheet.del = false; renderSheet(); } }, 4000); return; }
-        deleteEntry(sheet.ek); closeSheet(); render(); fxOSD(t.osdRemoved); return;
+        if (!sheet.del && !sheet.confirmDelete) { sheet.del = true; renderSheet(); clearTimeout(delTimer); delTimer = setTimeout(() => { if (sheet && sheet.del) { readSheetInputs(); sheet.del = false; renderSheet(); } }, 4000); return; }
+        deleteEntry(sheet.ek); closeSheet(false, () => opts.afterDelete?.(view)); render(); fxOSD(t.osdRemoved); return;
       }
       if (b.hasAttribute('data-sagain')) {
         saveSheet();
@@ -1684,7 +1713,7 @@ function mountFocus(root, D, S, opts) {
       pick('t:' + title + (year ? ' (' + year + ')' : ''), m);
     },
     go, view: () => view, section: () => sset, setSection: x => { sset = SECTIONS.includes(x) ? x : ''; },
-    openEntry(ek) { if (seen()[ek] || seen()['v:' + ek]) openSheet({ek}); },
+    openEntry(ek, remove=false) { if (seen()[ek] || seen()['v:' + ek]) openSheet({ek,remove}); },
     closeSheet: () => { if (sheet) closeSheet(true); },
   };
 }

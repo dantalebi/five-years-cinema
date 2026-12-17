@@ -12,7 +12,7 @@ function fxDiarySnapshot(D, seen, posterUrl) {
     const base = e.i != null ? film(e.i, e.date) : {t: md.t || String(e.t).replace(/\s*\(\d{4}\)\s*$/, ''), y: md.y || e.y, d: md.d || '', m: md.m || 0, p: ovp('tx:' + e.t) || fxTmdbImg(md.p) || pos('tx:' + e.t), l: '', tm: md.tm || 0, w: e.date};
     const mx = fxMeta(seen, fxMetaKey(D, e));
     if (!String(base.d || '').trim() && mx?.d) base.d = mx.d;
-    return Object.assign(base, {id: fxEid(seen, e.k), r: e.r || 0, h: e.l ? 1 : 0, rv: String(e.rv || '').slice(0, 20000), sp: e.sp ? 1 : 0, rw: e.rw ? 1 : 0,
+    return Object.assign(base, {id: fxEid(seen, e.k), r: e.r || 0, h: e.l ? 1 : 0, rv: fxExcerpt(String(e.rv || ''),20000), sp: e.sp ? 1 : 0, rw: e.rw ? 1 : 0,
       ww: String(e.ww || '').slice(0, 80), tg: String(e.tg || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 8)},
       mx ? {g: (mx.g || []).slice(0, 5), c: (mx.c || []).slice(0, 4), lg: mx.l || '', ca: (mx.a || []).slice(0, 6)} : {});
   });

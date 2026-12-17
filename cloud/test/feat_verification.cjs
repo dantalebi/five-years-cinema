@@ -18,6 +18,16 @@ const post=(path,data)=>fetch(B+'/api/'+path,{method:'POST',headers:{'content-ty
     }
     const p=await page(), email='new@example.com', submit='form[data-auth] [type=submit]';
     await p.goto(B);
+    for(const width of [320,390,820,1366]) {
+      await p.setViewportSize({width,height:width===320?568:800});
+      await p.waitForSelector('.welcome-actions');
+      assert.equal(await p.locator('form[data-auth]').count(),0);
+      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+      await p.screenshot({path:(process.env.OUT||'/tmp')+'/welcome-'+width+'.png'});
+    }
+    await p.click('[data-amode=in]');
+    await p.waitForSelector('[data-amode=rec]');
+    await p.click('[data-amode=welcome]');
     await p.click('[data-amode=up]');
     await p.waitForSelector('[name=e][required]');
     assert.equal(await p.locator('[name=c]').count(),0);

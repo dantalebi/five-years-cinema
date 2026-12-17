@@ -139,10 +139,10 @@ function fxProfile(root, id, focusId, opts) {
   function entry(e, inReviews) {
     const t = T(), withDate = inReviews;
     // the diary only says there is a review; the reviews tab shows four lines (never a spoiler)
-    const rv = !e.rv || !inReviews ? '' : e.sp ? `<p class="fx-spnote">${t.spoiler}</p>` : `<p class="fx-rvx fx-clamp" dir="auto">${esc(e.rv.slice(0, 1200))}</p>`;
+    const rv = !e.rv || !inReviews ? '' : e.sp ? `<p class="fx-spnote">${t.spoiler}</p>` : `<p class="fx-rvx fx-clamp" dir="auto">${esc(fxExcerpt(e.rv,1200))}</p>`;
     return `<li class="fx-de fx-tap" data-entry="${esc(e.id)}" id="e-${esc(e.id)}"><span class="fx-dday">${faDigits(day.test(e.w) ? +e.w.slice(8) : '')}</span>${poster(e)}
       <div class="fx-b">${titleOf(e, true)}${subOf(e)}${metaOf(e, withDate)}${rv}${e.rv ? `<button type="button" class="fx-link fx-rvb" data-entry="${esc(e.id)}">${t.readReview}</button>` : ''}</div>
-      <button type="button" class="fx-perma" data-perma="${esc(e.id)}" title="${t.perma}" aria-label="${t.perma}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 15 6-6m-4-2 3-3a4 4 0 0 1 6 6l-3 3m-4 4-3 3a4 4 0 0 1-6-6l3-3"/></svg></button></li>`;
+      <button type="button" class="entry-open" data-entry="${esc(e.id)}" aria-label="Open entry for ${esc(e.t)}">›</button></li>`;
   }
   // one entry on its own page: the full review, behind a choice if it has spoilers
   function entryView(e) {
@@ -161,7 +161,11 @@ function fxProfile(root, id, focusId, opts) {
       <div class="fx-ewhen">${e.rw ? `<i class="fx-ico rw" aria-hidden="true"></i>${t.rewatchedOn}` : t.watchedOn} ${esc(longDate)}${e.ww ? `, <span class="fx-ww">${esc(t.withShort(String(e.ww).slice(0, 80)))}</span>` : ''}</div>
       ${rv}
       ${tags.length ? `<div class="fx-dm">${tags.map(x => `<span class="fx-tagc">${esc(x.slice(0, 30))}</span>`).join('')}</div>` : ''}
-      <div class="fx-row"><button type="button" class="fx-btn" data-perma="${esc(e.id)}">${t.perma}</button></div>
+      <div class="fx-row entry-actions">
+        ${opts.editEntry ? `<button type="button" class="fx-btn" data-edit-entry="${esc(e.id)}">Edit entry</button>` : ''}
+        ${!opts.canShare || opts.canShare() ? `<button type="button" class="fx-btn" data-perma="${esc(e.id)}">Share</button>` : ''}
+        ${opts.editEntry ? `<button type="button" class="fx-link" data-delete-entry="${esc(e.id)}">Delete entry</button>` : ''}
+      </div>
     </article>`;
   }
   // years as the reader counts them (Solar Hijri for Persian readers, unless they chose otherwise)
@@ -437,9 +441,16 @@ function fxProfile(root, id, focusId, opts) {
     else if (b.dataset.st) { const [k, v] = b.dataset.st.split(':'); if (k in stv) { stv[k] = v; if (opts.keep) opts.keep.stv = Object.assign({}, stv); render(); } }
     else if (b.dataset.spoil) { open['sp:' + b.dataset.spoil] = true; render(); }
     else if (b.dataset.more) { open[b.dataset.more] = !open[b.dataset.more]; render(); }
-    else if (b.dataset.perma) {
+    else if (opts.editEntry && (b.dataset.editEntry || b.dataset.deleteEntry)) {
+      opts.editEntry(b.dataset.editEntry || b.dataset.deleteEntry, !!b.dataset.deleteEntry);
+    } else if (b.dataset.perma && (!opts.canShare || opts.canShare())) {
       const url = permalink(b.dataset.perma);
-      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => { b.textContent = '✓'; b.title = T().copied; }, () => { location.hash = opts.clean ? b.dataset.perma : id + '/' + b.dataset.perma; });
+      const copy = async () => {
+        try { await navigator.clipboard.writeText(url); b.textContent = 'Link copied'; }
+        catch { window.prompt('Copy this link', url); }
+      };
+      if (navigator.share) navigator.share({url}).catch(err => { if (err.name !== 'AbortError') copy(); });
+      else copy();
     }
   });
   root.addEventListener('change', e => {
