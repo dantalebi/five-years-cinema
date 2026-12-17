@@ -8,7 +8,8 @@
   --ready:#0F7538; --ready-soft:#DCEBDF; --need:#7A5200; --need-soft:#F1E6CC; --dl:#3F52BD; --dl-soft:#E1E5F6;
   --shadow:0 1px 2px rgba(19,32,29,.06), 0 8px 24px rgba(19,32,29,.08);
   --display:"Archivo", "Vazirmatn", system-ui, sans-serif;
-  --text:"Archivo", "Vazirmatn", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --emoji:"TVC Color Emoji","Noto Emoji";
+  --text:"Archivo", "Vazirmatn", var(--emoji), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
   color-scheme:light;
 }
 :root[data-palette=dark]{
@@ -178,7 +179,6 @@ dialog.fw-wrap:not([open]){display:none}
 .fx .pb-sec [data-pb-personal]{width:100%}
 .fx .pb-taste p{margin:0}
 .fx .pb-taste .dx-chips{margin-top:6px}
-.fx .cinema-nav{padding-top:max(6px,env(safe-area-inset-top))!important}
 html{scroll-padding-top:70px}
 .fx .start-diary .fx-btn{min-height:44px}
 .fx.fx-auth[dir] .fx-authtabs button{display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1.2}

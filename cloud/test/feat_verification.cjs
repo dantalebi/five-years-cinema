@@ -21,6 +21,8 @@ const post=(path,data)=>fetch(B+'/api/'+path,{method:'POST',headers:{'content-ty
     for(const width of [320,390,820,1366]) {
       await p.setViewportSize({width,height:width===320?568:800});
       await p.waitForSelector('.welcome-actions');
+      const mark=await p.locator('.welcome-art .fx-mark').boundingBox();
+      assert.ok(mark.width>100 && Math.abs(mark.width/mark.height-1.25)<.01);
       assert.equal(await p.locator('form[data-auth]').count(),0);
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
       await p.screenshot({path:(process.env.OUT||'/tmp')+'/welcome-'+width+'.png'});

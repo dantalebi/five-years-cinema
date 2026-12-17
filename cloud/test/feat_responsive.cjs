@@ -34,11 +34,16 @@ const B = 'http://localhost:8790';
       return [style.backgroundColor,style.color];
     }));
     const light = await palette();
-    for (const [width,height] of [[320,640],[390,844],[768,1024],[820,1180],[899,960],[900,960],[1024,768],[1194,834],[1440,900]]) {
+    for (const [width,height] of [[320,640],[390,844],[768,1024],[820,1180],[899,960],[900,960],[1000,768],[1024,768],[1194,834],[1440,900]]) {
       await p.setViewportSize({width,height});
       await p.waitForFunction(w=>!!document.querySelector('.hm-side') === (w>=900),width);
       const bar = await box('.cinema-nav');
       assert.ok(bar.y>=0 && bar.y+bar.height<=(await box('.hm-layout')).y, 'header '+width);
+      const centerY = b => b.y+b.height/2;
+      for(const selector of ['.fx-brand .fx-word','[data-find-film] svg','[data-qlog] svg','.av-me .av']){
+        const icon=await box('.cinema-nav '+selector);
+        assert.ok(Math.abs(centerY(icon)-centerY(bar))<=.5,selector+' '+width+' '+JSON.stringify({icon,bar}));
+      }
       let right = bar.x;
       for(const s of ['.fx-brand','[data-find-film]','[data-qlog]','[data-ac-menu]']){
         const b=await box('.cinema-nav '+s);
@@ -49,6 +54,9 @@ const B = 'http://localhost:8790';
       assert.deepEqual(await palette(),light);
       const main=await box('.primary-nav');
       if(width>=1000){
+        assert.ok(Math.abs(main.x+main.width/2-width/2)<=.5);
+        assert.ok(Math.abs(centerY(main)-centerY(bar))<=.5);
+        assert.ok(Math.abs(centerY(await box('.primary-nav button'))-centerY(bar))<=.5);
         assert.ok(main.y>=bar.y && main.y+main.height<=bar.y+bar.height);
         assert.ok(main.x+main.width<=(await box('[data-find-film]')).x);
         assert.equal(await p.locator('.primary-nav svg:visible').count(),0);

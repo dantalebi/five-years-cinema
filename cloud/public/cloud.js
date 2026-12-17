@@ -76,19 +76,7 @@
     }
     if (authMode === 'welcome' && cfg.verification) {
       shell(`<main class="welcome-inner">
-        <div class="welcome-art" aria-hidden="true">
-          <svg viewBox="0 0 400 400" fill="none">
-            <defs><clipPath id="screen"><rect x="14" y="46" width="372" height="308" rx="38"/></clipPath></defs>
-            <g clip-path="url(#screen)">
-              <rect width="400" height="400" fill="#192d28"/>
-              <circle cx="247" cy="158" r="115" fill="#efb765"/>
-              <path d="M0 94 400 264V400H0" fill="#29795c"/>
-              <path d="M0 310 400 125V400H0" fill="#98d4ae"/>
-              <path d="M0 224 400 336V400H0" fill="#103f33"/>
-              <path d="M0 362 400 254V400H0" fill="#192d28"/>
-            </g>
-          </svg>
-        </div>
+        <div class="welcome-art">${FX_BRAND.mark({h:224,id:'welcome'})}</div>
         <section class="welcome-copy">
           ${FX_BRAND.word({h:23})}
           <h1>Keep a film diary.<br>Find your film club.</h1>
@@ -587,7 +575,7 @@
   const ADMIN = typeof fxAdmin === 'function' ? fxAdmin(CloudSync, {redraw: () => FX && FX.render(), news: () => NEWS ? NEWS.list() : [], onNews: () => NEWS && NEWS.reload()}) : null;
   // the top of each main screen: the wordmark, which takes you home
   const brandBar = (corner = null) => `<div class="fx-topbar${corner === null ? '' : ' cinema-nav'}"><a class="fx-brand" href="/" aria-label="${esc(C.siteName || 'TVC15')}, home">${FX_BRAND.word({h: 15})}</a>
-    ${corner === null ? '' : `<nav aria-label="Quick actions"><button type="button" data-find-film aria-label="Search films and directors"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><span>Search</span></button><button type="button" data-qlog aria-label="Log a film"><b aria-hidden="true">+</b> Log</button></nav>${corner}`}</div>`;
+    ${corner === null ? '' : `<nav aria-label="Quick actions"><button type="button" data-find-film aria-label="Search films and directors"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><span>Search</span></button><button type="button" data-qlog aria-label="Log a film"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></svg>Log</button></nav>${corner}`}</div>`;
   // ---- addresses: each screen has one (nav.js), so Back steps through the app and any screen can be reloaded or shared ----
   const VIEWS = {'/plan/new': 'build', '/about': 'about', '/admin': 'admin', '/invite': 'invite', '/news': 'news', '/week': 'week', '/diary': 'diary', '/stats': 'stats', '/settings': 'settings', '/plan': 'plan', '/list': 'list'};
   const pathOf = v => v === 'profile' ? PV.url() : v === 'week' && HM ? '/' : v === 'settings' ? '/settings' + (FX && FX.section() ? '/' + FX.section() : '') : v === 'build' ? '/plan/new' : v === 'friends' ? (FR ? FR.path() : '/activity') : v === 'discover' && DX ? DX.url() : v === 'popular' && POP ? POP.url() : v === 'film' && FP ? FP.url() : v === 'director' && FP ? FP.dirUrl() : '/' + v;
