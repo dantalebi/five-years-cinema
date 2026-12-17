@@ -125,14 +125,36 @@ const sessionCookie = (token, maxAge) => `fd_s=${token}; Path=/; HttpOnly; Secur
 // that without the browser asking first); PUT and DELETE can't be sent cross-site without asking anyway.
 function sameSite(req) {
   if (req.method === 'GET' || req.method === 'HEAD') return true;
-  if (req.method === 'POST' && !/^application\/json\b/i.test(req.headers.get('content-type') || '')) return false;
+  if (req.headers.get('sec-fetch-site') === 'cross-site') return false;
+  if (req.method === 'POST' && !/^application\/json(?:\s*;|$)/i.test(req.headers.get('content-type') || '')) return false;
   const o = req.headers.get('origin');
   return !o || o === new URL(req.url).origin;
 }
 async function body(req, max) {
-  const t = await req.text();
-  if (t.length > max) throw Object.assign(new Error('too big'), {status: 413});
-  try { return JSON.parse(t || '{}'); } catch (e) { throw Object.assign(new Error('bad json'), {status: 400}); }
+  // The protocol caps UTF-16 length. Bound the bytes before buffering, too.
+  const large = () => Object.assign(new Error('too big'), {status: 413});
+  const invalid = () => Object.assign(new Error('bad json'), {status: 400});
+  if (Number(req.headers.get('content-length')) > max * 4) throw large();
+  if (!req.body) return {};
+  const reader = req.body.getReader(), decoder = new TextDecoder('utf-8', {fatal:true});
+  let text = '', bytes = 0;
+  try {
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > max * 4) throw large();
+      text += decoder.decode(value, {stream:true});
+      if (text.length > max) throw large();
+    }
+    text += decoder.decode();
+    const data = JSON.parse(text || '{}');
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw invalid();
+    return data;
+  } catch (e) {
+    reader.cancel().catch(() => {});
+    throw e.status === 413 ? e : invalid();
+  } finally { reader.releaseLock(); }
 }
 // the same kind of limit kept in this server instance's memory: no database write, so it can guard the busiest requests
 // (each instance counts on its own, so it's approximate)
@@ -209,7 +231,12 @@ const cleanEmail = e => { const v = String(e || '').trim().toLowerCase(); return
 async function sendMail(env, to, subject, text) {
   const r = await fetch('https://api.resend.com/emails', {method: 'POST', headers: {Authorization: 'Bearer ' + env.RESEND_API_KEY, 'content-type': 'application/json'},
     body: JSON.stringify({from: env.MAIL_FROM, to: [to], subject, text})});
-  if (!r.ok) throw new Error('email not sent: ' + r.status + ' ' + (await r.text().catch(() => '')).slice(0, 300));
+  if (!r.ok) {
+    // Surface actionable categories without persisting message bodies or addresses.
+    const detail = await r.json().catch(() => null);
+    const reason = /domain is not verified/i.test(detail?.message || '') ? ' (domain not verified)' : '';
+    throw new Error('email not sent: ' + r.status + reason);
+  }
 }
 const TOKEN = /^[A-Za-z0-9_-]{40,50}$/, VERIFY_HOURS = 48, RESET_MINUTES = 60;
 async function newToken(env, uid, kind, email, ms) {
@@ -219,7 +246,7 @@ async function newToken(env, uid, kind, email, ms) {
   return t;
 }
 const findToken = async (env, t, kind) => TOKEN.test(String(t || '')) ? env.DB.prepare(`SELECT t.h, t.uid, t.email, x.username, x.name, x.banned FROM tokens t JOIN users x ON x.id = t.uid
-  WHERE t.h = ? AND t.kind = ? AND t.expires > ?`).bind(await sha256(t), kind, Date.now()).first() : null;
+  WHERE t.h = ? AND t.kind = ? AND t.expires > ? AND (t.kind != 'reset' OR t.email = x.email)`).bind(await sha256(t), kind, Date.now()).first() : null;
 const siteName = env => String(env.SITE_NAME || 'TVC15');
 async function sendVerify(env, req, uid, username, email) {
   const t = await newToken(env, uid, 'verify', email, VERIFY_HOURS * 36e5), link = new URL(req.url).origin + '/verify-email/' + t;
@@ -360,6 +387,16 @@ on('POST', '/api/recovery', async (req, env, u) => {
   await env.DB.prepare('UPDATE users SET rk = ? WHERE id = ?').bind(await rkHash(rk, env), u.id).run();
   return json({rk});
 }, {auth: true});
+// Check the credential again in the same D1 batch that rotates it. The
+// independently salted new hash gates cleanup if two requests race.
+async function rotatePassword(env, uid, pw, update, keepSession = '') {
+  const [updated] = await env.DB.batch([
+    update,
+    env.DB.prepare('DELETE FROM sessions WHERE uid = ? AND h != ? AND EXISTS (SELECT 1 FROM users WHERE id = ? AND pw = ?)').bind(uid, keepSession, uid, pw),
+    env.DB.prepare('DELETE FROM tokens WHERE uid = ? AND EXISTS (SELECT 1 FROM users WHERE id = ? AND pw = ?)').bind(uid, uid, pw),
+  ]);
+  return updated.results.length === 1;
+}
 // forgot your password: username + recovery key + a new password. Every device is signed out; a new key replaces the used one.
 on('POST', '/api/recover', async (req, env) => {
   const b = await body(req, 1000), username = String(b.username || '').toLowerCase().trim();
@@ -369,10 +406,10 @@ on('POST', '/api/recover', async (req, env) => {
   if (!u || !u.rk || !same(await rkHash(b.rk, env), u.rk)) return fail('wrongrk', 401);
   if (u.banned) return fail('suspended', 403);
   const rk = newRecoveryKey();
-  await env.DB.batch([
-    env.DB.prepare('UPDATE users SET pw = ?, rk = ? WHERE id = ?').bind(await hashKey(b.next, env), await rkHash(rk, env), u.id),
-    env.DB.prepare('DELETE FROM sessions WHERE uid = ?').bind(u.id),
-  ]);
+  const pw = await hashKey(b.next, env);
+  const update = env.DB.prepare('UPDATE users SET pw = ?, rk = ? WHERE id = ? AND rk = ? AND banned = 0 RETURNING id')
+    .bind(pw, await rkHash(rk, env), u.id, u.rk);
+  if (!await rotatePassword(env, u.id, pw, update)) return fail('wrongrk', 401);
   return json({me: Object.assign(me(u), {rk: true}), rk}, 200, {'set-cookie': await startSession(env, u.id, req)});
 });
 // your email for password resets: add or change it (a link confirms it), or remove it. Asks for the password first
@@ -383,7 +420,7 @@ on('POST', '/api/email', async (req, env, u) => {
   const row = await env.DB.prepare('SELECT pw, email FROM users WHERE id = ?').bind(u.id).first();
   if (!KEY.test(String(b.key || '')) || !await keyOk(b.key, row.pw, env)) return fail('wrong', 401);
   if (b.remove) {
-    await env.DB.batch([env.DB.prepare("UPDATE users SET email = '' WHERE id = ?").bind(u.id), env.DB.prepare("DELETE FROM tokens WHERE uid = ? AND kind = 'verify'").bind(u.id)]);
+    await env.DB.batch([env.DB.prepare("UPDATE users SET email = '' WHERE id = ?").bind(u.id), env.DB.prepare('DELETE FROM tokens WHERE uid = ?').bind(u.id)]);
     return json({email: '', emailPending: ''});
   }
   const email = cleanEmail(b.email);
@@ -401,7 +438,13 @@ on('POST', '/api/email/verify', async (req, env) => {
   const t = await findToken(env, b.t, 'verify');
   if (!t) return fail('link', 404);
   if (await env.DB.prepare('SELECT 1 FROM users WHERE email = ? AND id != ?').bind(t.email, t.uid).first()) return fail('emailtaken', 409);
-  await env.DB.batch([env.DB.prepare('UPDATE users SET email = ? WHERE id = ?').bind(t.email, t.uid), env.DB.prepare('DELETE FROM tokens WHERE h = ?').bind(t.h)]);
+  const [updated] = await env.DB.batch([
+    env.DB.prepare(`UPDATE users SET email = ? WHERE id = ? AND banned = 0
+      AND EXISTS (SELECT 1 FROM tokens WHERE h = ? AND uid = users.id AND kind = 'verify' AND expires > ?) RETURNING id`)
+      .bind(t.email, t.uid, t.h, Date.now()),
+    env.DB.prepare("DELETE FROM tokens WHERE uid = ? AND (h = ? OR (kind = 'reset' AND email != (SELECT email FROM users WHERE id = ?)))").bind(t.uid, t.h, t.uid),
+  ]);
+  if (!updated.results.length) return fail('link', 404);
   return json({email: t.email, username: t.username});
 });
 // forgot your password: a username or an email; if the account has a confirmed email, a link goes there.
@@ -442,11 +485,11 @@ on('POST', '/api/reset', async (req, env) => {
   if (!t) return fail('link', 404);
   if (t.banned) return fail('suspended', 403);
   if (!KEY.test(String(b.next || ''))) return fail('key', 400);
-  await env.DB.batch([
-    env.DB.prepare('UPDATE users SET pw = ? WHERE id = ?').bind(await hashKey(b.next, env), t.uid),
-    env.DB.prepare('DELETE FROM sessions WHERE uid = ?').bind(t.uid),  // anyone signed in with the old password is signed out
-    env.DB.prepare("DELETE FROM tokens WHERE uid = ? AND kind = 'reset'").bind(t.uid),
-  ]);
+  const pw = await hashKey(b.next, env);
+  const update = env.DB.prepare(`UPDATE users SET pw = ? WHERE id = ? AND banned = 0 AND email = ?
+    AND EXISTS (SELECT 1 FROM tokens WHERE h = ? AND uid = users.id AND kind = 'reset' AND expires > ?) RETURNING id`)
+    .bind(pw, t.uid, t.email, t.h, Date.now());
+  if (!await rotatePassword(env, t.uid, pw, update)) return fail('link', 404);
   const r = await env.DB.prepare('SELECT rk FROM users WHERE id = ?').bind(t.uid).first();
   return json({me: Object.assign(me(t), {rk: !!(r && r.rk)})}, 200, {'set-cookie': await startSession(env, t.uid, req)});
 });
@@ -456,10 +499,10 @@ on('POST', '/api/password', async (req, env, u) => {
   if (await limited(env.DB, 'login:' + u.username, 10, 9e5)) return fail('slow', 429);
   const row = await env.DB.prepare('SELECT pw FROM users WHERE id = ?').bind(u.id).first();
   if (!await keyOk(b.key, row.pw, env)) return fail('wrong', 401);
-  await env.DB.batch([
-    env.DB.prepare('UPDATE users SET pw = ? WHERE id = ?').bind(await hashKey(b.next, env), u.id),
-    env.DB.prepare('DELETE FROM sessions WHERE uid = ? AND h != ?').bind(u.id, u.h),  // other devices sign in again
-  ]);
+  const pw = await hashKey(b.next, env);
+  const update = env.DB.prepare('UPDATE users SET pw = ? WHERE id = ? AND pw = ? AND banned = 0 RETURNING id')
+    .bind(pw, u.id, row.pw);
+  if (!await rotatePassword(env, u.id, pw, update, u.h)) return fail('wrong', 401);
   return json({ok: true});
 }, {auth: true});
 // everything an account has, gone at once
@@ -1213,6 +1256,7 @@ on('GET', '/api/tmdb(/.*)', async (req, env, u, m) => {
 
 async function route(req, env, path, meta) {
   try {
+    if (!sameSite(req)) return fail('origin', 403);
     if (!env.DB) return fail('nodb', 500);
     await init(env.DB);
     const hits = routes.filter(r => r.re.test(path));
@@ -1220,7 +1264,6 @@ async function route(req, env, path, meta) {
     const route = hits.find(r => r.method === req.method);
     if (!route) return fail('method', 405);
     meta.route = route.label;
-    if (!sameSite(req)) return fail('origin', 403);
     const u = route.opt.auth || route.opt.optionalAuth ? await who(req, env, route.opt.light) : null;
     if (route.opt.auth && !u) return fail('signin', 401);
     return await route.fn(req, env, u, path.match(route.re));
@@ -1267,7 +1310,7 @@ async function record(env, method, path, res, ms, routeLabel, t) {
   try {
     if (bad) {
       const j = await res.clone().json().catch(() => ({}));
-      await env.DB.prepare('INSERT INTO errors (at, method, path, status, code, msg) VALUES (?, ?, ?, ?, ?, ?)').bind(Date.now(), method, path.slice(0, 160), res.status, String(j.error || ''), String(res.crash || '').slice(0, 500)).run();
+      await env.DB.prepare('INSERT INTO errors (at, method, path, status, code, msg) VALUES (?, ?, ?, ?, ?, ?)').bind(Date.now(), method, (routeLabel || 'other').replace(/^\S+ /, '').slice(0, 160), res.status, String(j.error || ''), String(res.crash || '').slice(0, 500)).run();
     }
   } catch (e) {}
   await flushHealth(env);
@@ -1276,6 +1319,12 @@ export async function handle(req, env, ctx) {
   const path = new URL(req.url).pathname, t0 = Date.now(), meta = {}, t = {rr: 0, rw: 0};
   const res = await route(req, env.DB ? Object.assign({}, env, {DB: metered(env.DB, t)}) : env, path, meta);
   if (env.DB && ready) { const p = record(env, req.method, path, res, Date.now() - t0, meta.route, t); if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p; }
-  return res;
+  const response = new Response(res.body, res);
+  response.headers.set('X-Content-Type-Options', 'nosniff');
+  response.headers.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
+  response.headers.set('Referrer-Policy', 'no-referrer');
+  response.headers.set('X-Frame-Options', 'DENY');
+  response.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  return response;
 }
 export const onRequest = ctx => handle(ctx.request, ctx.env, ctx);

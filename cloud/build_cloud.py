@@ -50,7 +50,7 @@ index = f'''<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="{CSP.replace("; frame-ancestors 'none'", '')}">
-<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#EDEFEA" data-palette="light" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121D1B" data-palette="dark" media="(prefers-color-scheme: dark)">
 <script src="/theme.js"></script>
@@ -96,7 +96,7 @@ open(OUT + '_redirects', 'w').write(''.join(f'{p}  {"/index.html" if p.endswith(
 open(OUT + '_headers', 'w').write(f'''/*
   Content-Security-Policy: {CSP}
   X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
+  Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
   Strict-Transport-Security: max-age=31536000
   X-Frame-Options: DENY

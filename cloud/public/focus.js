@@ -1062,7 +1062,27 @@ function mountFocus(root, D, S, opts) {
     if (picker && picker.log && view !== 'diary') html = `<section class="fx-card fx-qlog">${pickerBox()}</section>` + html;
     const bd = view === 'week' ? fxBd(seen()) : null, chg = view !== viewShown;
     const top = opts.brand ? opts.brand(view, gear()) : gear(), y0 = window.scrollY;
-    root.innerHTML = `<div data-screen="${esc(view)}" class="fx fx-app${posterOn() ? ' fx-hasp' : ''}${bd ? ' fx-withbd' : ''}${chg && viewShown !== null ? ' fx-chan' : ''}" dir="${L() === 'fa' ? 'rtl' : 'ltr'}" lang="${L()}">${bd ? `<div class="fx-hero" style="${fxCropStyle(bd)}" aria-hidden="true"><img alt="" src="${fxTmdbBd(bd.p)}" srcset="${fxTmdbBd(bd.p, 'w780')} 780w, ${fxTmdbBd(bd.p)} 1280w" sizes="100vw" decoding="async"></div>` : ''}${top}${html}${view === 'week' && !opts.homeExtra ? foot() : ''}${tabbar()}</div>`;
+    const markup = `<div data-screen="${esc(view)}" class="fx fx-app${posterOn() ? ' fx-hasp' : ''}${bd ? ' fx-withbd' : ''}${chg && viewShown !== null ? ' fx-chan' : ''}" dir="${L() === 'fa' ? 'rtl' : 'ltr'}" lang="${L()}">${bd ? `<div class="fx-hero" style="${fxCropStyle(bd)}" aria-hidden="true"><img alt="" src="${fxTmdbBd(bd.p)}" srcset="${fxTmdbBd(bd.p, 'w780')} 780w, ${fxTmdbBd(bd.p)} 1280w" sizes="100vw" decoding="async"></div>` : ''}${top}${html}${view === 'week' && !opts.homeExtra ? foot() : ''}${tabbar()}</div>`;
+    // A sync can land between pointerdown and click. Keep unchanged controls
+    // connected (and focused) while replacing the contents of the same view.
+    const app = root.firstElementChild;
+    if (!chg && opts.primaryNav && app?.matches('.fx-app')) {
+      const template = document.createElement('template');
+      template.innerHTML = markup;
+      const next = template.content.firstElementChild;
+      const keep = new Set();
+      for (const selector of [':scope > .cinema-nav', ':scope > .primary-nav']) {
+        const old = app.querySelector(selector), fresh = next.querySelector(selector);
+        if (old && fresh && old.isEqualNode(fresh)) keep.add(old);
+      }
+      for (const attr of next.attributes) app.setAttribute(attr.name, attr.value);
+      for (const child of [...app.childNodes]) if (!keep.has(child)) child.remove();
+      let anchor = app.firstChild;
+      for (const child of [...next.childNodes]) {
+        if (anchor && anchor.isEqualNode(child)) anchor = anchor.nextSibling;
+        else app.insertBefore(child, anchor);
+      }
+    } else root.innerHTML = markup;
     // the set switches on once per visit (not on every reload); after that, changing screens changes channel
     if (chg && opts.flip !== false && (!opts.primaryNav || viewShown === null)) { let on = viewShown === null; if (on) { try { on = !sessionStorage.getItem('fx-on'); sessionStorage.setItem('fx-on', '1'); } catch (e) {} } if (on || viewShown !== null) fxFlip(on); }
     if (just) { const c = root.querySelector('.fx-i[data-k="' + CSS.escape(just) + '"] .fx-chk[aria-pressed="true"]'); if (c) c.classList.add('just'); just = ''; }

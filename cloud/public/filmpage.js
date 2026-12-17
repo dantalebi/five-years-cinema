@@ -203,7 +203,7 @@ function fxFilmPages(o) {
       const paired = new Set();
       h += Recommendations.doubleFeature(C,f,paired);
       const picks = Repertory.pairings(C,f,mk,Repertory.feedback(C),8,paired);
-      h += Recommendations.shelf('Related Films',picks,mk);
+      h += Recommendations.undo() + Recommendations.shelf('Related Films',picks,mk);
     }
     return h + U.attr();
   }

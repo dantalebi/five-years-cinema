@@ -190,56 +190,48 @@ function fxAccount(CS, o) {
   // ---- about the site, and what it keeps about you ----
   function about() {
     const n = esc(siteName());
-    return `<header class="fx-head"><div class="fx-hrow"><button type="button" class="fx-link fx-bk" data-ac-back>Back</button></div><h1 class="fx-h1">${n}</h1>
-      <p class="dx-lede">A film diary and a cineclub. Keep track of what you watch and meet friends after the credits.</p></header>
-      <section class="fx-card ac-doc ac-help" id="help"><h2>Help</h2><dl>
-        <dt>How do I log a film?</dt><dd>Choose <b>+ Log</b> at the top, find the film, and choose the day you watched it. A rating and a review are up to you.</dd>
-        <dt>How do screenings work?</dt><dd>In Discuss, choose + New → Schedule a screening. Everyone watches their own copy of the film and returns to the same page for the conversation. Times are local to each member.</dd>
-        <dt>What does Following show?</dt><dd>In Discuss, Following shows topics started by people you follow and conversations you’ve chosen to follow individually. For recent diary entries, reviews and public lists, open Activity on Home.</dd>
-        <dt>Can I bring my Letterboxd history?</dt><dd>Yes. On Letterboxd: Settings → Data → Export your data. Then here: Settings → Letterboxd, and choose the .zip. Your diary, ratings, likes and watchlist come in. Doing it again later adds only what’s new.</dd>
-        <dt>How do I invite a friend?</dt><dd>Open the menu under your picture and choose Invite friends. You’ll find the link to share there.</dd>
-        <dt>I forgot my password.</dt><dd>On the sign-in page, choose “Forgot your password?”. If your account has a confirmed email, we’ll send a link; if not, use your recovery key.</dd>
-        <dt>Who can see my diary?</dt><dd>Only you, unless you make your profile public in Settings → Privacy. You can keep your diary or watchlist private even then.</dd>
-        <dt>It says “not synced”.</dt><dd>You’re probably offline. Keep going: everything is saved on this device and goes to your account when you’re back online.</dd>
-        <dt>Something’s broken.</dt><dd>Tell whoever runs the site what you did and what happened. A screenshot helps.</dd></dl></section>
-      <section class="fx-card ac-doc"><h2>What ${n} keeps</h2><ul>
-        <li>Your username and display name.</li>
-        <li>Your password, but never as you type it: your device scrambles it first, and the server scrambles that again before storing it. Nobody, including whoever runs the site, can read it.</li>
-        <li>Your recovery key, stored the same way.</li>
-        <li>Your email, only if you add one, and only to send you a link when you forget your password. Whoever runs the site can see whether you have one, not what it is.</li>
-        <li>Your diary, ratings, reviews, watchlist, plan and settings, so they’re the same on every device.</li>
-        <li>Who you follow and block, and the hearts and comments you leave.</li>
-        <li>Discussions, replies, screening plans, attendance, followed topics and poll choices.</li>
-        <li>For each device you’re signed in on: the browser’s name and when it was last used, so you can sign it out.</li>
-        <li>Whoever runs ${n} sees a list of accounts, public or private: each one’s username and name, who invited it, when it joined and was last active, and how many entries, reviews, follows and lists it has. Never your password, and never your diary or reviews.</li></ul></section>
-      <section class="fx-card ac-doc"><h2>What others can see</h2><ul>
-        <li>Your profile page is public only if you make it public (Settings → Public profile). It shows this week’s films and, if you choose, your diary with ratings, likes and reviews.</li>
-        <li>People you follow see your activity only through your public profile. Comments you write can be read by anyone who can see that entry.</li>
-        <li>Posts and replies in Discuss are visible to members, even if your diary is private. Polls and screening attendance show totals. The site owner can remove posts and replies.</li>
-        <li>Blocked people can’t see your profile while they’re signed in.</li></ul></section>
-      <section class="fx-card ac-doc"><h2>Cookies and other services</h2><ul>
-        <li>One cookie keeps you signed in. There are no ads, no trackers and no analytics.</li>
-        <li>Film details come from TMDB through the site’s server. Posters load straight from TMDB, and fonts from Google Fonts, so those services see the requests your browser makes for them.</li>
-        <li>If you add a Letterboxd username, the site reads that account’s public feed.</li>
-        <li>The site runs on Cloudflare.</li></ul></section>
-      <section class="fx-card ac-doc"><h2>Your control</h2><ul>
-        <li>Download everything at any time: Settings → Download my data.</li>
-        <li>Delete your account from Settings. Everything goes at once, and it can’t be undone.</li>
-        <li>Sign out of any device from Settings → Where you’re signed in.</li></ul></section>
-      <section class="fx-card ac-doc"><h2>Ground rules</h2><ul>
-        <li>Mark spoilers in reviews.</li>
-        <li>Be decent in comments. You can block anyone. Whoever runs ${n} can take down a comment, and suspend or remove an account that harasses others.</li></ul></section>
+    const question = (title, answer) => `<details><summary>${title}</summary><p>${answer}</p></details>`;
+    return `<header class="fx-head"><div class="fx-hrow"><button type="button" class="fx-link fx-bk" data-ac-back>Back</button></div><h1 class="fx-h1">Help and about</h1>
+      <p class="dx-lede">${n} is a film diary and a small cinema club. Keep a record of what you saw, find out what your friends thought and pick a film to watch together.</p>
+      ${n === 'TVC15' ? '<p class="fx-muted">Our name comes from “TVC 15”, David Bowie’s song about a television set that swallows people whole.</p>' : ''}</header>
+      <section class="fx-card ac-doc ac-help" id="help"><h2>Your diary</h2>
+        ${question('How do I log a film?', 'Choose <b>+ Log</b>, search for the title and set the date you watched it. A rating and a review are optional. Seeing it again? Log another viewing to keep both dates and see how your impressions have changed.')}
+        ${question('Can I take down a review and keep the rating?', 'Open the entry in <b>Diary</b> and choose <b>Edit</b>, then <b>Remove review</b>. Save the entry. Deleting the entire entry also removes its rating and private note.')}
+        ${question('Where can I find my films and reviews?', 'Open <b>Profile</b> and choose <b>Films</b> for the titles you’ve seen or <b>Reviews</b> for your writing. For a record of each viewing, including rewatches, choose <b>Diary</b>.')}
+        ${question('Can I bring my Letterboxd diary?', 'Export your data from Letterboxd under <b>Settings → Data</b>. In ${n}, open <b>Settings → Letterboxd</b> and select the ZIP file. Keep the original as a backup.')}
+      </section>
+      <section class="fx-card ac-doc ac-help"><h2>Finding a film</h2>
+        ${question('How do I tune my recommendations?', 'In <b>Discover</b>, select the reason beneath a recommendation. <b>Not interested</b> hides that title. <b>Show me less like this</b> changes how often similar films turn up. You can also browse by movement, country or theme.')}
+        ${question('What’s the difference between a watchlist and a plan?', 'Save a film to your <b>Watchlist</b> when you want to remember it. For a weekly schedule, open your account menu and choose <b>Build a plan</b>. You can keep logging films outside the plan.')}
+      </section>
+      <section class="fx-card ac-doc ac-help"><h2>At the club</h2>
+        ${question('How do I find a friend?', 'Select your picture, then <b>Activity → Members</b>. Search for their username and choose <b>Follow</b>. “Follows you” means they already follow you. You decide whether to follow back.')}
+        ${question('Where do I see what friends are watching?', '<b>Activity → Friends</b> shows shared viewings, reviews and public list updates. In <b>Discuss</b>, the <b>Following</b> tab collects topics started by people you follow and conversations you’ve followed individually.')}
+        ${question('How do we arrange a screening?', 'In <b>Discuss</b>, choose <b>+ New → Schedule a screening</b>. Pick a film and a time. Each member sees their local time and watches their own copy. Meet back in the same thread for the discussion.')}
+        ${question('Who can read the conversation?', 'Members can read posts and replies in <b>Discuss</b>, even if your profile is private. Comments on diary entries are visible to anyone who can see the entry. Flag spoilers in reviews and give people a chance to see the film before discussing the ending.')}
+      </section>
+      <section class="fx-card ac-doc ac-help"><h2>Your account</h2>
+        ${question('Who can see my diary?', 'Check <b>Settings → Privacy</b>. Anyone with a link can view a public profile. Turn off <b>Diary and ratings</b> to hide entries and reviews. This week’s films may still appear. You can hide your watchlist separately. Private notes sync across devices and stay off your profile.')}
+        ${question('What if I forget my password?', 'Choose <b>Forgot your password?</b> when you log in. Use your recovery key or, if email delivery is available, request a link at your confirmed address. Keep your key somewhere safe and never post it in Discuss.')}
+        ${question('What if my diary hasn’t synced?', 'Keep the app open on the device where you made the change and check your connection. Wait for sync to finish before signing out or clearing browser data. Save a backup under <b>Settings → Your data</b>.')}
+        ${question('How do I sign out on another device?', 'Go to <b>Settings → Account</b> and check where you’re signed in. Sign out any device you don’t recognise and change your password.')}
+      </section>
+      <section class="fx-card ac-doc ac-help"><h2>What ${n} keeps</h2>
+        ${question('Account and activity data', 'We store account details, password and recovery key hashes, your email if provided, and session details. Your diary, notes, lists, preferences, social connections, posts, reactions, poll choices and screening responses are stored so you can use them across devices.')}
+        ${question('Moderation and privacy', 'The site owner can see account details such as your username, join date, last activity and usage counts. They can moderate discussions and suspend accounts. You can block a member to hide your profile from them while they’re signed in. A public link still works for signed-out visitors.')}
+        ${question('Cookies and services', 'A cookie keeps you signed in. Cloudflare hosts the site. Your browser may request posters from TMDB and fonts from Google Fonts. If you connect Letterboxd, we read your public feed. When enabled, Resend delivers account emails.')}
+        ${question('Downloading or deleting your data', 'In <b>Settings → Your data</b>, download a copy of your diary and settings, including private notes. Store it securely. You can also delete your account in Settings. Deletion is permanent.')}
+      </section>
       <p class="fx-muted dx-attr">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>`;
   }
   // a picture from this device: frame it, save it
   async function file(f, render) { const v = await fxAvatarEditor.open(f); if (v != null) { st.note.av = ['ok', 'Picture saved.']; render(); typeof fxOSD === 'function' && fxOSD('Picture saved'); } }
-  // the corner of every screen: your picture, opening the menu Letterboxd has under your name: everywhere that's yours
-  // (Home, your profile and each of its parts, your diary and stats), then Settings, About and Sign out
+  // Account shortcuts. Films and reviews live on Profile.
   function corner(onSettings) {
     const me = CS.me() || {}, sync = CS.status ? CS.status() : {}, u = '/u/' + esc(me.username || '');
     const here = location.pathname.replace(/\/+$/, '') || '/';
     const item = ([href, label]) => `<a role="menuitem" href="${href}"${here === href || (href === '/' && here === '/week') ? ' aria-current="page"' : ''}>${label}</a>`;
-    const yours = [['/activity', 'Activity'], [u, 'Profile'], [u + '/films', 'Films'], ['/diary', 'Diary'], [u + '/reviews', 'Reviews'], [u + '/watchlist', 'Watchlist'], [u + '/lists', 'Lists'], ['/stats', 'Stats'], ['/plan/new', 'Build a plan']];
+    const yours = [['/activity', 'Activity'], [u, 'Profile'], [u + '/watchlist', 'Watchlist'], [u + '/lists', 'Lists'], ['/stats', 'Stats'], ['/plan/new', 'Build a plan']];
     return `<div class="av-top"><button type="button" class="av-me${onSettings ? ' on' : ''}" data-ac-menu aria-haspopup="menu" aria-expanded="${st.menu}" aria-label="Your account" title="Your account">${pic(me.username, me.name, me.av, 's')}${sync.state === 'err' ? '<i class="av-err" aria-hidden="true"></i>' : ''}</button>
       ${me.username ? `<div class="av-menu${st.menu ? ' on' : ''}" role="menu"${st.menu ? '' : ' inert'}><div class="av-mh"><b dir="auto">${esc(me.name || me.username || '')}</b><span>@${esc(me.username || '')}</span></div>
         <div class="av-mg">${yours.map(item).join('')}</div>

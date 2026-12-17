@@ -139,64 +139,16 @@ function fxFriendsTab(CS) {
     (feed || []).forEach(x => (Array.isArray(x.recent) ? x.recent : []).forEach(e => { if (e && typeof e.t === 'string' && okUser(x.u)) rows.push(Object.assign({u: x.u, n: x.n, a: x.a}, e)); }));
     return rows;
   };
-  // Compare ratings only in this viewer's browser, against the activity
-  // already shared with them. A rewatch replaces an earlier opinion.
-  function disagreements(rows,history) {
-    const mine=new Map(), seen=new Set(), differences=[];
-    for (const film of history) {
-      if (film.tm && !mine.has(+film.tm)) mine.set(+film.tm,+film.r || 0);
-    }
-    for (const row of rows) {
-      const key=row.u+'/'+row.tm, rating=mine.get(+row.tm);
-      if (row.u===me || !rating || seen.has(key)) continue;
-      seen.add(key);
-      if (row.r>=1 && row.r<=10 && Math.abs(rating-row.r)>=4) differences.push({row,rating});
-    }
-    if (!differences.length) return '';
-    return `<details class="rc-tags rc-diffs"><summary>Where We Disagree</summary>
-      <p class="fx-muted">Recent films you rated at least two stars apart.</p>
-      ${differences.slice(0,5).map(({row,rating})=>`<p>${filmLink(row,'fx-at')}
-        <a href="/u/${esc(row.u)}${okId(row.id)?'#'+esc(row.id):''}">${esc(row.n||'@'+row.u)} · ${stars(+row.r)}</a>
-        <span>You · ${stars(rating)}</span></p>`).join('')}</details>`;
-  }
-  // A seven-day comparison of distinct titles. The feed sends only the
-  // latest 30 entries per member, so mark a truncated total as a lower bound.
-  function thisWeek(rows,history) {
-    const day = offset => {
-      const d=new Date();
-      d.setDate(d.getDate()+offset);
-      return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-    };
-    const from=day(-6), to=day(0);
-    const members=new Map();
-    function add(e,u,n) {
-      if (!e.w || e.w<from || e.w>to) return;
-      if (!members.has(u)) members.set(u,{u,n,ids:new Set(),logs:0});
-      const member=members.get(u);
-      member.logs++;
-      member.ids.add(+e.tm || (bare(e.t)+'|'+e.y));
-    }
-    for (const e of rows) if (e.u!==me && okUser(e.u)) add(e,e.u,e.n);
-    if (!members.size) return '';
-    for (const e of history) add(e,me,'You');
-    const order=[...members.values()].sort((a,b)=>b.ids.size-a.ids.size);
-    return `<details class="rc-tags rc-week"><summary>The Past Seven Days</summary>
-      <p class="fx-muted">Films logged by you and the people you follow. Each title counts once. Only you see this comparison.</p>
-      <ul>${order.map(({u,n,ids,logs})=>`<li><a href="${u===me?'/diary':'/u/'+esc(u)}" data-app>${esc(n||'@'+u)}</a>
-        <span>${ids.size}${u!==me && logs>=30?'+':''} ${ids.size===1?'film':'films'}</span></li>`).join('')}</ul></details>`;
-  }
   function feedHtml(ix) {
     const watches = feedRows().sort((a, b) => String(b.w || '').localeCompare(String(a.w || '')) || ((ix[b.u + '/' + b.id] || {}).last || 0) - ((ix[a.u + '/' + a.id] || {}).last || 0));
     const lists = publicLists.map(list=>({list,w:new Date(list.updated).toLocaleDateString('sv-SE')}));
     if (!watches.length && !lists.length) return `<div class="fx-blank"><p class="fx-muted">${T.none} <button type="button" class="fx-link" data-seg="p">${T.findPeople}</button></p></div>`;
-    const history=Repertory.history();
-    const compare = feedKind==='All' ? thisWeek(watches,history) + disagreements(watches,history) : '';
     const filters = `<div class="feed-kinds" role="group" aria-label="Activity type">${['All','Watches','Reviews','Lists'].map(v=>
       `<button type="button" class="fx-link" data-feed-kind="${v}" aria-pressed="${feedKind===v}">${v}</button>`).join('')}</div>`;
     const rows = feedKind==='Lists' ? lists : feedKind==='Reviews' ? watches.filter(e=>e.rv||e.rx)
       : feedKind==='Watches'?watches.filter(e=>!e.rv&&!e.rx) : [...lists,...watches].sort((a,b)=>String(b.w||'').localeCompare(String(a.w||'')));
     if (!rows.length) return filters+'<p class="fx-muted">No recent '+feedKind.toLowerCase()+' from friends.</p>';
-    return compare+filters+`<ul class="fx-afeed">${rows.slice(0, shown).map(e => {
+    return filters+`<ul class="fx-afeed">${rows.slice(0, shown).map(e => {
       if (e.list) {
         const l = e.list;
         return `<li class="fx-actv feed-list"><div class="fx-ab">
@@ -208,7 +160,7 @@ function fxFriendsTab(CS) {
       return `<li class="fx-actv">${posterBox(e)}<div class="fx-ab">
         <div class="fx-aw"><a class="fx-who" href="/u/${e.u}">${av(e.u, e.n, e.a)}<b dir="auto">${esc(e.n || '@' + e.u)}</b></a> <a class="fx-awhen" href="${href}">${esc(when(e.w))}</a></div>
         ${filmLink(e, 'fx-at')}
-        ${okId(e.id) ? `<a class="fx-fm fx-aent" href="${href}">` : '<div class="fx-fm">'}<span class="fx-mini" dir="ltr">${stars(+e.r)}</span>${e.h ? '<i class="fx-ico lk"></i>' : ''}${e.rw ? '<i class="fx-ico rw"></i>' : ''}${okId(e.id) ? '</a>' : '</div>'}
+        ${e.r || e.h || e.rw ? `${okId(e.id) ? `<a class="fx-fm fx-aent" href="${href}">` : '<div class="fx-fm">'}<span class="fx-mini" dir="ltr">${stars(+e.r)}</span>${e.h ? '<i class="fx-ico lk"></i>' : ''}${e.rw ? '<i class="fx-ico rw"></i>' : ''}${okId(e.id) ? '</a>' : '</div>'}` : ''}
         ${e.rx ? `<a class="fx-arx" href="${href}" dir="auto">${esc(e.rx)}${String(e.rx).length >= 280 ? '…' : ''}</a>` : e.rv && e.sp ? `<a class="fx-arx fx-muted" href="${href}">${T.spoil}</a>` : ''}
         ${okId(e.id) ? reactBar(e.u, e.id, e, ix, e.u === me) : ''}</div></li>`;
     }).join('')}</ul>${rows.length > shown ? `<div class="fx-row fx-center"><button type="button" class="fx-link" data-fr-more>${T.more}</button></div>` : ''}`;

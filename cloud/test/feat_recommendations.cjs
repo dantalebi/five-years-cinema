@@ -62,6 +62,7 @@ const out=process.env.OUT||'/tmp';
       await shot('reason');
       await p.click('[data-rec="less"]');
       assert.equal(await p.locator('[data-why="11644"]').count(),0);
+      await p.evaluate(()=>CloudSync.run());
       await p.click('.rc-undo button');
       await p.click('[data-why="11644"]');
       await p.click('[data-rec="hide"]');

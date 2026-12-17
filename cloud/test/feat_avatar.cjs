@@ -39,7 +39,7 @@ function png(w, h) {
   ok(!(await p.$('.fx-gear')), 'the picture takes the gear’s place');
   await p.click('[data-ac-menu]'); await p.waitForSelector('.av-menu');
   const items = await p.$$eval('.av-menu [role=menuitem]', es => es.map(e => e.textContent));
-  ok(items.join('|') === 'Activity|Profile|Films|Diary|Reviews|Watchlist|Lists|Stats|Build a plan|Invite friends|Settings|Help and about|Sign out', 'the menu: everything of hers, then Settings, About, Sign out', items);
+  ok(items.join('|') === 'Activity|Profile|Watchlist|Lists|Stats|Build a plan|Invite friends|Settings|Help and about|Sign out', 'the menu: everything of hers, then Settings, About, Sign out', items);
   await p.screenshot({path: path.join(OUT, 'av-menu.png')});
   // every item can be tapped where it shows: with a film's backdrop behind Home (which lifts the page above the corner), and on a
   // short screen where the menu reaches the tab bar

@@ -19,6 +19,10 @@ r = await call('x', 'POST', '/api/signup', {username: 'api', key: K('b')}); ok(r
 r = await call('x', 'POST', '/api/signup', {username: 'ok_name', key: 'short'}); ok(r.s === 400, 'malformed key refused');
 r = await call('a', 'GET', '/api/me'); ok(r.s === 200 && r.j.me.name === 'Danial Talebi', 'me');
 r = await call('nobody', 'GET', '/api/me'); ok(r.s === 401, 'me without a session → 401');
+ok(r.h.get('x-content-type-options') === 'nosniff' && r.h.get('referrer-policy') === 'no-referrer' && r.h.get('x-frame-options') === 'DENY', 'API errors get the same browser protections');
+r = await call('a','POST','/api/sync',{}, {'sec-fetch-site':'cross-site'}); ok(r.s === 403, 'reject cross-site writes without Origin');
+r = await call('a','POST','/api/password',null); ok(r.s === 400, 'require an object');
+r = await call('a','POST','/api/password',{key:'a'.repeat(2100)}); ok(r.s === 413, 'enforce decoded request limit');
 // cross-site and form posts are refused
 r = await call('a', 'POST', '/api/sync', {since: 0, changes: []}, {origin: 'https://evil.example'}); ok(r.s === 403, 'other origin refused');
 r = await fetch(B + '/api/sync', {method: 'POST', headers: {'content-type': 'application/x-www-form-urlencoded', cookie: jar.a}, body: 'since=0'}); ok(r.status === 403, 'form post refused');

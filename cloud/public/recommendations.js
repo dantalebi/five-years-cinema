@@ -38,10 +38,22 @@ const Recommendations = (() => {
     }
     return '';
   }
+  // The sync status can redraw the page immediately after a preference changes.
+  // Render the acknowledgement with the shelf until the viewer leaves it.
+  let pending = null;
+  function undo(index = 0) {
+    if (!pending || pending.index !== index || pending.url !== location.href ||
+        Store.data['cfg:rec:'+pending.id] !== pending.mode) return '';
+    return `<div class="rc-undo" role="status"><span>${pending.mode==='less'?'You’ll see fewer similar films.':'Film hidden from recommendations.'}</span>
+      <button type="button" class="fx-link" data-rec="restore" data-id="${pending.id}">Undo</button></div>`;
+  }
+  function clearUndo() { pending = null; }
   function forYou(C,mk) {
     const prefs=Repertory.feedback(C);
     const sections=Repertory.programme(C,Repertory.history(),mk,prefs);
-    const content=sections.map(s=>shelf(s.title,s.rows,mk,s.ref)).join('');
+    const rows=sections.map(s=>shelf(s.title,s.rows,mk,s.ref));
+    if (pending) rows.splice(pending.index,0,undo(pending.index));
+    const content=rows.join('');
     const manage = [...prefs.hidden].map(([tm,mode])=>{
       const f=fxCat.find({tm});
       return `<li><span>${esc(f?.t || 'Film #'+tm)} <small>${mode==='less'?'Show me less like this':'Not interested'}</small></span>
@@ -78,6 +90,7 @@ const Recommendations = (() => {
     const key='cfg:rec:'+id;
     const shelfIndex=[...document.querySelectorAll('.rc-shelf')].indexOf(b.closest('.rc-shelf'));
     const manage=b.closest('.rc-manage');
+    pending = rec==='restore' ? null : {index:Math.max(0,shelfIndex), url:location.href, mode:rec, id:+id};
     Store.set(key,rec==='restore'?null:rec);
     refresh();
     if (manage) {
@@ -85,20 +98,8 @@ const Recommendations = (() => {
       if (updated) { updated.open=true; updated.querySelector('summary').focus(); }
     }
     if (rec==='restore' && !manage) document.querySelector('[data-why="'+id+'"]')?.focus();
-    if (rec!=='restore') {
-      const shelves=document.querySelectorAll('.rc-shelf');
-      const host=shelves[shelfIndex] || shelves[shelves.length-1] || document.querySelector('.rc-manage, .dx-attr');
-      if (host) {
-        const msg=document.createElement('div');
-        msg.className='rc-undo';
-        msg.setAttribute('role','status');
-        msg.innerHTML=`<span>${rec==='less'?'You’ll see fewer similar films.':'Film hidden from recommendations.'}</span>
-          <button type="button" class="fx-link" data-rec="restore" data-id="${+id}">Undo</button>`;
-        host.before(msg);
-        msg.querySelector('button').focus();
-      }
-    }
+    if (pending) document.querySelector('.rc-undo button')?.focus();
     return true;
   }
-  return {tags,shelf,forYou,click,doubleFeature};
+  return {tags,shelf,forYou,click,doubleFeature,undo,clearUndo};
 })();

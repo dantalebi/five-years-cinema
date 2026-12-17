@@ -1,4 +1,4 @@
-// Friends as the home page, reactions, comments, the inbox and the watchlist (Playwright against test/server.mjs on :8790).
+// Friends in Activity, reactions, comments, the inbox and the watchlist (Playwright against test/server.mjs on :8790).
 const {chromium} = require('playwright');
 const B = 'http://localhost:8790';
 let fails = 0; const ok = (c, what, x) => { console.log((c ? 'ok   ' : 'FAIL ') + what + (x !== undefined ? '  ' + JSON.stringify(x).slice(0, 200) : '')); if (!c) fails++; };
@@ -40,10 +40,12 @@ let fails = 0; const ok = (c, what, x) => { console.log((c ? 'ok   ' : 'FAIL ') 
   await z.click('[data-feed-kind=Watches]');
   ok((await z.innerText('.fx-afeed')).includes('Heat') && !(await z.innerText('.fx-afeed')).includes('review that friends'),'logs without a review');
   await z.click('[data-feed-kind=All]');
-  await z.click('.rc-week summary');
-  ok(/You.*1 film/.test((await z.innerText('.rc-week')).replace(/\s+/g,' ')), 'weekly comparison includes this viewer');
-  await z.click('.rc-diffs summary');
-  ok(/Heat/.test(await z.innerText('.rc-diffs')), 'two stars apart on the same film');
+  ok(!await z.$('.rc-week,.rc-diffs'), 'no comparison panels');
+  for (const width of [320,390,768,1366]) {
+    await z.setViewportSize({width,height:800});
+    if (process.env.OUT && width===390) await z.screenshot({path:process.env.OUT+'/feed.png'});
+    ok(await z.$$eval('.fx-actv', rows=>rows.length && rows.every(r=>r.scrollWidth<=r.clientWidth+1 && r.getBoundingClientRect().right<=innerWidth)), 'activity fits '+width);
+  }
   // heart, want to watch, comment
   await z.click('.fx-actv:has-text("Close-Up") [data-rx="h"]'); await z.waitForTimeout(600);
   ok(await z.$eval('.fx-actv:has-text("Close-Up") [data-rx="h"]', e => e.getAttribute('aria-pressed')) === 'true', 'heart on');
@@ -85,8 +87,11 @@ let fails = 0; const ok = (c, what, x) => { console.log((c ? 'ok   ' : 'FAIL ') 
   ok(r2 === 400, 'no hearts on your own films', r2);
   const r3 = await z.evaluate(async () => (await fetch('/api/react', {method: 'POST', headers: {'content-type': 'text/plain'}, body: JSON.stringify({owner: 'ana', eid: 'x', kind: 'h'})})).status);
   ok(r3 === 403, 'a plain form post from elsewhere is refused', r3);
-  // home choice
-  await z.click('[data-ac-menu]'); await z.click('.av-menu a[href="/settings"]'); await z.click('[data-sset="plan"]'); await z.click('[data-home="week"]'); await z.waitForTimeout(1500); await z.goto(B + '/'); await z.waitForSelector('.fx-tabbar');
+  await z.click('[data-seg=p]');
+  await z.waitForSelector('.fx-pn .fx-badge',{timeout:5000});
+  ok(await z.$eval('.fx-pn .fx-badge',e=>e.offsetWidth<e.parentElement.offsetWidth && e.offsetWidth<130),'Follows you fits the label');
+  // Home is the default
+  await z.click('[data-ac-menu]'); await z.click('.av-menu a[href="/settings"]'); await z.click('[data-sset="plan"]'); ok(!await z.$('[data-home]'), 'no landing page setting'); await z.waitForTimeout(1500); await z.goto(B + '/'); await z.waitForSelector('.fx-tabbar');
   ok(await z.$eval('.fx-tabbar button[aria-current="page"]', e => e.dataset.nav) === 'week', 'Settings: start on This week');
   ok(!errs.length, 'no page errors', errs);
   await b.close();

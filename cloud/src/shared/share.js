@@ -107,7 +107,7 @@ function fxProfile(root, id, focusId, opts) {
   // profile (it's on your Home already) unless there's nothing else to show
   function tabList() {
     const t = T(), hasD = (data.diary || []).length || (Array.isArray(data.seen) && data.seen.length);
-    const rest = (hasD ? [['diary', t.tDiary], ['films', t.tFilms], ['reviews', t.tReviews], ['stats', t.tStats]] : []).concat(Array.isArray(data.wl) ? [['wl', t.tWl]] : [], (opts.extraTabs || []).map(x => [x.id, x.label]));
+    const rest = (hasD || opts.noWeek ? [['diary', t.tDiary], ['films', t.tFilms], ['reviews', t.tReviews], ['stats', t.tStats]] : []).concat(Array.isArray(data.wl) ? [['wl', t.tWl]] : [], (opts.extraTabs || []).map(x => [x.id, x.label]));
     const week = opts.noWeek && rest.length ? [] : [['now', rest.length ? t.theirWeek : t.now]];
     return rest.concat(week, PL && hasD ? [['play', t.tPlay]] : []);
   }

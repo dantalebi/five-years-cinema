@@ -560,8 +560,6 @@
   let DX = null, FP = null;
   // lists of films (yours and everyone's); a public one opens for anyone, signed in or not
   const LISTS = typeof fxLists === 'function' ? fxLists(CloudSync, {redraw: force => redrawAll(force), member: () => !!CloudSync.me(), open: url => { if (FX) fxNav.open(url); else location.href = url; }}) : null;
-  // the app opens on Home (This week and the rest), or on Activity if you'd rather
-  const startView = () => FR && Store.data['cfg:home'] === 'friends' ? 'friends' : 'week';
   // Popular: what the people you follow, or everyone, watched most lately (a page of its own, and a row on Home and Discover)
   const POP = typeof fxPopular === 'function' ? fxPopular(CloudSync, {redraw: () => FX && FX.render(), wl: FR ? FR.wl : null}) : null;
   // what's new (the owner's posts) and inviting friends
@@ -583,17 +581,18 @@
     if (!FX) return;
     const u = new URL(url, location.origin), p = u.pathname.replace(/\/+$/, '') || '/';
     let v;
-    if (p === '/') v = startView();
+    if (p === '/') v = 'week';
     else if (p === '/discuss' || p.startsWith('/discuss/')) { CT.open(p, u.searchParams); v = 'discuss'; }
     else if (p === '/activity' || p.startsWith('/activity/')) { if (FR) FR.fromPath(p); v = 'friends'; }
     else if ((p === '/discover' || p.startsWith('/discover/')) && DX) { DX.fromUrl(p, u.searchParams); v = 'discover'; }
     else if ((p === '/popular' || p.startsWith('/popular/')) && POP) { POP.fromUrl(p); v = 'popular'; }
     else if (p.startsWith('/film/') && FP) { FP.openFilm(fxNav.parseFilm(p)); v = 'film'; }
-    else if (p.startsWith('/u/')) { const m = p.match(U_PATH); if (m) { PV.open(m[1], m[2] || '', (location.hash.match(/^#([a-z0-9-]{1,120})$/i) || [])[1]); v = 'profile'; } else v = startView(); }
+    else if (p.startsWith('/u/')) { const m = p.match(U_PATH); if (m) { PV.open(m[1], m[2] || '', (location.hash.match(/^#([a-z0-9-]{1,120})$/i) || [])[1]); v = 'profile'; } else v = 'week'; }
     else if (p === '/settings' || p.startsWith('/settings/')) { FX.setSection(p.slice(10)); v = 'settings'; }
     else if (p.startsWith('/director/') && FP) { FP.openDirector(p.slice(10).replace(/[^a-z0-9-]/g, '').slice(0, 120)); v = 'director'; }
-    else v = VIEWS[p] || startView();
+    else v = VIEWS[p] || 'week';
     if (AC) AC.closeMenu();
+    Recommendations.clearUndo();
     FX.go(v);
     if (v !== 'film' && v !== 'director') document.title = C.siteName || 'TVC15';
     // Back and a reload return to the same place; anything else starts at the top
@@ -601,7 +600,25 @@
   }
   fxNav.setHandler(route);
   document.addEventListener('click', e => { if (AC && FX && !e.target.closest('.av-top') && AC.closeMenu()) FX.render(); }, true);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && AC && FX && AC.closeMenu()) FX.render(); });
+  document.addEventListener('keydown', e => {
+    const menu = document.querySelector('.av-menu.on');
+    if (!AC || !menu) return;
+    if (e.key === 'Escape') {
+      AC.closeMenu();
+      document.querySelector('[data-ac-menu]')?.focus();
+    } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+      e.preventDefault();
+      const items = [...menu.querySelectorAll('[role=menuitem]')];
+      const i = items.indexOf(document.activeElement);
+      const down = e.key === 'ArrowDown';
+      const index = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1
+        : ((i < 0 && !down ? 0 : i) + (down ? 1 : -1) + items.length) % items.length;
+      items[index]?.focus();
+    }
+  });
+  document.addEventListener('focusin', e => {
+    if (AC && !e.target.closest('.av-top')) AC.closeMenu();
+  });
   // links to the app's own screens stay inside the app (a new tab, with ⌘ or Ctrl, still works)
   document.addEventListener('click', e => {
     if (!FX || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -718,7 +735,7 @@
     if (!DX && typeof fxDiscover === 'function') DX = fxDiscover({wl: FR ? FR.wl : null, top: () => POP ? POP.teaser('everyone') : ''});
     if (!FP && typeof fxFilmPages === 'function') FP = fxFilmPages({discuss: CT, seq: seqNow, step: stepFilm, wl: FR ? FR.wl : null, friendsOn: FR ? FR.friendsOn : null, ratings: keys => CloudSync.filmRatings(keys).then(r => r.ok ? r.j : null), addToList: LISTS ? f => LISTS.addTo(f) : null, planWeek, openEntry: ek => FX && FX.openEntry(ek)});
     FX = mountFocus(root, D, S, {posters: Posters, settings: CloudSync, letterboxd: LBX, list: kind === 'list' ? listAdapter() : null, plan: {reset, own: kind === 'own'},
-      tabs: [FR, PM, DX, CT, FP && FP.film, FP && FP.director, STATS, planner(true), ABOUT, PV, POP, ADMIN, INV, NEWS && NEWS.tab].filter(Boolean), tabsFirst: !!FR, settingsGear: true, noLang: true, quickLog: true, startView: startView(), settingsExtra: homeChoice,
+      tabs: [FR, PM, DX, CT, FP && FP.film, FP && FP.director, STATS, planner(true), ABOUT, PV, POP, ADMIN, INV, NEWS && NEWS.tab].filter(Boolean), tabsFirst: !!FR, settingsGear: true, noLang: true, quickLog: true, startView: 'week', settingsExtra: planSettings,
       fullView: PM ? 'plan' : '', filmHref: fxNav.film, diaryNav, accountUI: AC ? where => AC.ui(where, () => FX && FX.render()) : null,
       primaryNav: [
         ['week','Home','M3 10 12 3l9 7v11h-6v-7H9v7H3z'],
@@ -730,7 +747,6 @@
       navigate: v => {
         if (v==='profile') fxNav.open('/u/'+CloudSync.me().username);
         else if (v==='discuss') fxNav.open('/discuss');
-        else if (v==='week' && startView()!=='week') fxNav.open('/week');
         else return false;
         return true;
       },
@@ -760,8 +776,6 @@
       const h = e.target.closest('button'); if (h && HM && HM.click(h)) return;
       if (h && h.dataset.pvfollow) { pvFollow(h.dataset.pvfollow); return; }
       if (h && LISTS && LISTS.click(h)) return;
-      const b = e.target.closest('[data-home]'); if (!b) return;
-      Store.set('cfg:home', b.dataset.home === 'friends' ? 'friends' : null); if (FX) FX.render();
     });
     CloudSync.setPayload(() => {
       const out = fxShare(FX.plan(), Store.data, k => Posters.src(k));
@@ -771,10 +785,8 @@
     });
     enrichSoon(); setTimeout(lbPull, 2500);
   }
-  function homeChoice(L) {
-    const act = Store.data['cfg:home'] === 'friends';
-    const gen = typeof fxPlanner === 'function' ? `<section class="fx-card"><h2>Build a new plan</h2><p class="fx-muted">A schedule made from the Discover catalog, with your choice of length, pace and balance. It leaves out everything you’ve logged, so it’s worth rebuilding after you bring in your Letterboxd history.</p><div class="fx-row"><a class="fx-btn" href="/plan/new" data-app>Build a new plan</a></div></section>` : '';
-    return gen + `<section class="fx-card"><h2>Open the app on</h2><div class="fx-row"><button type="button" class="fx-btn${act ? '' : ' primary'}" data-home="week">Home</button><button type="button" class="fx-btn${act ? ' primary' : ''}" data-home="friends">Activity</button></div></section>`;
+  function planSettings() {
+    return typeof fxPlanner === 'function' ? `<section class="fx-card"><h2>Build a new plan</h2><p class="fx-muted">A schedule made from the Discover catalog, with your choice of length, pace and balance. It leaves out everything you’ve logged, so it’s worth rebuilding after you bring in your Letterboxd history.</p><div class="fx-row"><a class="fx-btn" href="/plan/new" data-app>Build a new plan</a></div></section>` : '';
   }
   function reset() { firstSetup = false; unlinkPlan(window.D); Store.set('cfg:since', null); Store.set('cfg:plan', null); kind = ''; onboard(); window.scrollTo(0, 0); }
   // before a plan goes: the diary entries that lean on it are rewritten to stand on their own (focus.js, fxUnlink)
