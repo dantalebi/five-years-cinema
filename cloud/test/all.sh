@@ -23,6 +23,7 @@ run() {
   echo "== $name"
   : > "$OUT/$name.server.log"
   local policy=legacy
+  if [[ "$name" == feat_club_signup.cjs ]]; then policy=invite; local -x SIGNUP_CODE=club-test MAIL=0; fi
   if [[ "$name" == feat_verification.cjs ]]; then policy=email; fi
   SIGNUP_POLICY=$policy node test/server.mjs 8790 >> "$OUT/$name.server.log" 2>&1 &
   pid=$!

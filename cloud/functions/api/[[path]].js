@@ -202,13 +202,20 @@ const me = u => ({username: u.username, name: u.name});
 const owners = env => String(env.OWNER || 'talebi').toLowerCase().split(/[\s,]+/).filter(Boolean);
 const isOwner = (env, u) => !!u && owners(env).includes(u.username);
 // the site's settings (Your site), with what they fall back to
+const clubSignup = env => !['legacy','email'].includes(env.SIGNUP_POLICY);
 async function siteSettings(env) {
   const rows = (await env.DB.prepare('SELECT k, v FROM settings').all()).results || [], S = {};
   rows.forEach(r => { S[r.k] = r.v; });
-  const code = S.code !== undefined ? S.code : String(env.SIGNUP_CODE || '').trim();
-  const signup = ['open', 'invite', 'closed'].includes(S.signup) ? S.signup : (code ? 'invite' : 'open');
-  // Older self-hosted installations can explicitly retain their invitation policy.
-  if (env.SIGNUP_POLICY !== 'legacy') return {signup:signup === 'closed' ? 'closed' : 'open', verification:true, mail:mailOn(env), invites:0, contact:S.contact || ''};
+  let code = S.code !== undefined ? S.code : String(env.SIGNUP_CODE || '').trim();
+  // Keep the club's invitation policy independent of the old email signup switch.
+  const mode = clubSignup(env) ? S.clubSignup : S.signup;
+  const signup = ['open', 'invite', 'closed'].includes(mode) ? mode : (clubSignup(env) || code ? 'invite' : 'open');
+  if (clubSignup(env) && signup === 'invite' && !code) {
+    await env.DB.prepare("INSERT INTO settings (k,v) VALUES ('code',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE settings.v=''")
+      .bind(newCode(6)+'-'+newCode(6)).run();
+    code = (await env.DB.prepare("SELECT v FROM settings WHERE k='code'").first()).v;
+  }
+  if (env.SIGNUP_POLICY === 'email') return {signup:signup === 'closed' ? 'closed' : 'open', verification:true, mail:mailOn(env), invites:0, contact:S.contact || ''};
   return {signup, code, invites: S.invites !== undefined ? Math.max(0, Math.min(1000, +S.invites || 0)) : 3, contact: S.contact || ''};
 }
 const INVITE = /^[a-z0-9]{8,24}$/;
@@ -267,7 +274,7 @@ const noteError = (env, method, path, code, msg) => env.DB.prepare('INSERT INTO 
 const routes = [];
 const on = (method, pattern, fn, opt = {}) => routes.push({method, re: new RegExp('^' + pattern + '$'), fn, opt, label: method + ' ' + pattern.replace(/\(.*?\)(\{[^}]*\})?|\\\\[a-z]\{?[\d,]*\}?/g, '…')});
 
-on('GET', '/api/config', async (req, env) => { const S = await siteSettings(env); return json({verification:!!S.verification, code: S.signup === 'invite', closed: S.signup === 'closed', contact: S.contact, tmdb: !!env.TMDB_TOKEN, mail: mailOn(env)}); });
+on('GET', '/api/config', async (req, env) => { const S = await siteSettings(env); return json({club:clubSignup(env), verification:!!S.verification, code: S.signup === 'invite', closed: S.signup === 'closed', contact: S.contact, tmdb: !!env.TMDB_TOKEN, mail: mailOn(env)}); });
 // who an invite link is from, for the page it opens (nothing for a link that's no good)
 on('GET', '/api/invite/([a-z0-9]{8,24})', async (req, env, u, m) => {
   if (await limited(env.DB, 'invite:' + ip(req), 60, 36e5)) return fail('slow', 429);
@@ -323,7 +330,7 @@ on('POST', '/api/signup', async (req, env, ctx) => {
   const S = await siteSettings(env), given = String(b.code || '').trim(), invite = S.verification ? null : await liveInvite(env, given.toLowerCase());
   if (S.signup === 'closed') return fail('closed', 403);
   if (S.signup === 'invite' && !invite && !(S.code && same(given, S.code))) return fail('code', 403);
-  const email = mailOn(env) ? cleanEmail(b.email) : '';
+  const email = !clubSignup(env) && mailOn(env) ? cleanEmail(b.email) : '';
   if (S.verification && !mailOn(env)) return fail('nomail',503);
   if (S.verification && !email) return fail('email',400);
   if (!USERNAME.test(username) || RESERVED.has(username)) return fail('username', 400);
@@ -1046,7 +1053,7 @@ on('POST', '/api/admin/settings', async (req, env, u) => {
   if (!isOwner(env, u)) return fail('none', 404);
   const b = await body(req, 2000), put = (k, v) => env.DB.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, String(v));
   const st = [];
-  if (b.signup !== undefined) { if (!['open', 'invite', 'closed'].includes(b.signup)) return fail('bad', 400); st.push(put('signup', b.signup)); }
+  if (b.signup !== undefined) { if (!['open', 'invite', 'closed'].includes(b.signup)) return fail('bad', 400); st.push(put(clubSignup(env) ? 'clubSignup' : 'signup', b.signup)); }
   if (b.newCode) st.push(put('code', newCode(4) + '-' + newCode(4)));
   else if (b.code !== undefined) { const c = String(b.code).trim(); if (c && !/^[\w-]{4,40}$/.test(c)) return fail('bad', 400); st.push(put('code', c)); }
   if (b.invites !== undefined) st.push(put('invites', Math.max(0, Math.min(1000, Math.round(+b.invites) || 0))));

@@ -192,29 +192,34 @@ function fxAccount(CS, o) {
     const n = esc(siteName());
     const question = (title, answer) => `<details><summary>${title}</summary><p>${answer}</p></details>`;
     return `<header class="fx-head"><div class="fx-hrow"><button type="button" class="fx-link fx-bk" data-ac-back>Back</button></div><h1 class="fx-h1">Help and about</h1>
-      <p class="dx-lede">${n} is a film diary and a small cinema club. Keep a record of what you saw, find out what your friends thought and pick a film to watch together.</p>
-      ${n === 'TVC15' ? '<p class="fx-muted">Our name comes from “TVC 15”, David Bowie’s song about a television set that swallows people whole.</p>' : ''}</header>
-      <section class="fx-card ac-doc ac-help" id="help"><h2>Your diary</h2>
-        ${question('How do I log a film?', 'Choose <b>+ Log</b>, search for the title and set the date you watched it. A rating and a review are optional. Seeing it again? Log another viewing to keep both dates and see how your impressions have changed.')}
-        ${question('Can I take down a review and keep the rating?', 'Open the entry in <b>Diary</b> and choose <b>Edit</b>, then <b>Remove review</b>. Save the entry. Deleting the entire entry also removes its rating and private note.')}
-        ${question('Where can I find my films and reviews?', 'Open <b>Profile</b> and choose <b>Films</b> for the titles you’ve seen or <b>Reviews</b> for your writing. For a record of each viewing, including rewatches, choose <b>Diary</b>.')}
-        ${question('Can I bring my Letterboxd diary?', 'Export your data from Letterboxd under <b>Settings → Data</b>. In ${n}, open <b>Settings → Letterboxd</b> and select the ZIP file. Keep the original as a backup.')}
+      <p class="dx-lede">${n} is a small film club with a diary for each member. You can spend an evening reading what friends made of a film, or simply jot down a line you’d like to remember.</p>
+      ${n === 'TVC15' ? '<p class="fx-muted">We borrowed the name from “TVC 15”, a David Bowie song about a rather hungry television set.</p>' : ''}</header>
+      <section class="fx-card ac-doc ac-help" id="help"><h2>Joining the club</h2>
+        ${question('How do I join?', 'Ask a member for an invitation. Open their link, or choose <b>Sign up</b> and enter your invite code. Pick a username and password, then save your recovery key somewhere safe. You can join without an email address.')}
+        ${question('Can I invite a friend?', 'Open the menu under your picture and choose <b>Invite friends</b>. If you have an invitation left, make a link and send it privately. Each link works once and expires in two weeks.')}
+        ${question('I’ve forgotten my password. How do I get back in?', 'Choose <b>Log in → Forgot password?</b> and use your username and recovery key to set a new password. Save the new key when it appears. The old one won’t work again.')}
       </section>
-      <section class="fx-card ac-doc ac-help"><h2>Finding a film</h2>
-        ${question('How do I tune my recommendations?', 'In <b>Discover</b>, select the reason beneath a recommendation. <b>Not interested</b> hides that title. <b>Show me less like this</b> changes how often similar films turn up. You can also browse by movement, country or theme.')}
-        ${question('What’s the difference between a watchlist and a plan?', 'Save a film to your <b>Watchlist</b> when you want to remember it. For a weekly schedule, open your account menu and choose <b>Build a plan</b>. You can keep logging films outside the plan.')}
+      <section class="fx-card ac-doc ac-help"><h2>Keeping a diary</h2>
+        ${question('What if I’ve seen the film before?', 'Choose <b>+ Log</b>, find the film and enter the date you watched it. Give each viewing its own entry. That way, you can look back at what you wrote the first time round. Ratings and reviews are optional.')}
+        ${question('Can I keep a thought to myself?', 'Write it in <b>Private note</b>. You can read it on your other devices, and it stays off your profile even if you publish a review.')}
+        ${question('Can I remove a review without losing my rating?', 'Open the entry in <b>Diary</b>, choose <b>Edit → Remove review</b> and save. Deleting the whole entry also removes its rating and private note.')}
+        ${question('Where are my films and reviews?', 'Open <b>Profile → Films</b> to see the titles you’ve watched, or <b>Reviews</b> to read what you wrote. <b>Diary</b> lists individual viewings by date.')}
+        ${question('Can I import my Letterboxd diary?', 'On Letterboxd, go to <b>Settings → Data</b> and export your data. Back here, open <b>Settings → Letterboxd</b> and select the ZIP file.')}
       </section>
-      <section class="fx-card ac-doc ac-help"><h2>At the club</h2>
-        ${question('How do I find a friend?', 'Select your picture, then <b>Activity → Members</b>. Search for their username and choose <b>Follow</b>. “Follows you” means they already follow you. You decide whether to follow back.')}
-        ${question('Where do I see what friends are watching?', '<b>Activity → Friends</b> shows shared viewings, reviews and public list updates. In <b>Discuss</b>, the <b>Following</b> tab collects topics started by people you follow and conversations you’ve followed individually.')}
-        ${question('How do we arrange a screening?', 'In <b>Discuss</b>, choose <b>+ New → Schedule a screening</b>. Pick a film and a time. Each member sees their local time and watches their own copy. Meet back in the same thread for the discussion.')}
-        ${question('Who can read the conversation?', 'Members can read posts and replies in <b>Discuss</b>, even if your profile is private. Comments on diary entries are visible to anyone who can see the entry. Flag spoilers in reviews and give people a chance to see the film before discussing the ending.')}
+      <section class="fx-card ac-doc ac-help"><h2>What to watch next</h2>
+        ${question('Why was this film recommended to me?', 'In <b>Discover</b>, tap the line beneath a suggestion to see the connection. Choose <b>Not interested</b> to hide the film or <b>Show me less like this</b> for fewer similar picks. You can change your mind under <b>Manage hidden films</b>.')}
+        ${question('Can I put together a weekly programme?', 'Choose <b>Build a plan</b> from your account menu and set your own pace. For films you’d like to get round to someday, there’s the <b>Watchlist</b>.')}
       </section>
-      <section class="fx-card ac-doc ac-help"><h2>Your account</h2>
-        ${question('Who can see my diary?', 'Check <b>Settings → Privacy</b>. Anyone with a link can view a public profile. Turn off <b>Diary and ratings</b> to hide entries and reviews. This week’s films may still appear. You can hide your watchlist separately. Private notes sync across devices and stay off your profile.')}
-        ${question('What if I forget my password?', 'Choose <b>Forgot your password?</b> when you log in. Use your recovery key or, if email delivery is available, request a link at your confirmed address. Keep your key somewhere safe and never post it in Discuss.')}
-        ${question('What if my diary hasn’t synced?', 'Keep the app open on the device where you made the change and check your connection. Wait for sync to finish before signing out or clearing browser data. Save a backup under <b>Settings → Your data</b>.')}
-        ${question('How do I sign out on another device?', 'Go to <b>Settings → Account</b> and check where you’re signed in. Sign out any device you don’t recognise and change your password.')}
+      <section class="fx-card ac-doc ac-help"><h2>Other members</h2>
+        ${question('How do I find my friends?', 'Open <b>Activity → Members</b> from your account menu. Search by username and choose <b>Follow</b>. Their shared diary entries, reviews and public list updates will appear under <b>Friends</b>.')}
+        ${question('What does Following show in Discuss?', 'You’ll find conversations started by people you follow, along with any individual threads you’ve chosen to follow.')}
+        ${question('How does a screening work?', 'In <b>Discuss</b>, choose <b>+ New → Schedule a screening</b>. Pick a film and a time. Everyone sees the time in their own time zone, watches their own copy and comes back to the same thread to talk about it.')}
+        ${question('Who can read my comments?', 'All members can read posts and replies in <b>Discuss</b>. A comment on a diary entry is visible to anyone who can read that entry. Please mark spoilers in reviews.')}
+      </section>
+      <section class="fx-card ac-doc ac-help"><h2>Privacy and account settings</h2>
+        ${question('Who can see my diary?', 'Anyone with the link can see a public profile. In <b>Settings → Privacy</b>, turn off <b>Diary and ratings</b> to hide entries and reviews. This week’s films may still appear. You can hide your watchlist separately or make your entire profile private.')}
+        ${question('Why is an entry missing on my other device?', 'Check the connection on the device you used to log the film. Leave the app open until it finishes syncing. Before signing out or clearing browser data, save a backup under <b>Settings → Your data</b>.')}
+        ${question('How do I sign out on another device?', 'Open <b>Settings → Account</b> to see where you’re signed in. If you don’t recognise a device, sign it out and change your password.')}
       </section>
       <section class="fx-card ac-doc ac-help"><h2>What ${n} keeps</h2>
         ${question('Account and activity data', 'We store account details, password and recovery key hashes, your email if provided, and session details. Your diary, notes, lists, preferences, social connections, posts, reactions, poll choices and screening responses are stored so you can use them across devices.')}

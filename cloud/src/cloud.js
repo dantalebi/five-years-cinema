@@ -36,7 +36,7 @@
       about: 'Named after “TVC 15,” David Bowie’s song about a television set that swallows people whole.',
       signin: 'Sign in', signup: 'Create an account', user: 'Username', userPh: 'Letters, numbers and underscores', pass: 'Password', passNew: 'Password (at least 8 characters)', name: 'Your name', namePh: 'Shown on your profile', code: 'Invite code',
       pub: 'Public profile · Anyone can read my diary and reviews. Members can follow me.', go: 'Sign in', make: 'Create account', working: 'One moment…', short: 'Your password needs at least 8 characters.',
-      privacy: 'No email or phone number required. You’ll get a recovery key when you sign up.',
+      privacy: 'Save your recovery key when you sign up. You’ll need it if you forget your password.',
       h0: 'Build your plan', p0: 'Choose how long and how many films a week, and get a schedule made for you from the Discover catalog: film history, great directors, recent films and popular favorites, mixed week by week. It leaves out what you’ve already logged.', b0: 'Build your plan',
       h1: 'Make your own list', p1: 'Search for films and add them. Your list is split into weeks, so you only ever see this week’s films.', b1: 'Start a list',
       h2: 'Start from your Letterboxd watchlist', p2: 'Export your data on letterboxd.com (Settings → Data → Export your data), then upload watchlist.csv or any list. You can bring in your full history (the .zip) from Settings later.', b2: 'Upload a .csv',
@@ -74,7 +74,7 @@
     if (!cfg || (authMode === 'up' && cfg.verification && !cfg.mail)) {
       const r = await CloudSync.config(); cfg = r.ok ? r.j : {verification:true,mail:false};
     }
-    if (authMode === 'welcome' && cfg.verification) {
+    if (authMode === 'welcome' && (cfg.verification || cfg.club)) {
       shell(`<main class="welcome-inner">
         <div class="welcome-art">${FX_BRAND.mark({h:224,id:'welcome'})}</div>
         <section class="welcome-copy">
@@ -106,7 +106,7 @@
     const ask = up && cfg.code && !(join && join.by) ? `<p class="fx-muted fx-small au-ask">No invite? Ask someone on ${esc(C.siteName || 'TVC15')} for a link${contact}.</p>` : '';
     const closed = up && cfg.closed;
     const header = `<header class="fx-authhead">
-      ${cfg.verification ? '<button type="button" class="fx-link" data-amode="welcome">← Back</button>' : ''}
+      ${cfg.verification || cfg.club ? '<button type="button" class="fx-link" data-amode="welcome">← Back</button>' : ''}
       <div class="auth-brand">${FX_BRAND.mark({h:40,id:'auth'})}${FX_BRAND.word({h:23})}</div>
       <h1>${up ? 'Create your account' : 'Sign in'}</h1>
       ${up && !closed ? progress(1) : ''}</header>`;
@@ -137,7 +137,7 @@
         <label class="fx-field"><span>${t.user}</span><input name="u" type="text" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required maxlength="24" placeholder="${esc(t.userPh)}"${bad('u')}>${fieldNote('u')}</label>
         ${up ? `<label class="fx-field"><span>${t.name}</span><input name="n" type="text" dir="auto" maxlength="60" autocomplete="name" placeholder="${esc(t.namePh)}"></label>` : ''}
         <label class="fx-field"><span>${up ? t.passNew : t.pass}</span><input name="p" type="password" dir="ltr" autocomplete="${up ? 'new-password' : 'current-password'}" required ${up ? 'minlength="8"' : ''}${bad('p')}>${fieldNote('p')}</label>
-        ${up && cfg.mail ? `<label class="fx-field"><span>Email ${verify ? '' : '<span class="au-optl">(optional)</span>'}</span><input name="e" ${verify ? 'required' : ''} ${proof ? 'readonly' : ''} type="email" dir="ltr" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254"${bad('e')}>${fieldNote('e') || (verify ? '<small class="fx-fsub">For verification and password resets. Your email stays private.</small>' : '<small class="fx-fsub">Only to reset your password if you forget it. Nobody else sees it.</small>')}</label>` : ''}
+        ${up && cfg.mail && !cfg.club ? `<label class="fx-field"><span>Email ${verify ? '' : '<span class="au-optl">(optional)</span>'}</span><input name="e" ${verify ? 'required' : ''} ${proof ? 'readonly' : ''} type="email" dir="ltr" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254"${bad('e')}>${fieldNote('e') || (verify ? '<small class="fx-fsub">For verification and password resets. Your email stays private.</small>' : '<small class="fx-fsub">Only to reset your password if you forget it. Nobody else sees it.</small>')}</label>` : ''}
         ${verify && proof ? `<label class="fx-field"><span>Verification code</span>
           <input name="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required ${bad('pin')}>
           ${fieldNote('pin') || '<small>Check your inbox for the six-digit code. It expires in 10 minutes.</small>'}</label>
