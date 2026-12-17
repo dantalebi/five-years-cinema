@@ -55,7 +55,7 @@ function fxPopular(CS, o) {
     if (!films.length) {
       // nothing in this stretch: say so, and offer the next one that has something
       const wider = SPANS.slice(SPANS.findIndex(x => x[0] === st.span) + 1).find(x => (j.sizes || {})[x[0]]);
-      const msg = fr ? (j.sizes && j.sizes.all ? `Nobody you follow logged a film ${when}.` : `Follow people to see what’s popular with them. <a class="fx-link" href="/activity/people" data-app>Find people</a>`)
+      const msg = fr ? (j.sizes && j.sizes.all ? `Nobody you follow logged a film ${when}.` : `Follow people to see what’s popular with them. <a class="fx-link" href="/activity/people" data-app>Find members</a>`)
         : `Nobody on TVC15 logged a film ${when}.`;
       return h + `<div class="fx-blank"><p class="fx-muted">${msg}</p>${wider ? `<div class="fx-row"><button type="button" class="fx-btn" data-pp-span="${wider[0]}">See ${wider[3]}</button></div>` : ''}</div>`;
     }
@@ -70,7 +70,7 @@ function fxPopular(CS, o) {
     const c = get(who, 'auto', 5), j = c.j;
     if (!j || !(j.films || []).length) return '';
     const sp = spanOf(j.span), fr = who === 'friends', mk = marks();
-    const title = fr ? 'Popular with friends' : 'Popular on TVC15';
+    const title = fr ? 'Popular with Friends' : 'Popular on TVC15';
     return `<section class="fx-card hm-sec pp-tease"><div class="hm-sh"><h2>${title} <span class="pp-when">${esc(sp[3])}</span></h2><a class="fx-link hm-more" href="${pathFor(who, sp[0])}" data-app>More</a></div>`
       + `<ul class="dx-row pp-row">${j.films.slice(0, 12).map(f => cell(f, mk, who)).join('')}</ul></section>`;
   }

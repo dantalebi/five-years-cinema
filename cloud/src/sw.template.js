@@ -20,9 +20,14 @@ self.addEventListener('fetch', e => {
     if (u.pathname.startsWith('/catalog/')) {
       e.respondWith(caches.open('fx-catalog').then(async c => {
         const hit = await c.match(req, {ignoreSearch: true});
-        const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; });
-        if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
-        return net;
+        // Use the current catalogue on the very first visit after an editorial update.
+        // Conditional GETs avoid downloading an unchanged catalogue twice.
+        try {
+          const r = await fetch(req, {cache:'no-cache'});
+          if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) return hit || r;
+          e.waitUntil(c.put(req,r.clone()).catch(()=>{}));
+          return r;
+        } catch (err) { return hit || Response.error(); }
       }));
       return;
     }

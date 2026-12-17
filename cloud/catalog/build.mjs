@@ -5,6 +5,7 @@
 // What TMDB said is kept in tmdb-cache.json, so a later run only asks about what's new. Output: dist/catalog.json,
 // also copied to ../public/catalog/catalog.json for the site.
 import fs from 'node:fs';
+import {enrich} from './facets.mjs';
 import path from 'node:path';
 import {MOVEMENTS, PERIODS, CONTEMPLATIVE, AVANT_GARDE, AVANT_KEYS, LENSES, WEST, WORLD, THEMES} from './taxonomy.mjs';
 
@@ -230,8 +231,6 @@ async function main() {
     // a film wanted for a movement or period it turns out not to belong to (a core director's film made elsewhere,
     // or in another genre) stays out
     if (!sd) { const why = wantExtra.get(id) || new Set(); if (![...why].some(w => typeof w === 'string' || movs.includes(w))) { seen.delete(id); return; } }
-    const themes = [];
-    THEMES.forEach((th, ti) => { if (th.keys.some(k => kws.has(k)) && (!th.genres || gs.some(x => th.genres.includes(x)))) themes.push(ti); });
     const isCanon = canon[0] || canon[1] || (canon[2] && canon[2] <= 1000) || (canon[3] && canon[3] <= 250);
     let lens = 0;
     const set = k => { lens |= 1 << LENSES.findIndex(l => l.id === k); };
@@ -248,19 +247,19 @@ async function main() {
     if (gs.includes(99)) set('documentary');
     if (gs.includes(16)) set('animation');
     rows.push([id || 0, sd ? sd[0] : '', t || (sd && sd[1]) || '', year, rt, p, ds.map(n => ix(dirIx, dirs, n)), cs.map(c => ix(coIx, cos, c)), gs, movs, lens,
-      q, sd ? sd[4] : -1, vc, canon, ot, lang, themes]);
+      q, sd ? sd[4] : -1, vc, canon, ot, lang, []]);
   };
   // a seed film TMDB doesn't know stays only if it's in the canon (shown without a poster); the rest are left out
   films.forEach(f => { const id = (cache.slug[f[0]] || [0])[0]; if (info(id) || f[5].some(Boolean)) add(info(id) ? id : 0, f); });
   wantExtra.forEach((why, id) => { if (cache.movie[id] && cache.movie[id][2]) add(id, null); });
-  // a theme needs enough films to be worth a page
-  const themeN = THEMES.map((th, ti) => rows.filter(r => r[17].includes(ti)).length);
   const GEN = {28: 'Action', 12: 'Adventure', 16: 'Animation', 35: 'Comedy', 80: 'Crime', 99: 'Documentary', 18: 'Drama', 10751: 'Family', 14: 'Fantasy', 36: 'History', 27: 'Horror',
     10402: 'Music', 9648: 'Mystery', 10749: 'Romance', 878: 'Science Fiction', 10770: 'TV Movie', 53: 'Thriller', 10752: 'War', 37: 'Western'};
   const out = {v: 1, built: new Date().toISOString().slice(0, 10), fields: ['tmdb', 'slug', 'title', 'year', 'runtime', 'poster', 'dirs', 'countries', 'genres', 'groups', 'lenses', 'quality', 'reach', 'votes', 'canon', 'original', 'lang', 'themes'],
     canon: seed.canon, dirs, countries: cos, genres: GEN,
     groups: groups.map(g => ({id: g.id, name: g.name, kind: g.kind, from: g.from, to: g.to, desc: g.desc})),
     lenses: LENSES, themes: THEMES.map(th => ({id: th.id, name: th.name, desc: th.desc, season: th.season || null})), films: rows};
+  enrich(out,cache);
+  const themeN = THEMES.map((th, ti) => rows.filter(r => r[17].includes(ti)).length);
   const txt = JSON.stringify(out);
   const outs = process.env.CATALOG_OUT ? [process.env.CATALOG_OUT] : [path.join(HERE, 'dist'), path.join(HERE, '..', 'public', 'catalog')];
   outs.forEach(dir => { fs.mkdirSync(dir, {recursive: true}); fs.writeFileSync(path.join(dir, 'catalog.json'), txt); });

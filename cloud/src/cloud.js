@@ -504,12 +504,15 @@
   // what's new (the owner's posts) and inviting friends
   const NEWS = typeof fxNews === 'function' ? fxNews(CloudSync, {redraw: () => FX && FX.render()}) : null;
   const INV = typeof fxInvites === 'function' ? fxInvites(CloudSync, {redraw: () => FX && FX.render()}) : null;
-  const HM = typeof fxHome === 'function' ? fxHome({FR, pop: POP, news: NEWS, redraw: () => FX && FX.render()}) : null;
+  const CT = fxDiscuss(CloudSync, force => {
+    if (FX && ['discuss','week','film'].includes(FX.view())) force ? FX.renderNow() : FX.render();
+  });
+  const HM = typeof fxHome === 'function' ? fxHome({FR, discuss: CT, pop: POP, news: NEWS, redraw: () => FX && FX.render()}) : null;
   // the owner's page: the site's numbers and every account (the server answers only its owner)
   const ADMIN = typeof fxAdmin === 'function' ? fxAdmin(CloudSync, {redraw: () => FX && FX.render(), news: () => NEWS ? NEWS.list() : [], onNews: () => NEWS && NEWS.reload()}) : null;
   // the top of each main screen: the wordmark, which takes you home
   const brandBar = (corner = null) => `<div class="fx-topbar${corner === null ? '' : ' cinema-nav'}"><a class="fx-brand" href="/" aria-label="${esc(C.siteName || 'TVC15')}, home">${FX_BRAND.word({h: 15})}</a>
-    ${corner === null ? '' : `<nav aria-label="Quick links"><a href="/discover" data-find-film aria-label="Search films and directors"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><span>Search</span></a><a href="/plan/new">Plan</a><a href="/activity/tonight">Tonight</a></nav>${corner}`}</div>`;
+    ${corner === null ? '' : `<nav aria-label="Quick actions"><button type="button" data-find-film aria-label="Search films and directors"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><span>Search</span></button><button type="button" data-qlog aria-label="Log a film"><b aria-hidden="true">+</b> Log</button></nav>${corner}`}</div>`;
   // ---- addresses: each screen has one (nav.js), so Back steps through the app and any screen can be reloaded or shared ----
   const VIEWS = {'/plan/new': 'build', '/about': 'about', '/admin': 'admin', '/invite': 'invite', '/news': 'news', '/week': 'week', '/diary': 'diary', '/stats': 'stats', '/settings': 'settings', '/plan': 'plan', '/list': 'list'};
   const pathOf = v => v === 'profile' ? PV.url() : v === 'week' && HM ? '/' : v === 'settings' ? '/settings' + (FX && FX.section() ? '/' + FX.section() : '') : v === 'build' ? '/plan/new' : v === 'friends' ? (FR ? FR.path() : '/activity') : v === 'discover' && DX ? DX.url() : v === 'popular' && POP ? POP.url() : v === 'film' && FP ? FP.url() : v === 'director' && FP ? FP.dirUrl() : '/' + v;
@@ -518,6 +521,7 @@
     const u = new URL(url, location.origin), p = u.pathname.replace(/\/+$/, '') || '/';
     let v;
     if (p === '/') v = startView();
+    else if (p === '/discuss' || p.startsWith('/discuss/')) { CT.open(p, u.searchParams); v = 'discuss'; }
     else if (p === '/activity' || p.startsWith('/activity/')) { if (FR) FR.fromPath(p); v = 'friends'; }
     else if ((p === '/discover' || p.startsWith('/discover/')) && DX) { DX.fromUrl(p, u.searchParams); v = 'discover'; }
     else if ((p === '/popular' || p.startsWith('/popular/')) && POP) { POP.fromUrl(p); v = 'popular'; }
@@ -538,16 +542,12 @@
   // links to the app's own screens stay inside the app (a new tab, with ⌘ or Ctrl, still works)
   document.addEventListener('click', e => {
     if (!FX || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (e.target.closest('[data-find-film]')) { fxSearch(); return; }
     const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target) return;
     const href = a.getAttribute('href');
-    if (!/^\/((u|film|director|discover|popular|activity|week|diary|stats|settings|plan|list|about|admin|invite|news)(\/|\?|#|$)|$)/.test(href)) return;
+    if (!/^\/((u|film|director|discover|discuss|popular|activity|week|diary|stats|settings|plan|list|about|admin|invite|news)(\/|\?|#|$)|$)/.test(href)) return;
     if (/^\/film\//.test(href)) seqFrom(a, href);
     e.preventDefault(); FX.closeSheet(); fxNav.open(href);
-    if (a.hasAttribute('data-find-film')) {
-      const focusSearch = () => root.querySelector('[data-dx-q]')?.focus();
-      if (fxCat.get()) focusSearch();
-      else fxCat.load().then(()=>requestAnimationFrame(focusSearch),()=>{});
-    }
   });
   // a film opened from a row or grid of films: its page steps to the one before or after it (buttons, a swipe, the arrow
   // keys) in place of this page, so Back still returns to the row or grid in one step, however many films you went through
@@ -649,18 +649,33 @@
     }
     window.D = D;
     sig = kind === 'list' ? FXL.sig(Store.data) : '';
-    // the site opens on Friends (unless you chose This week), and Friends comes first in the bar; the plan map opens from This Week
+    // Keep the full plan accessible from This Week.
     const PM = kind !== 'list' && typeof fxPlanMap === 'function' ? fxPlanMap() : null;
-    // Discover: the shared catalog, after Diary in the bar (Settings moves to a gear at the top)
+    // Keep the catalog and the last Discover filters across screens.
     if (!DX && typeof fxDiscover === 'function') DX = fxDiscover({wl: FR ? FR.wl : null, top: () => POP ? POP.teaser('everyone') : ''});
-    if (!FP && typeof fxFilmPages === 'function') FP = fxFilmPages({seq: seqNow, step: stepFilm, wl: FR ? FR.wl : null, friendsOn: FR ? FR.friendsOn : null, ratings: keys => CloudSync.filmRatings(keys).then(r => r.ok ? r.j : null), addToList: LISTS ? f => LISTS.addTo(f) : null, planWeek, openEntry: ek => FX && FX.openEntry(ek)});
+    if (!FP && typeof fxFilmPages === 'function') FP = fxFilmPages({discuss: CT, seq: seqNow, step: stepFilm, wl: FR ? FR.wl : null, friendsOn: FR ? FR.friendsOn : null, ratings: keys => CloudSync.filmRatings(keys).then(r => r.ok ? r.j : null), addToList: LISTS ? f => LISTS.addTo(f) : null, planWeek, openEntry: ek => FX && FX.openEntry(ek)});
     FX = mountFocus(root, D, S, {posters: Posters, settings: CloudSync, letterboxd: LBX, list: kind === 'list' ? listAdapter() : null, plan: {reset, own: kind === 'own'},
-      tabs: [FR, PM, DX, FP && FP.film, FP && FP.director, STATS, planner(true), ABOUT, PV, POP, ADMIN, INV, NEWS && NEWS.tab].filter(Boolean), tabsFirst: !!FR, settingsGear: true, noLang: true, quickLog: true, startView: startView(), settingsExtra: homeChoice,
+      tabs: [FR, PM, DX, CT, FP && FP.film, FP && FP.director, STATS, planner(true), ABOUT, PV, POP, ADMIN, INV, NEWS && NEWS.tab].filter(Boolean), tabsFirst: !!FR, settingsGear: true, noLang: true, quickLog: true, startView: startView(), settingsExtra: homeChoice,
       fullView: PM ? 'plan' : '', filmHref: fxNav.film, diaryNav, accountUI: AC ? where => AC.ui(where, () => FX && FX.render()) : null,
-      topButton: AC ? on => AC.corner(on) : null, brand: (v, corner) => brandBar(corner), homeLabel: HM ? 'Home' : '', homeExtra: HM ? () => HM.html() : null, weekFold: HM ? 4 : 0, profileMore: true, onView: v => fxNav.note(pathOf(v)), onSettings: x => fxNav.note('/settings' + (x ? '/' + x : ''), x ? {fromIdx: 1} : {}),
+      primaryNav: [
+        ['week','Home','M3 10 12 3l9 7v11h-6v-7H9v7H3z'],
+        ['discover','Discover','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M16 8l-2.5 5.5L8 16l2.5-5.5z'],
+        ['discuss','Discuss','M3 4h18v13H10l-6 4v-4H3zM7.5 9h9M7.5 12.5h6'],
+        ['diary','Diary','M5 3h14v18H5zM9 3v18M12 8h4'],
+        ['profile','Profile','M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0']
+      ],
+      navigate: v => {
+        if (v==='profile') fxNav.open('/u/'+CloudSync.me().username);
+        else if (v==='discuss') fxNav.open('/discuss');
+        else if (v==='week' && startView()!=='week') fxNav.open('/week');
+        else return false;
+        return true;
+      },
+      topButton: AC ? on => AC.corner(on) : null, brand: (v, corner) => brandBar(corner), homeLabel: HM ? 'Home' : '', homeExtra: HM ? week => HM.html(week) : null, weekFold: HM ? 4 : 0, profileMore: true, onView: v => fxNav.note(pathOf(v)), onSettings: x => fxNav.note('/settings' + (x ? '/' + x : ''), x ? {fromIdx: 1} : {}),
       // a section's back link: to the list it was opened from, or to Settings when it was opened some other way
       settingsBack: () => { if (fxNav.state().fromIdx) history.back(); else fxNav.open('/settings', 'replace'); }, modal: {open: fxNav.modal, close: fxNav.unmodal}});
     const logTo = (t, y, md) => FX && FX.logFilm(t, y, md);
+    CT.attach(root);
     if (FR) { FR.attach(() => FX && FX.render()); FR.setLogger(logTo); }
     if (PM) PM.attach(root, () => FX && FX.render());
     if (DX) DX.attach(root, () => FX && FX.render());

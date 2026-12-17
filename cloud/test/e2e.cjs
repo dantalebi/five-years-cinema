@@ -87,7 +87,7 @@ let fails = 0; const ok = (c, what, x) => { console.log((c ? 'ok   ' : 'FAIL ') 
   await s.evaluate(([k0]) => { Store.set(k0, '2026-11-04'); Store.set('r:' + k0, 8); Store.set('log:s1', 't:Heat (1995)'); Store.set('v:log:s1', '2026-11-05'); Store.set('r:log:s1', 10); Store.set('md:log:s1', JSON.stringify({tm: 949, t: 'Heat', y: 1995})); Store.set('log:s2', 't:Fargo (1996)'); Store.set('v:log:s2', '2026-11-06'); Store.set('r:log:s2', 4); }, [k0]);
   await s.waitForTimeout(2500); await s.evaluate(() => CloudSync.run()); await s.waitForTimeout(800);
   // Activity → People: find Danial, follow, then see his latest under Friends
-  await s.click('[data-nav="friends"]'); await s.click('[data-seg="p"]'); await s.waitForSelector('.fx-people li', {timeout: 10000});
+  await s.click('[data-ac-menu]'); await s.click('.av-menu [href="/activity"]'); await s.click('[data-seg="p"]'); await s.waitForSelector('.fx-people li', {timeout: 10000});
   ok((await text(s, '.fx-people')).includes('@danial'), 'Danial in People', await text(s, '.fx-people'));
   await s.fill('[data-fr-q]', 'zzz'); ok(await s.$$eval('.fx-people li', l => l.length) === 0, 'search filters'); await s.fill('[data-fr-q]', 'dan');
   await s.click('[data-fr-follow="danial"]'); await s.waitForTimeout(800);

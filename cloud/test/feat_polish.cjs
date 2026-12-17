@@ -1,5 +1,5 @@
 // The finish: sheets and the account menu come and go by a class (a close turns back if you change your mind), the tab
-// bar floats off the bottom edge, the watchlist row starts at the page's margin, the channel's place while it loads is
+// bar floats off the bottom edge, the channel row starts at the page's margin, the channel's place while it loads is
 // its shape and its height, a poster under the pointer gets a ring that shows on any poster, a film's backdrop starts at
 // the very top, and small links get a tap area of 24px (Playwright, test/server.mjs on :8790).
 const {chromium} = require('playwright');
@@ -37,12 +37,12 @@ let fails = 0; const ok = (c, what, x) => { console.log((c ? 'ok   ' : 'FAIL ') 
   ok(!(await p.$('.av-menu.on')) && !!(await p.$('.av-menu')), 'Escape: the menu closes in place (it fades, it isn’t torn out)');
   ok(await p.$eval('.av-menu', m => m.inert && getComputedStyle(m).pointerEvents === 'none'), 'a closed menu can’t be reached');
 
-  // the tab bar floats; the watchlist row starts at the margin
-  await p.goto(B + '/'); await p.waitForSelector('.hm-wl', {timeout: 20000});
+  // the tab bar floats; the channel row starts at the margin
+  await p.goto(B + '/'); await p.waitForSelector('.hm-ch', {timeout: 20000});
   const tab = await p.$eval('.fx-tabbar', e => { const r = e.getBoundingClientRect(); return {gap: Math.round(innerHeight - r.bottom), left: Math.round(r.left), radius: parseFloat(getComputedStyle(e).borderTopLeftRadius)}; });
   ok(tab.gap >= 8 && tab.left >= 8 && tab.radius >= 16, 'the tab bar floats off the bottom edge', tab);
-  await p.$eval('.hm-wl', e => e.scrollIntoView({block: 'center'})); await p.waitForTimeout(300);
-  ok(await p.$eval('.hm-strip li', li => Math.round(li.getBoundingClientRect().left)) === 16, 'the watchlist row starts at the page’s margin');
+  await p.$eval('.hm-ch', e => e.scrollIntoView({block: 'center'})); await p.waitForTimeout(300);
+  ok(await p.$eval('.hm-ch .dx-row li', li => Math.round(li.getBoundingClientRect().left)) === 16, 'the channel row starts at the page’s margin');
 
   // the channel while the catalog comes: its shape, at its height
   let open; gate = new Promise(r => open = r);

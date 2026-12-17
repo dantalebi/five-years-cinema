@@ -12,7 +12,7 @@ const Programmes = (() => {
     {id:'iran',title:'Iran, In and Out of Frame',intro:'Who gets to tell a story when the people who lived it step in front of the camera?',
       stops:[
         [44065, 'Listen to the two voices on the soundtrack. A man explains how leprosy affects the body. Farrokhzad reads a psalm. The images belong equally to both.'],
-        [30017, 'The participants in a real case of impersonation play themselves. Listen for the moment the sound drops out, just when you most want to hear what is said.'],
+        [43978, 'The two sisters play themselves. Watch what happens to the distance between camera and subject as they explore the street outside their home.'],
         [43976, 'A filmmaker and a former policeman cast younger versions of themselves. Each remembers a different scene, and the young actors have ideas of their own.'],
         [40882, 'A little girl takes off her cast and says she is done acting. Pay attention to what her microphone can still pick up after the camera loses her.']
       ]},

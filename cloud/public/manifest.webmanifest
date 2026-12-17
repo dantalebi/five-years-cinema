@@ -8,7 +8,7 @@
  "display": "standalone",
  "background_color": "#121D1B",
  "theme_color": "#121D1B",
- "description": "A film diary with a plan. Log what you watch, follow your friends, and pick tonight’s film together.",
+ "description": "A film diary and a cineclub. Follow friends, find films and join the conversation after the credits.",
  "icons": [
   {
    "src": "/icon192.png",

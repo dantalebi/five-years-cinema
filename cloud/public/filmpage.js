@@ -181,6 +181,7 @@ function fxFilmPages(o) {
       h += `<section class="fx-card dx-sec"><h2>People you follow</h2><ul class="fp-fr">${fp.friends.slice(0, 12).map(e => `<li><a class="fx-who" href="/u/${esc(e.u)}${e.id ? '#' + esc(e.id) : ''}">${typeof fxAvatar === 'function' ? fxAvatar(e.u, e.n, e.a, 's') : ''}<b dir="auto">${esc(e.n || '@' + e.u)}</b></a>`
         + `<span class="fx-mini" dir="ltr">${stars(+e.r)}</span>${e.h ? '<i class="fx-ico lk"></i>' : ''}${e.w ? `<span class="fx-muted">${esc(U.longDay(e.w))}</span>` : ''}${e.rx ? `<p dir="auto">${esc(String(e.rx).slice(0, 200))}</p>` : ''}</li>`).join('')}</ul></section>`;
     }
+    if (o.discuss) h += o.discuss.film(F);
     if (F.tag || F.ov) h += `<section class="dx-ov">${F.tag ? `<p class="dx-tag">${esc(F.tag)}</p>` : ''}${F.ov ? `<p>${esc(F.ov)}</p>` : ''}${F.cast.length ? `<p class="fx-muted">Starring ${esc(F.cast.join(', '))}</p>` : ''}</section>`;
     const f = F.f;
     if (f && C) {
@@ -196,10 +197,11 @@ function fxFilmPages(o) {
         + (more.length ? `<ul class="dx-row">${more.slice(0, 12).map(g => U.cell(g, mk)).join('')}</ul>` : '') + '</section>';
     }
     if (f && C) {
-      if (!fp.pairings) fp.pairings = Repertory.pairings(C,f,mk);
-      const picks = fp.pairings.filter(({film})=>!mk.seen(film));
-      if (picks.length) h += `<section class="fx-card dx-sec"><h2>For a double bill</h2>
-        <p class="fx-muted">A different director, a familiar thread.</p>${U.pairingRow(picks,mk)}</section>`;
+      h += Recommendations.tags(C,f);
+      const paired = new Set();
+      h += Recommendations.doubleFeature(C,f,paired);
+      const picks = Repertory.pairings(C,f,mk,Repertory.feedback(C),8,paired);
+      h += Recommendations.shelf('Related Films',picks,mk);
     }
     return h + U.attr();
   }
@@ -278,6 +280,7 @@ function fxFilmPages(o) {
       if (b.hasAttribute('data-fp-back')) { fxNav.back('/discover'); return true; }
       if (b.dataset.fpStep && o.step) { o.step(+b.dataset.fpStep); return true; }
       if (!fp || fp.state !== 'ready') return false;
+      if (Recommendations.click(b,render)) return true;
       if (b.hasAttribute('data-fp-wl') && WL) { const F = film(), r = wlRef(F), on = !WL.has(r); WL.set(r, on); render(); typeof fxOSD === 'function' && fxOSD(on ? 'On your watchlist' : 'Off your watchlist'); return true; }
       if (b.hasAttribute('data-fp-addlist') && o.addToList) { const F = film(); o.addToList({t: F.t, y: F.y, tm: F.tm, p: F.p}); return true; }
       if (b.hasAttribute('data-fp-log') && logger) {

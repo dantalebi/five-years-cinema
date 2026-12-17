@@ -3,7 +3,7 @@
 const fxCat = (() => {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const num = n => Number(n).toLocaleString('en-US');
-  const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+  const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const bare = t => String(t || '').replace(/\s*\(\d{4}\)\s*$/, '');
   const okPath = p => typeof p === 'string' && /^\/[A-Za-z0-9._-]+$/.test(p);
   const okSlug = s => typeof s === 'string' && /^[a-z0-9-]{1,120}$/.test(s);
@@ -47,11 +47,32 @@ const fxCat = (() => {
     // themes (a subject, a setting, a season), when the catalog has them
     const themes = arr(j.themes).map((t, i) => ({i, id: okSlug(t.id) ? t.id : 't' + i, name: String(t.name || ''), desc: String(t.desc || ''), season: Array.isArray(t.season) && t.season.length === 4 ? t.season.map(Number) : null}));
     const thI = ixf.themes;
+    const metadata = j.facets || {}, axes = metadata.axes || {};
+    const tags = arr(metadata.tags).map((tag,i)=>({...tag,i,count:0,weight:tag.weight ?? metadata.weights?.[tag.axis] ?? 1}));
+    const links = new Map();
+    function pair(a,b,note) {
+      if (!links.has(a)) links.set(a,new Map());
+      links.get(a).set(b,note);
+    }
+    for (const [a,b,thread,note] of arr(metadata.links)) {
+      const connection = {thread,note};
+      pair(a,b,connection);
+      pair(b,a,connection);
+    }
     const films = j.films.map((r, i) => {
       const f = {i, tm: +r[ixf.tmdb] || 0, slug: okSlug(r[ixf.slug]) ? r[ixf.slug] : '', t: String(r[ixf.title] || ''), y: +r[ixf.year] || 0, rt: +r[ixf.runtime] || 0,
         p: okPath(r[ixf.poster]) ? r[ixf.poster] : '', d: arr(r[ixf.dirs]).filter(k => dirs[k] != null), c: arr(r[ixf.countries]).filter(k => countries[k] != null),
         g: arr(r[ixf.genres]).map(Number), m: arr(r[ixf.groups]).filter(k => groups[k]), l: +r[ixf.lenses] || 0, q: Number(r[ixf.quality]), re: Number(r[ixf.reach]), v: +r[ixf.votes] || 0,
         cn: arr(r[ixf.canon]).map(x => +x || 0), ot: String(r[ixf.original] || ''), lang: String(r[ixf.lang] || ''), th: thI != null ? arr(r[thI]).filter(k => themes[k]) : []};
+      f.tags = [];
+      f.evidence = [];
+      for (const code of arr(r[ixf.facets])) {
+        const tag = tags[code >> 2];
+        if (!tag) continue;
+        f.tags.push(tag.i);
+        f.evidence.push(code & 3);
+        tag.count++;
+      }
       if (!Number.isFinite(f.q)) f.q = -1;
       if (!Number.isFinite(f.re)) f.re = -1;
       f.dec = f.y ? Math.floor(f.y / 10) * 10 : 0;
@@ -69,8 +90,8 @@ const fxCat = (() => {
       return f;
     });
     const tally = fn => { const m = new Map(); films.forEach(f => fn(f).forEach(v => m.set(v, (m.get(v) || 0) + 1))); return m; };
-    const dslug = dirs.map(n => norm(n).replace(/ /g, '-'));
-    return {built: String(j.built || ''), dirs, dslug, countries, cnames: countries.map(cname), groups, lenses, themes, gname, films,
+    const dslug = dirs.map(n => norm(n).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g,''));
+    return {axes,tags,links,built: String(j.built || ''), dirs, dslug, countries, cnames: countries.map(cname), groups, lenses, themes, gname, films,
       n: {lens: tally(f => lenses.filter(l => f.l & (1 << l.i)).map(l => l.i)), group: tally(f => f.m), country: tally(f => f.c), decade: tally(f => f.dec ? [f.dec] : []), genre: tally(f => f.g), theme: tally(f => f.th)}};
   }
   // a film in the catalog, by slug, TMDB id, or title and year
@@ -139,9 +160,12 @@ const fxCat = (() => {
     if (img.tagName === 'IMG' && navigator.onLine && !img.dataset.triedLarger &&
         /^https:\/\/image\.tmdb\.org\/t\/p\/w(92|154|185)\//.test(img.src)) {
       img.dataset.triedLarger = '1';
+      img.removeAttribute('srcset');
       img.src = img.src.replace(/\/w\d+\//,'/w342/');
       return;
     }
+    if (img.matches?.('img[data-pk]')) {img.style.visibility='hidden'; return;}
+    if (img.matches?.('.hm-fpos > img')) {img.remove(); return;}
     if (img.matches?.('.fx-apos > img, .fx-tgbig > img')) {
       img.parentElement.classList.add('none');
       img.remove();
@@ -156,7 +180,8 @@ const fxCat = (() => {
   }, true);
   function poster(f, w, cls) {
     const src = img(artwork(f), w);
-    return `<span class="fx-pos dx-pos${cls ? ' ' + cls : ''}${src ? '' : ' dx-nop'}">${src ? `<img loading="lazy" decoding="async" alt="" data-title="${esc(f.t)}" src="${src}">` : `<span class="dx-npt">${esc(f.t)}</span>`}</span>`;
+    const retina = w==='w185' && src ? ` srcset="${src} 1x, ${img(artwork(f),'w342')} 2x"` : '';
+    return `<span class="fx-pos dx-pos${cls ? ' ' + cls : ''}${src ? '' : ' dx-nop'}">${src ? `<img loading="lazy" decoding="async" alt="" data-title="${esc(f.t)}" src="${src}"${retina}>` : `<span class="dx-npt">${esc(f.t)}</span>`}</span>`;
   }
   // a film in a poster grid, linking to its page
   function cell(f, mk) {
@@ -164,11 +189,7 @@ const fxCat = (() => {
     return `<li><a class="dx-cell" href="${esc(fxNav.film(f))}" data-app title="${esc(f.t + (f.y ? ' (' + f.y + ')' : ''))}">${poster(f, 'w185')}${s ? '<i class="dx-mk dx-mseen" aria-label="Watched"></i>' : w ? '<i class="dx-mk dx-mwl" aria-label="On your watchlist"></i>' : ''}</a>`
       + `<span class="dx-ct">${esc(f.t)}</span><span class="dx-cy">${f.y || ''}</span></li>`;
   }
-  function pairingRow(picks,mk) {
-    return `<ul class="dx-row">${picks.map(({film,thread})=>
-      cell(film,mk).replace('</li>',`<small class="pair-thread">${esc(thread)}</small></li>`)).join('')}</ul>`;
-  }
   const attr = () => `<p class="fx-muted dx-attr">Film data and posters from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>`;
-  return {load, get: () => C, status: () => status, retry: () => { if (status !== 'ready' && status !== 'loading') status = 'idle'; }, find, credit, artwork, illustrated, dirIndex, marks, poster, cell, pairingRow, attr, inSeason,
+  return {load, get: () => C, status: () => status, retry: () => { if (status !== 'ready' && status !== 'loading') status = 'idle'; }, find, credit, artwork, illustrated, dirIndex, marks, poster, cell, attr, inSeason,
     esc, num, norm, bare, okPath, okSlug, img, hm, longDay, cname, GENRES, POLLS};
 })();

@@ -113,7 +113,7 @@ Cloudflare Pages consumes the tracked site on `main`. From a clean, committed ch
 - The five programmes in `src/programmes.js` refer to TMDB IDs. Verify them against the current catalogue when changing the selection. The routes start at `/discover?section=series`.
 - `src/atlas.js` contains static Equal Earth paths from Natural Earth’s public-domain 1:110m boundaries via world-atlas 2.0.2. The file includes the distribution licence. Maps use production credits and can fall back to the same-origin catalogue. No viewing history is sent to a map service.
 - A `note:` key belongs to one diary entry. Treat the entire account export as private. Notes are included in sync and backups, with no end-to-end encryption. Keep the public projection in `src/diary.js` explicit when adding fields.
-- For solo picks in `/activity/tonight`, the browser can estimate how a viewer rates a film relative to their average. The model uses director, genre, catalogue group, country and decade. With at least ten matching rated films, the newest fifth is held back. The model is used only if its mean absolute error on that set is lower than predicting the personal average. A win on a small sample does not establish that recommendations will be more popular.
+- For solo picks in `/activity/tonight`, the browser can estimate how a viewer rates a film relative to their average. The model uses directors, genres, catalogue groups, countries, decades and film-specific tags. With at least ten matching rated films, the newest fifth is held back. The model is used only if its mean absolute error on that set is lower than predicting the personal average. A win on a small sample does not establish that recommendations will be more popular.
 - `test/feat_repertory.cjs` covers the real catalogue, the public API and the owner’s backup. `test/feat_tonight.cjs` covers group choices. The test server uses synthetic metadata, so verify artwork with real network access after release.
 
 ## Director credits and posters
@@ -122,10 +122,47 @@ Stats groups distinct films by director. The Credits selector in private Stats s
 
 A saved director takes precedence. The diary projection can use crew credits from the metadata cache. If those are missing, `fxCat.credit` looks up the film by TMDB ID or an unambiguous title and year. The same lookup supplies artwork. The app stores poster paths from film pages under a TMDB key, and retries a failed small rendition at the film page size. Artwork availability still depends on TMDB.
 
-## Planning from a diary
+## Film classification
 
-Choose **Plan → Start from my diary** and preview a four-week programme or a longer schedule. The diary is matched locally. Each distinct film contributes once. A viewing without a rating is a weak signal, likes and high ratings favour related films, and low ratings reduce their weight. Common credits count less than distinctive ones. The classifier groups candidates by affinity. The generator combines that score with its existing catalogue rankings and strand quotas. The visible interests are signals from the diary, not promises that a particular film will be scheduled. The preference profile is rebuilt in memory. Only accepting a preview replaces the plan.
+Edit the keyword aliases, editorial readings and double features in `catalog/facets.mjs`. Keep axis names and tag IDs stable because they appear in saved links such as `/discover/sound/tape?subject=paranoia`. The film key is the signed TMDB ID. Two titles can share a name and a release year.
 
-The model in Tonight has its own evaluation against the viewer’s mean. The plan builder uses a content-based heuristic with no measured acceptance rate yet. The film page and home page also show possible double bills across directors, with the shared movement, subject or genre underneath.
+Each reading starts with its two strongest cues. A cue can be a defining editorial choice, a supporting observation, an exact keyword match or a catalogue grouping. The low two bits of each encoded tag store that distinction. The other bits select an entry in the catalogue’s own tag table. Missing evidence leaves the field empty. An era or a director alone cannot establish a mood.
 
-Run `test/feat_directors.cjs` for credit recovery and `test/feat_journey.cjs` for sign-up, privacy choices, navigation, poster fallbacks and the four-week plan. Both use the isolated server started by `test/all.sh`.
+Review a double feature in both directions. The short label and note should describe what a viewer can compare, without assuming a historical influence. The catalogue compiler omits the pair if either title is absent. Each title with a published connection can also appear in Staff Picks.
+
+The regular TMDB build classifies each title automatically. To refresh just the classification from the checked-in metadata, run these commands from `cloud/`.
+
+```sh
+node catalog/enrich.mjs
+python3 build_cloud.py
+node --test test/*.test.cjs
+node test/coverage.cjs
+```
+
+The audit checks every positive movie ID, prints the number of titles with each kind of evidence and samples titles that yielded no recommendations. Use `node test/coverage.cjs 49` to inspect every 49th film during development. Coverage measures the availability of candidates. Members' opinions are still needed to evaluate their relevance.
+
+## Recommendations and planning
+
+**Discover → For You** separates explicit likes, ratings of at least four stars and unrated viewings. The latest entry for a film determines its signal. An unrated log can prompt Related Films and will keep that title out of future suggestions. Low ratings reduce affinity. The model uses an additional learned adjustment when a held-out set of recent ratings beats the viewer’s mean. Computation stays in the browser.
+
+Suggestions favour strong thematic and formal evidence. A season is only a tie-breaker. For sparsely described titles, the fallback requires the same primary production country, decade and at least one shared genre. A related row uses a director once and a short reason at most twice. The discovery page also sets aside films with a shared cue from another country or decade.
+
+The viewer can select a reason under a poster to hide the film or lower the weight of similar choices. Preferences use one private `cfg:rec:<tmdb>` record per film. They sync with the account and appear in its private backup. They stay out of the public profile. Restore a preference in **For You → Manage hidden films**. Search and ordinary catalogue filters still include hidden films.
+
+Choose **Account menu → Build a plan → Start from my diary** to preview a four-week programme or a longer schedule. The generator uses the same affinity profile together with catalogue rankings and strand quotas. Only accepting the preview replaces the plan.
+
+**Activity** compares recent ratings that differ by at least two stars. The seven-day comparison counts distinct titles on the viewer’s device. Each followed member supplies at most 30 recent entries, so a plus sign marks a potentially incomplete count.
+
+Browser tests in `test/feat_recommendations.cjs` cover stacked filters, reloads, explanations, feedback, undo and restoring a hidden title. `test/feat_journey.cjs` covers sign-up, privacy choices, navigation, poster fallbacks and the four-week plan. `test/feat_social.cjs` exercises comparisons with two accounts. Run them with the isolated databases created by `test/all.sh`.
+
+
+## Home and the cineclub
+
+The quick actions in the masthead scroll away. The five main destinations are Home, Discover, Discuss, Diary and Profile. Search uses a native dialog over the current screen. The browser Back button closes it without resetting filters. Home brings together recent public activity, a compact weekly programme when available, the next real screening and the daily catalogue selection. Use Manage to expand the weekly controls. Activity has filters for watches, reviews and public lists.
+
+- A discussion, a screening and a poll each have one permanent address under `/discuss/<id>`. A linked film lists its discussions, including past screenings. Members supply their own copy of the film.
+- Screening times use UTC milliseconds in D1. The interface displays local times. Calendar export includes the screening and a one-hour discussion slot, both linked to the same conversation.
+- The default feed covers members’ posts. Following includes topics started by members the viewer follows, plus individual subscribed topics. Trending ranks visible replies from the last seven days. Home excludes future screenings from this ranking to avoid repeating the ticket.
+- Only signed-in members can read or post. Posts are attributed, including for members with private diaries. Votes and attendance are stored per account and exposed to other members in aggregate. Blocks and suspended accounts are filtered. Authors can remove their posts and site owners can moderate. Deleting a topic removes its replies and participation records.
+- The existing schema version check installs the additive D1 tables in `lib/discuss.js`. The Pages function imports the module and registers the routes. There are no additional secrets or bindings. The service worker never caches API responses.
+- `test/discuss_api.mjs` covers permissions, filters, votes and visibility. `test/feat_discuss.cjs` exercises two isolated sessions, local times, calendar exports, spoiler controls, mobile layouts and navigation.

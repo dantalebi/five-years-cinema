@@ -40,7 +40,7 @@ const here = p => p.url().replace(B, '');
   ok(here(p) === '/' && /This week/i.test(await p.$eval('.fx-h1', e => e.textContent)), 'Back: Home again', here(p));
 
   // the + box and the log sheet close on Back, and Back with an unsaved review asks first
-  await p.click('.fx-tplus'); await p.waitForSelector('.fx-pick-q');
+  await p.click('[data-qlog]'); await p.waitForSelector('.fx-pick-q');
   await p.goBack(); await p.waitForTimeout(300);
   ok(!(await p.$('.fx-pick-q')) && here(p) === '/', 'Back closes the + box, and stays put', here(p));
   await p.click('.fx-i .fx-film'); await p.waitForSelector('[data-fp-log]', {timeout: 8000});
@@ -74,8 +74,8 @@ const here = p => p.url().replace(B, '');
   ok(here(p) === '/settings', 'Settings', here(p));
   ok(await p.$$eval('.st-nav .st-row', rs => rs.length) >= 6, 'Settings: a short list of sections');
   await p.click('[data-sset="plan"]'); await p.waitForTimeout(200);
-  ok(here(p) === '/settings/plan' && await p.$('a[href="/plan/new"]') !== null, 'Your plan: build a new one', here(p));
-  await p.reload(); await p.waitForSelector('a[href="/plan/new"]', {timeout: 8000});
+  ok(here(p) === '/settings/plan' && await p.$('a[data-app][href="/plan/new"]') !== null, 'Your plan: build a new one', here(p));
+  await p.reload(); await p.waitForSelector('a[data-app][href="/plan/new"]', {timeout: 8000});
   ok(here(p) === '/settings/plan', 'a section reloads as itself');
   await p.click('[data-sset-back]'); await p.waitForTimeout(300);
   ok(here(p) === '/settings' && await p.$('.st-nav') !== null, 'its back link: Settings', here(p));
@@ -86,7 +86,7 @@ const here = p => p.url().replace(B, '');
   ok(here(p) === '/diary', 'Back: where you were', here(p));
 
   // Activity's parts
-  await p.click('[data-nav="friends"]'); await p.waitForTimeout(300); await p.click('[data-seg="n"]'); await p.waitForTimeout(300);
+  await p.click('[data-ac-menu]'); await p.click('.av-menu [href="/activity"]'); await p.waitForTimeout(300); await p.click('[data-seg="n"]'); await p.waitForTimeout(300);
   ok(here(p) === '/activity/notifications', 'Notifications has an address', here(p));
   await p.goBack(); await p.waitForTimeout(300);
   ok(here(p) === '/activity' && await p.$eval('[data-seg="f"]', e => e.getAttribute('aria-pressed')) === 'true', 'Back: Friends', here(p));

@@ -28,21 +28,22 @@ function fxPlanner(o) {
   const duration = () => cfg.years ? cfg.years * 52 : 4;
   let taste = null;
   function generate(C, mk, wlist) {
+    const prefs = Repertory.feedback(C);
     taste = null;
     if (cfg.personal && window.D) {
       const snapshot = fxDiarySnapshot(window.D,Store.data);
-      taste = Repertory.profile(C, FilmStats.filmsOf(snapshot.diary.concat(snapshot.seen)));
+      taste = Repertory.profile(C, snapshot.diary.concat(snapshot.seen));
       // Reweight a private copy. Keep the original rankings for Discover and Tonight.
       if (taste) C = {...C, films:C.films.map(f=>{
         const {score,category} = taste.classify(f);
         const boost = Math.tanh(score/3)*26;
-        return {...f,rec:f.rec+boost, affinity:category};
+        return {...f,rec:f.rec+boost-6*prefs.penalty(f), affinity:category};
       })};
     }
     const weeks = duration(), per = Math.max(2, cfg.per), open = cfg.open ? 1 : 0, core = weeks * (per - open), ty = new Date().getFullYear();
     const bit = id => { const l = C.lenses.find(x => x.id === id); return l ? 1 << l.i : 0; };
     const AV = bit('avant-garde');
-    const usable = f => f.tm > 0 && f.y && f.y <= ty && !mk.seen(f) && (f.rt >= 40 || (f.rt === 0 && f.canon) || (cfg.extra.exp && (f.l & AV) && f.rt > 0));
+    const usable = f => !prefs.hidden.has(f.tm) && f.tm > 0 && f.y && f.y <= ty && !mk.seen(f) && (f.rt >= 40 || (f.rt === 0 && f.canon) || (cfg.extra.exp && (f.l & AV) && f.rt > 0));
     const pool = C.films.filter(usable);
     const taken = new Map();  // catalog index → {lane, g (group), first}
     const fG = new Set(cfg.focusG), fC = new Set(cfg.focusC);

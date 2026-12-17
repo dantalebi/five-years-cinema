@@ -48,7 +48,7 @@ const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
   ok(here(bob) === '/', 'Back: Home again', here(bob));
 
   // Activity: the stars open the entry; Back returns to Activity
-  await bob.click('[data-nav="friends"]'); await bob.waitForSelector('.fx-actv', {timeout: 10000});
+  await bob.click('[data-ac-menu]'); await bob.click('.av-menu [href="/activity"]'); await bob.waitForSelector('.fx-actv', {timeout: 10000});
   ok(await bob.$eval('.fx-actv .fx-who', a => a.getAttribute('href')) === '/u/ana', 'Activity: her name opens her profile');
   await bob.click('.fx-actv .fx-aent'); await bob.waitForSelector('.fx-epage');
   await bob.click('[data-back]'); await bob.waitForSelector('.fx-actv');

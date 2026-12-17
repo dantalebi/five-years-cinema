@@ -8,10 +8,12 @@ stage = tempfile.TemporaryDirectory(dir=HERE)
 OUT = stage.name + '/'
 
 # One ordered list drives the HTML, the output assets and offline shell.
-scripts = ('config.js', 'brand.js', 'store.js', 'posters.js', 'fxcal.js', 'focus.js', 'diary.js', 'fxlb.js', 'play.js', 'statistics.js', 'wrapped.js', 'share.js', 'fxlist.js', 'cloudsync.js', 'nav.js', 'catalog.js', 'atlas.js', 'geography.js', 'programmes.js', 'recommender.js', 'friends.js', 'home.js', 'lists.js', 'popular.js', 'admin.js', 'invites.js', 'news.js', 'planmap.js', 'discover.js', 'filmpage.js', 'planner.js', 'avatar.js', 'account.js', 'cloud.js')
+scripts = ('config.js', 'brand.js', 'store.js', 'posters.js', 'fxcal.js', 'focus.js', 'diary.js', 'fxlb.js', 'play.js', 'statistics.js', 'wrapped.js', 'share.js', 'fxlist.js', 'cloudsync.js', 'nav.js', 'catalog.js', 'atlas.js', 'geography.js', 'programmes.js', 'recommender.js', 'recommendations.js', 'friends.js', 'search.js', 'discuss.js', 'home.js', 'lists.js', 'popular.js', 'admin.js', 'invites.js', 'news.js', 'planmap.js', 'discover.js', 'filmpage.js', 'planner.js', 'avatar.js', 'account.js', 'cloud.js')
 for f in (*scripts[1:], 'app.css', 'focus.css', 'sample-plan.json'):
     shared = SRC + f
     shutil.copy(shared if os.path.isfile(shared) else HERE + 'src/' + f, OUT + f)
+with open(OUT + 'focus.css', 'a') as css:
+    css.write('\n' + open(HERE + 'src/club.css').read())
 # the logo's icons and share image, drawn by brand/render.cjs from src/brand.js (drawn again if they're missing)
 if not os.path.exists(HERE + 'brand/out/og.jpg'):
     subprocess.run(['node', HERE + 'brand/render.cjs'], check=True)
@@ -31,7 +33,7 @@ const FY_CONFIG = {{siteName: '{NAME}', siteNameFa: '{NAME}', lang: 'en'}};
 if (location.hostname === '{MOVED_FROM}') location.replace('{MOVED_TO}' + location.pathname + location.search + location.hash);
 ''' if MOVED_TO else ''))
 
-DESC = 'A film diary with a plan. Log what you watch, follow your friends, and pick tonight’s film together.'
+DESC = 'A film diary and a cineclub. Follow friends, find films and join the conversation after the credits.'
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
        # connect-src: the offline worker fetches posters and fonts itself, and the worker obeys the policy sent with sw.js
        "img-src 'self' data: blob: https://image.tmdb.org; connect-src 'self' https://image.tmdb.org https://fonts.googleapis.com https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; frame-ancestors 'none'")
@@ -85,7 +87,7 @@ json.dump(man, open(OUT + 'manifest.webmanifest', 'w'), ensure_ascii=False, inde
 
 # Cloudflare Pages: headers for every file
 # every screen has an address (nav.js); all of them are the same page
-APP_PATHS = ['/u/*', '/plan/*', '/film/*', '/director/*', '/discover', '/discover/*', '/popular', '/popular/*', '/admin', '/invite', '/news', '/join/*', '/reset/*', '/verify-email/*', '/forgot', '/activity', '/activity/*', '/week', '/diary', '/stats', '/settings', '/settings/*', '/plan', '/list', '/about']
+APP_PATHS = ['/discuss', '/discuss/*', '/u/*', '/plan/*', '/film/*', '/director/*', '/discover', '/discover/*', '/popular', '/popular/*', '/admin', '/invite', '/news', '/join/*', '/reset/*', '/verify-email/*', '/forgot', '/activity', '/activity/*', '/week', '/diary', '/stats', '/settings', '/settings/*', '/plan', '/list', '/about']
 # (an exact path rewritten to /index.html gets redirected to / by Pages' pretty URLs, so those go to / itself)
 open(OUT + '_redirects', 'w').write(''.join(f'{p}  {"/index.html" if p.endswith("*") else "/"}  200\n' for p in APP_PATHS))
 open(OUT + '_headers', 'w').write(f'''/*

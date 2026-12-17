@@ -191,9 +191,11 @@ function fxAccount(CS, o) {
   function about() {
     const n = esc(siteName());
     return `<header class="fx-head"><div class="fx-hrow"><button type="button" class="fx-link fx-bk" data-ac-back>Back</button></div><h1 class="fx-h1">${n}</h1>
-      <p class="dx-lede">A film diary for friends: log what you watch, follow what your friends are watching, plan what to see next.</p></header>
+      <p class="dx-lede">A film diary and a cineclub. Keep track of what you watch and meet friends after the credits.</p></header>
       <section class="fx-card ac-doc ac-help" id="help"><h2>Help</h2><dl>
-        <dt>How do I log a film?</dt><dd>Press <b>+</b> in the bar at the bottom, find the film, and choose the day you watched it. A rating and a review are up to you.</dd>
+        <dt>How do I log a film?</dt><dd>Choose <b>+ Log</b> at the top, find the film, and choose the day you watched it. A rating and a review are up to you.</dd>
+        <dt>How do screenings work?</dt><dd>In Discuss, choose + New → Schedule a screening. Everyone watches their own copy of the film and returns to the same page for the conversation. Times are local to each member.</dd>
+        <dt>What does Following show?</dt><dd>In Discuss, Following shows topics started by people you follow and conversations you’ve chosen to follow individually. For recent diary entries, reviews and public lists, open Activity on Home.</dd>
         <dt>Can I bring my Letterboxd history?</dt><dd>Yes. On Letterboxd: Settings → Data → Export your data. Then here: Settings → Letterboxd, and choose the .zip. Your diary, ratings, likes and watchlist come in. Doing it again later adds only what’s new.</dd>
         <dt>How do I invite a friend?</dt><dd>Open the menu under your picture and choose Invite friends. Each link works for one person, for two weeks.</dd>
         <dt>I forgot my password.</dt><dd>On the sign-in page, choose “Forgot your password?”. If your account has a confirmed email, we’ll send a link; if not, use your recovery key.</dd>
@@ -207,11 +209,13 @@ function fxAccount(CS, o) {
         <li>Your email, only if you add one, and only to send you a link when you forget your password. Whoever runs the site can see whether you have one, not what it is.</li>
         <li>Your diary, ratings, reviews, watchlist, plan and settings, so they’re the same on every device.</li>
         <li>Who you follow and block, and the hearts and comments you leave.</li>
+        <li>Discussions, replies, screening plans, attendance, followed topics and poll choices.</li>
         <li>For each device you’re signed in on: the browser’s name and when it was last used, so you can sign it out.</li>
         <li>Whoever runs ${n} sees a list of accounts, public or private: each one’s username and name, who invited it, when it joined and was last active, and how many entries, reviews, follows and lists it has. Never your password, and never your diary or reviews.</li></ul></section>
       <section class="fx-card ac-doc"><h2>What others can see</h2><ul>
         <li>Your profile page is public only if you make it public (Settings → Public profile). It shows this week’s films and, if you choose, your diary with ratings, likes and reviews.</li>
         <li>People you follow see your activity only through your public profile. Comments you write can be read by anyone who can see that entry.</li>
+        <li>Posts and replies in Discuss are visible to members, even if your diary is private. Polls and screening attendance show totals. The site owner can remove posts and replies.</li>
         <li>Blocked people can’t see your profile while they’re signed in.</li></ul></section>
       <section class="fx-card ac-doc"><h2>Cookies and other services</h2><ul>
         <li>One cookie keeps you signed in. There are no ads, no trackers and no analytics.</li>
@@ -235,7 +239,7 @@ function fxAccount(CS, o) {
     const me = CS.me() || {}, sync = CS.status ? CS.status() : {}, u = '/u/' + esc(me.username || '');
     const here = location.pathname.replace(/\/+$/, '') || '/';
     const item = ([href, label]) => `<a role="menuitem" href="${href}"${here === href || (href === '/' && here === '/week') ? ' aria-current="page"' : ''}>${label}</a>`;
-    const yours = [['/', 'Home'], [u, 'Profile'], [u + '/films', 'Films'], ['/diary', 'Diary'], [u + '/reviews', 'Reviews'], [u + '/watchlist', 'Watchlist'], [u + '/lists', 'Lists'], ['/stats', 'Stats']];
+    const yours = [['/activity', 'Activity'], [u, 'Profile'], [u + '/films', 'Films'], ['/diary', 'Diary'], [u + '/reviews', 'Reviews'], [u + '/watchlist', 'Watchlist'], [u + '/lists', 'Lists'], ['/stats', 'Stats'], ['/plan/new', 'Build a plan']];
     return `<div class="av-top"><button type="button" class="av-me${onSettings ? ' on' : ''}" data-ac-menu aria-haspopup="menu" aria-expanded="${st.menu}" aria-label="Your account" title="Your account">${pic(me.username, me.name, me.av, 's')}${sync.state === 'err' ? '<i class="av-err" aria-hidden="true"></i>' : ''}</button>
       ${me.username ? `<div class="av-menu${st.menu ? ' on' : ''}" role="menu"${st.menu ? '' : ' inert'}><div class="av-mh"><b dir="auto">${esc(me.name || me.username || '')}</b><span>@${esc(me.username || '')}</span></div>
         <div class="av-mg">${yours.map(item).join('')}</div>

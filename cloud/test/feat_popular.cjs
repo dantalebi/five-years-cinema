@@ -81,7 +81,7 @@ CAT.fields.push('themes');
   // Home: popular with friends; Discover: popular on TVC15
   await bob.goto(B + '/'); await bob.waitForSelector('.pp-tease', {timeout: 10000});
   const tease = await bob.$eval('.pp-tease', e => e.innerText.replace(/\s+/g, ' '));
-  ok(/Popular with friends of all time/.test(tease) && /Close-Up/.test(tease), 'Home: Popular with friends', tease.slice(0, 120));
+  ok(/Popular with Friends of all time/.test(tease) && /Close-Up/.test(tease), 'Home: Popular with Friends', tease.slice(0, 120));
   ok(await bob.$eval('.pp-tease .hm-more', a => a.getAttribute('href')) === '/popular/friends/all-time', 'More: the same, on its page');
   await (await bob.$('.pp-tease')).screenshot({path: path.join(OUT, 'home-popular.png')});
   await bob.click('[data-nav="discover"]'); await bob.waitForSelector('.dx-doors', {timeout: 10000}); await bob.waitForSelector('.pp-tease', {timeout: 8000});
@@ -89,7 +89,7 @@ CAT.fields.push('themes');
   // Themes: what the films are about; the one in season first
   await bob.click('[data-channel="themes"]');
   const chips = await bob.$$eval('.dx-sec .dx-chip[href^="/discover/theme/"]', as => as.map(a => [a.textContent.replace(/\s+/g, ' ').trim(), a.classList.contains('dx-season')]));
-  ok(chips.length === 2 && /^Halloween 9/.test(chips[0][0]) && chips[0][1] && /^Queer Cinema 12/.test(chips[1][0]), 'Discover: Themes, the one in season first', chips);
+  ok(chips.length === 2 && /^Halloween$/.test(chips[0][0]) && chips[0][1] && /^Queer Cinema$/.test(chips[1][0]), 'Discover: Themes, the one in season first', chips);
   await bob.click('.dx-chip[href="/discover/theme/queer-cinema"]'); await bob.waitForSelector('.dx-grid li');
   ok(here(bob) === '/discover/theme/queer-cinema' && await bob.$eval('.dx-h1', e => e.textContent) === 'Queer Cinema' && (await bob.$$('.dx-grid li')).length === 12, 'a theme’s own page', here(bob));
   await bob.goto(B + '/'); await bob.waitForSelector('.hm-ch', {timeout: 10000});
@@ -100,8 +100,8 @@ CAT.fields.push('themes');
   await bob.goto(B + '/'); await bob.waitForSelector('.fx-tabbar');
   await bob.click('[data-ac-menu]'); await bob.waitForSelector('.av-menu');
   const items = await bob.$$eval('.av-menu [role=menuitem]', es => es.map(e => e.textContent));
-  ok(items.join('|') === 'Home|Profile|Films|Diary|Reviews|Watchlist|Lists|Stats|Invite friends|Settings|Help and about|Sign out', 'the menu, Letterboxd’s', items);
-  ok(await bob.$eval('.av-menu [aria-current="page"]', e => e.textContent) === 'Home', 'the screen you’re on is marked');
+  ok(items.join('|') === 'Activity|Profile|Films|Diary|Reviews|Watchlist|Lists|Stats|Build a plan|Invite friends|Settings|Help and about|Sign out', 'the menu, Letterboxd’s', items);
+  ok(await bob.$eval('.fx-tabbar [aria-current="page"]', e => e.textContent) === 'Home', 'the screen you’re on is marked');
   await bob.waitForTimeout(300); await bob.screenshot({path: path.join(OUT, 'av-menu-full.png')});
   // Bob keeps his profile private
   await bob.keyboard.press('Escape'); await bob.evaluate(() => CloudSync.shareOff()); await bob.waitForTimeout(300);

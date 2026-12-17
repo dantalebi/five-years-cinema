@@ -241,7 +241,7 @@ function fxDiary(D, seen) {
 }
 function fxMd(seen, k) { try { const o = JSON.parse(seen['md:' + k] || 'null'); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } }
 // a film's TMDB details for stats (genres, countries, language, cast) live under one key per film, shared by every viewing
-const fxNorm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+const fxNorm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 function fxMetaKey(D, e) {
   if (e.i != null) { const f = D.F[e.i]; return f[16] ? 'mx:tm' + f[16] : 'mx:t' + fxNorm(f[0]) + '|' + (f[1] || 0); }
   const md = e.md || {};
@@ -479,7 +479,7 @@ function mountFocus(root, D, S, opts) {
   const lbSearch = t => 'https://letterboxd.com/search/films/' + encodeURIComponent(t) + '/';
   const STK = {wl: 'ok', done: 'ok', dl: 'dl', need: 'need'};
   const dirName = i => L() === 'fa' ? F[i][2].split(', ').map(d => FA[d] || d).join('، ') : F[i][2];
-  const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+  const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   let listAll = false, listRm = '', listNote = null, listBusy = '', lbBusy = '', bdPick = null;
   let weekAll = false, weekKeep = {w: 0, ks: new Set()};  // films shown stay shown (ticking one doesn't make it vanish)  // a long week, folded: the films still to watch first (opts.weekFold films); all of them once asked
   let shown = null, pickK = null, altOpen = {}, view = opts.startView && (opts.tabs || []).some(x => x.id === opts.startView) ? opts.startView : 'week', note = {}, picker = null, diaryYear = null, calOpen = false, tmTimer = null, flash = '', just = '', sset = '';
@@ -637,6 +637,12 @@ function mountFocus(root, D, S, opts) {
     return `<footer class="fx-foot"><button type="button" class="fx-link" data-full>${t.full}</button></footer>`;
   }
   function tabbar() {
+    if (opts.primaryNav) {
+      const active = ({friends:'week',stats:'diary',popular:'discover',director:'discover',film:'discover',settings:'profile',list:'week',plan:'week',build:'week'})[view] || view;
+      const dot = (opts.tabs || []).find(x=>x.id==='friends')?.dot?.();
+      return `<nav class="fx-tabbar primary-nav" aria-label="Main"><div>${opts.primaryNav.map(([id,label,path])=>
+        `<button type="button" data-nav="${id}" aria-current="${active===id?'page':'false'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${label}${id==='week' && dot?'<i class="fx-ndot" aria-label="New activity"></i>':''}</button>`).join('')}</div></nav>`;
+    }
     const t = T(), b = (v, label, extra) => `<button type="button" data-nav="${v}" aria-current="${view === v ? 'page' : 'false'}">${label}${extra || ''}</button>`;
     // a tab with {end: true} sits after Diary; with settingsGear, Settings is a gear at the top instead of a tab
     const tb = x => b(x.id, esc(x.label[L()] || x.label.en), x.dot && x.dot() ? '<i class="fx-ndot" aria-hidden="true"></i>' : '');
@@ -733,6 +739,7 @@ function mountFocus(root, D, S, opts) {
     else listNote = ['bad', r.kind === 'nodates' ? t.importNoDates : t.importBad];
     render();
   }
+  let weekExpanded = false;
   function renderWeek() {
     const cur = fxCur(WK, seen()), t = T();
     if (shown === null || shown > cur) shown = cur;
@@ -740,15 +747,30 @@ function mountFocus(root, D, S, opts) {
     let h = '';
     if (LS && !F.length && opts.quickLog && L()==='en') {
       const first = !fxDiary(D,seen()).length;
-      return `<section class="fx-rest start-diary"><h1 class="fx-h1">${first?'What did you watch?':'Your next screening'}</h1>
-        <p>${first?'Start with the last film you saw. We’ll use it to suggest a double bill.':'Log another film or add a few titles to your week.'}</p>
+      if (!first) return '';
+      return `<section class="fx-rest start-diary"><h1 class="fx-h1">What did you watch?</h1>
+        <p>Give the last film you saw a place in your diary.</p>
         <div class="fx-row"><button type="button" class="fx-btn primary" data-first-log>Log a film</button>
-        <button type="button" class="fx-btn" data-golist>${t.listAdd}</button></div></section>`;
+        <button type="button" class="fx-link" data-golist>${t.listAdd}</button></div></section>`;
     }
     if (LS && (w > NW || !F.length)) return `<section class="fx-rest"><h1 class="fx-h1">${F.length ? t.end : t.listH}</h1><p>${F.length ? t.listAllDone : t.listEmpty}</p><div class="fx-row"><button type="button" class="fx-btn primary" data-golist>${t.listAdd}</button></div></section>`;
     if (w > NW) return `<section class="fx-rest"><h1 class="fx-h1">${t.end}</h1><p>${t.endP}</p></section>`;
     const m = WM[w - 1], list = itemsOf(w);
     const finished = w < cur;
+    if (opts.homeExtra && !weekExpanded && !finished && !m.free && list.length && (!picker || picker.log)) {
+      const total = list.filter(it=>!seen()['sk:'+it.k]).length, done = list.filter(itemSeen).length;
+      const mini = list.map(it=>{
+        const v = it.free && seen()[it.k], freeText = v && !v.startsWith('k:') ? v : '';
+        const i = it.free ? (freeText ? null : sugFor(w,it.n)) : it.i;
+        const title = freeText || it.title || '', md = i==null ? fxMd(seen(),it.k) : null;
+        const caption = i!=null || title ? titleLine(i,title,md) : '<button class="fx-link" data-week-open>Your pick</button>';
+        return `<li class="fx-i${itemSeen(it)?' watched':''}">${poster(i,title,md)}${caption}</li>`;
+      }).join('');
+      return `<section class="hm-week"><div class="hm-sh"><h1 class="fx-h1">This Week</h1><button type="button" class="fx-link hm-more" data-week-open>Manage</button></div>
+        <div class="hm-count">${done} of ${total} watched</div>${dots(list)}
+        <ul class="wk-strip">${mini}</ul>
+        ${LS?'<a href="/list" class="fx-link">Edit list</a>':opts.fullView?`<button type="button" class="fx-link fx-planlink" data-full>View plan · Week ${w} of ${NW}</button>`:''}</section>`;
+    }
     const th = m.th ? (L() === 'fa' ? m.th : FX_TH_EN[m.th] || m.th) : '';
     const rt = list.reduce((a, it) => { const i = it.free ? (seen()[it.k] && !String(seen()[it.k]).startsWith('k:') ? null : sugFor(w, it.n)) : it.i; return a + (i != null && !seen()['sk:' + it.k] ? F[i][3] || 0 : 0); }, 0);
     const eye = list.length ? `<div class="fx-eye">${esc(t.eyebrow(fa(list.filter(itemSeen).length), fa(list.filter(it => !seen()['sk:' + it.k]).length), rt ? (L() === 'fa' ? t.hm(rt).replace(/\d+/g, d => fa(d)) : t.hm(rt)) : ''))}</div>` : '';
@@ -784,6 +806,7 @@ function mountFocus(root, D, S, opts) {
       const txt = nx.map(i => F[i][0] + ' (' + F[i][1] + ')').join('\n');
       h += `<details class="fx-more"><summary>${t.dl}</summary><pre class="fx-pre" dir="ltr">${esc(txt)}</pre><button type="button" class="fx-btn" data-copy>${t.copy}</button></details>`;
     }
+    if (weekExpanded && opts.homeExtra) return '<section class="wk-full"><button class="fx-link" data-week-close>← This Week</button>'+h+'</section>';
     return h;
   }
   function postText(e) {
@@ -803,7 +826,7 @@ function mountFocus(root, D, S, opts) {
     const hmFa = m => L() === 'fa' ? t.hm(m).replace(/\d+/g, d => fa(d)) : t.hm(m);
     const nfmt = n => L() === 'fa' ? fa(n) : Number(n).toLocaleString('en-US');
     let h = `<header class="fx-head">${all.length ? `<div class="fx-eye">${esc(t.diaryEye(nfmt(list.length), hmFa(mins).replace(/\b\d{4,}\b/g, n => L() === 'fa' ? n : Number(n).toLocaleString('en-US')), avg ? (L() === 'fa' ? fa1(+avg) : avg) : ''))}</div>` : ''}<div class="fx-hrow"><h1 class="fx-h1">${t.diaryH}</h1></div>${opts.diaryNav ? opts.diaryNav('diary') : ''}</header>`;
-    h += picker && picker.log ? pickerBox() : `<div class="fx-act"><button type="button" class="fx-btn" data-log>${t.logFilm}</button></div>`;
+    h += picker && picker.log ? pickerBox() : opts.primaryNav ? '' : `<div class="fx-act"><button type="button" class="fx-btn" data-log>${t.logFilm}</button></div>`;
     if (all.length && typeof fxCalendar === 'function') h += `<details class="fx-more fx-calwrap"${calOpen ? ' open' : ''}><summary>${t.calH}</summary>${fxCalendar(all.map(e => e.date), diaryYear === 'all' || diaryYear === null ? 'all' : diaryYear, L(), today(), FX_CAL_L[L()], jal)}</details>`;
     if (years.length > 1) h += `<nav class="fx-years">${years.concat('all').map(y => `<button type="button" data-year="${y}" aria-pressed="${diaryYear === y}">${y === 'all' ? t.allYears : fa(y).replace(/[٬,]/g, '')}</button>`).join('')}</nav>`;
     if (!all.length) return h + `<div class="fx-blank"><p class="fx-muted">${t.diaryEmpty}</p></div>`;
@@ -827,7 +850,7 @@ function mountFocus(root, D, S, opts) {
       }
       const meta = e.r || e.l || e.rv || e.rw || e.ww || e.tg ? `<div class="fx-dm">${starsText(e.k)}${e.rw ? `<i class="fx-ico rw" title="${esc(t.rewatch)}"></i>` : ''}${e.rv ? `<i class="fx-ico rv" title="${esc(t.reviewed)}"></i>` : ''}${e.ww ? `<span class="fx-ww">${esc(t.withShort(e.ww))}</span>` : ''}${e.tg ? e.tg.split(',').map(x => x.trim()).filter(Boolean).slice(0, 6).map(x => `<span class="fx-tagc">${esc(x)}</span>`).join('') : ''}</div>` : '';
       h += `<li class="fx-de fx-tap" data-dk="${esc(e.k)}"><span class="fx-dday">${dayN.format(d)}</span>${posterOn() ? poster(e.i, e.i == null ? e.t : '', e.md) : ''}
-        <div class="fx-b">${titleLine(e.i, e.t, e.md)}${subLine(e.i, e.md)}${meta}</div>
+        <div class="fx-b">${titleLine(e.i, e.t, e.md)}${meta}</div>
         <div class="fx-acts"><button type="button" class="fx-link fx-al" data-open="${esc(e.k)}">${t.edit}</button></div></li>`;
     });
     h += '</ul></div>';
@@ -1002,13 +1025,14 @@ function mountFocus(root, D, S, opts) {
     if (!valid(view)) view = 'week';
     const xt = (opts.tabs || []).find(x => x.id === view);
     let html = view === 'settings' && ST ? renderSettings() : view === 'diary' ? renderDiary() : view === 'list' && LS ? renderList() : xt ? xt.view(L()) : renderWeek();
-    // the + in the bar: log a film from wherever you are
+    if (view==='week' && opts.homeExtra) html = opts.homeExtra(html);
+    // Log a film from wherever you are.
     if (picker && picker.log && view !== 'diary') html = `<section class="fx-card fx-qlog">${pickerBox()}</section>` + html;
     const bd = view === 'week' ? fxBd(seen()) : null, chg = view !== viewShown;
     const top = opts.brand ? opts.brand(view, gear()) : gear(), y0 = window.scrollY;
-    root.innerHTML = `<div class="fx fx-app${posterOn() ? ' fx-hasp' : ''}${bd ? ' fx-withbd' : ''}${chg && viewShown !== null ? ' fx-chan' : ''}" dir="${L() === 'fa' ? 'rtl' : 'ltr'}" lang="${L()}">${bd ? `<div class="fx-hero" aria-hidden="true"><img alt="" src="${fxTmdbBd(bd.p)}" srcset="${fxTmdbBd(bd.p, 'w780')} 780w, ${fxTmdbBd(bd.p)} 1280w" sizes="100vw" decoding="async"></div>` : ''}${top}${html}${view === 'week' ? foot() + (opts.homeExtra ? opts.homeExtra() : '') : ''}${tabbar()}</div>`;
+    root.innerHTML = `<div class="fx fx-app${posterOn() ? ' fx-hasp' : ''}${bd ? ' fx-withbd' : ''}${chg && viewShown !== null ? ' fx-chan' : ''}" dir="${L() === 'fa' ? 'rtl' : 'ltr'}" lang="${L()}">${bd ? `<div class="fx-hero" aria-hidden="true"><img alt="" src="${fxTmdbBd(bd.p)}" srcset="${fxTmdbBd(bd.p, 'w780')} 780w, ${fxTmdbBd(bd.p)} 1280w" sizes="100vw" decoding="async"></div>` : ''}${top}${html}${view === 'week' && !opts.homeExtra ? foot() : ''}${tabbar()}</div>`;
     // the set switches on once per visit (not on every reload); after that, changing screens changes channel
-    if (chg && opts.flip !== false) { let on = viewShown === null; if (on) { try { on = !sessionStorage.getItem('fx-on'); sessionStorage.setItem('fx-on', '1'); } catch (e) {} } if (on || viewShown !== null) fxFlip(on); }
+    if (chg && opts.flip !== false && (!opts.primaryNav || viewShown === null)) { let on = viewShown === null; if (on) { try { on = !sessionStorage.getItem('fx-on'); sessionStorage.setItem('fx-on', '1'); } catch (e) {} } if (on || viewShown !== null) fxFlip(on); }
     if (just) { const c = root.querySelector('.fx-i[data-k="' + CSS.escape(just) + '"] .fx-chk[aria-pressed="true"]'); if (c) c.classList.add('just'); just = ''; }
     if (flash) { const el = root.querySelector('[data-dk="' + CSS.escape(flash) + '"], .fx-i[data-ek="' + CSS.escape(flash) + '"]'); flash = ''; if (el) { el.classList.add('hl'); el.scrollIntoView({block: 'nearest'}); } }
     if (posterOn()) {
@@ -1425,6 +1449,10 @@ function mountFocus(root, D, S, opts) {
     }
     const t = e.target.closest('button'); if (!t || !root.contains(t)) return;
     const li = t.closest('.fx-i'), k = li && li.dataset.k, tt = T();
+    if (t.hasAttribute('data-find-film') && picker) {
+      // The finder replaces the picker in the same browser history step.
+      picker = null; pickShown = false; render(); return;
+    }
     if (t.dataset.open) { openSheet({ek: t.dataset.open}); return; }
     if (t.hasAttribute('data-bdopen')) { bdPick = null; picker = {q: '', focus: true, bd: true}; render(); return; }
     if (t.hasAttribute('data-bdclose')) { bdPick = null; render(); return; }
@@ -1446,7 +1474,9 @@ function mountFocus(root, D, S, opts) {
       if (!note.planReset) { note.planReset = 1; render(); setTimeout(() => { if (note.planReset) { delete note.planReset; render(); } }, 4000); return; }
       delete note.planReset; if (opts.plan) opts.plan.reset(); return;
     }
+    if (t.hasAttribute('data-week-open') || t.hasAttribute('data-week-close')) { weekExpanded=t.hasAttribute('data-week-open'); render(); return; }
     if (t.hasAttribute('data-qlog') || t.hasAttribute('data-first-log')) { picker = picker && picker.log ? null : {q: '', focus: true, log: true}; if (view === 'settings' || view === 'list') view = 'diary'; render(); window.scrollTo(0, 0); return; }
+    if (t.dataset.nav && opts.navigate?.(t.dataset.nav)) return;
     if (t.dataset.nav) { const was = (opts.tabs || []).find(x => x.id === view); if (was && was.left && t.dataset.nav !== view) was.left(); view = t.dataset.nav; note = {}; picker = null; listNote = null; listRm = ''; if (view === 'week') shown = null; render(); window.scrollTo(0, 0); return; }
     const xt = (opts.tabs || []).find(x => x.id === view);
     if (xt && xt.click && xt.click(t, render)) return;

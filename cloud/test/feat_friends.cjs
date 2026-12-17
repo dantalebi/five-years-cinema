@@ -62,12 +62,20 @@ const here = p => p.url().replace(B, '');
   await bob.goto(B + '/film/tmdb/949'); await bob.waitForSelector('.fp-want', {timeout: 15000});
   ok(/Ana wants to see it/.test(await bob.$eval('.fp-want', e => e.innerText)), 'Heat: Ana wants to see it');
 
-  // Bob's Home: This week first, then what the people he follows watched lately
+  // Bob's Home: recent activity, then the compact programme.
   await bob.goto(B + '/'); await bob.waitForSelector('.fx-tabbar');
   ok(await bob.$eval('.fx-tabbar button[aria-current="page"]', e => e.textContent) === 'Home', 'the app opens on Home');
   await bob.waitForSelector('.hm-feed li', {timeout: 10000});
-  ok(/Ana/.test(await bob.$eval('.hm-feed', e => e.innerText)) && /Close-Up/.test(await bob.$eval('.hm-feed', e => e.innerText)), 'Home: Ana’s latest, under This week');
+  ok(/Ana/.test(await bob.$eval('.hm-feed', e => e.innerText)) && /Close-Up/.test(await bob.$eval('.hm-feed', e => e.innerText)), 'Home shows Ana’s latest entry');
   ok(await bob.$('.fx-i') !== null && (await bob.$$('.hm-sec')).length >= 2, 'This week’s films and the rest');
+  ok(await bob.evaluate(()=>document.querySelector('.hm-fr').offsetTop<document.querySelector('.hm-week').offsetTop),'activity comes before the plan on mobile');
+  await bob.screenshot({path:path.join(OUT,'active-mobile.png')});
+  await bob.click('[data-week-open]'); await bob.waitForSelector('.wk-full [data-tick]');
+  await bob.click('[data-week-close]'); await bob.waitForSelector('.wk-strip');
+  await bob.setViewportSize({width:1280,height:900}); await bob.waitForSelector('.hm-side .hm-week');
+  await bob.screenshot({path:path.join(OUT,'active-desktop.png')});
+  await bob.setViewportSize({width:390,height:844}); await bob.waitForSelector('.hm .hm-week');
+  await bob.click('.hm-fr [href="/activity"]'); await bob.waitForSelector('.fx-afeed');
   // Ana's profile: every film she's watched, and her watchlist
   await bob.goto(B + '/u/ana'); await bob.waitForSelector('.fx-tabs');
   ok(/^4 films/.test(await bob.$eval('.fx-strip', e => e.innerText.trim())), 'her film count counts films, logged or only marked seen (4), not diary entries (3)', await bob.$eval('.fx-strip', e => e.innerText));

@@ -8,7 +8,10 @@
 // Settings (Pages → Settings → Variables): TMDB_TOKEN (secret), SIGNUP_CODE (optional invite code, until the owner sets
 // one on Your site), PEPPER (optional secret), OWNER (the owner's username).
 
+import {discussionSchema, discussionWipe, discussions} from '../../lib/discuss.js';
+
 const SCHEMA = [
+  ...discussionSchema,
   `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE, name TEXT NOT NULL DEFAULT '', pw TEXT NOT NULL, created INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, uid INTEGER NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS sessions_uid ON sessions(uid)`,
@@ -408,7 +411,7 @@ on('POST', '/api/password', async (req, env, u) => {
   return json({ok: true});
 }, {auth: true});
 // everything an account has, gone at once
-const wipe = (env, id) => env.DB.batch(['DELETE FROM kv WHERE uid = ?', 'DELETE FROM plans WHERE uid = ?', 'DELETE FROM profiles WHERE uid = ?', 'DELETE FROM sessions WHERE uid = ?',
+const wipe = (env, id) => env.DB.batch([...discussionWipe, 'DELETE FROM kv WHERE uid = ?', 'DELETE FROM plans WHERE uid = ?', 'DELETE FROM profiles WHERE uid = ?', 'DELETE FROM sessions WHERE uid = ?',
   'DELETE FROM follows WHERE a = ?', 'DELETE FROM follows WHERE b = ?', 'DELETE FROM reacts WHERE uid = ?', 'DELETE FROM reacts WHERE owner = ?', 'DELETE FROM blocks WHERE a = ?', 'DELETE FROM blocks WHERE b = ?', 'DELETE FROM avatars WHERE uid = ?',
   'DELETE FROM lists WHERE uid = ?', 'DELETE FROM invites WHERE uid = ?', 'DELETE FROM tokens WHERE uid = ?', 'DELETE FROM pindex WHERE uid = ?', 'DELETE FROM users WHERE id = ?'].map(q => env.DB.prepare(q).bind(id)));
 on('POST', '/api/delete', async (req, env, u) => {
@@ -593,6 +596,7 @@ const lslug = n => String(n || '').toLowerCase().normalize('NFKD').replace(/[̀-
 const okPath = p => typeof p === 'string' && /^\/[A-Za-z0-9._-]{1,80}$/.test(p);
 // a list's description: line breaks kept, other control characters out
 const cleanNote = v => String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 2000);
+discussions({on, json, fail, body, clean1, cleanNote, limited, isOwner, DAY});
 // the films as stored: [{t, y, tm, p, c}] (c: a comment on the film, in this list), at most 2,000
 function listFilms(a) {
   if (!Array.isArray(a)) return null;
@@ -1061,15 +1065,20 @@ on('DELETE', '/api/invites/([a-z0-9]{8,24})', async (req, env, u, m) => {
 const REACT_DAYS = 180;
 const reactRows = rows => rows.map(r => [r.id, r.ou, r.eid, r.kind, r.text, r.at, r.xu, r.xn || '', r.ft || '', r.xa || 0]);
 on('GET', '/api/feed', async (req, env, u) => {
-  const [rows, re] = await Promise.all([
+  const [rows, re, lists] = await Promise.all([
     env.DB.prepare(`SELECT x.username, x.name, x.av, p.recent FROM follows f JOIN users x ON x.id = f.b JOIN profiles p ON p.uid = f.b
       WHERE f.a = ? AND p.public = 1 AND x.banned = 0 ORDER BY p.updated DESC LIMIT 100`).bind(u.id).all(),
     env.DB.prepare(`SELECT r.id, o.username AS ou, r.eid, r.kind, r.text, r.ft, r.at, x.username AS xu, x.name AS xn, x.av AS xa FROM reacts r
       JOIN users o ON o.id = r.owner JOIN users x ON x.id = r.uid
       WHERE r.owner IN (SELECT b FROM follows WHERE a = ?) AND r.at > ? AND x.banned = 0 AND NOT EXISTS (SELECT 1 FROM blocks WHERE (a = ? AND b = r.uid) OR (a = r.uid AND b = ?))
       ORDER BY r.at LIMIT 3000`).bind(u.id, Date.now() - REACT_DAYS * DAY, u.id, u.id).all(),
+    env.DB.prepare(`SELECT x.username AS u,x.name AS n,x.av AS a,l.name AS title,l.slug,l.n AS films,l.updated
+      FROM follows f JOIN users x ON x.id=f.b JOIN lists l ON l.uid=x.id
+      WHERE f.a=? AND x.banned=0 AND l.pub=1 AND NOT EXISTS (
+        SELECT 1 FROM blocks WHERE (a=f.a AND b=f.b) OR (a=f.b AND b=f.a))
+      ORDER BY l.updated DESC LIMIT 30`).bind(u.id).all()
   ]);
-  return raw('{"me":' + JSON.stringify(u.username) + ',"re":' + JSON.stringify(reactRows(re.results || [])) + ',"feed":[' + (rows.results || []).map(r => '{"u":' + JSON.stringify(r.username) + ',"n":' + JSON.stringify(r.name || '') + ',"a":' + (+r.av || 0) + ',"recent":' + (r.recent || '[]') + '}').join(',') + ']}');
+  return raw('{"lists":' + JSON.stringify(lists.results || []) + ',"me":' + JSON.stringify(u.username) + ',"re":' + JSON.stringify(reactRows(re.results || [])) + ',"feed":[' + (rows.results || []).map(r => '{"u":' + JSON.stringify(r.username) + ',"n":' + JSON.stringify(r.name || '') + ',"a":' + (+r.av || 0) + ',"recent":' + (r.recent || '[]') + '}').join(',') + ']}');
 }, {auth: true});
 // your notifications: reactions to your own entries, new followers, and replies after your comments on others' entries
 on('GET', '/api/inbox', async (req, env, u) => {

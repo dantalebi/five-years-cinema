@@ -78,14 +78,17 @@ function fxDiscover(o) {
   }
 
   // ---- addresses: the list on screen ↔ /discover/<way in>/<which>?<more filters>&sort=… ----
-  const DIMS = ['lens', 'group', 'theme', 'country', 'genre', 'decade', 'len'];
+  const AXES = ['subject','mood','form','structure','style','history','motif','sound','setting'];
+  const DIMS = ['lens','group','theme','country','genre','decade','len', ...AXES];
   const gslug = g => norm(C.gname[g] || '').replace(/ /g, '-');
-  const PARAM = {lens: 'collection', group: 'movement', theme: 'theme', country: 'country', genre: 'genre', decade: 'decade', len: 'length'};
+  const PARAM = {...Object.fromEntries(AXES.map(k=>[k,k])), lens: 'collection', group: 'movement', theme: 'theme', country: 'country', genre: 'genre', decade: 'decade', len: 'length'};
   function enc(dim, v) {
+    if (AXES.includes(dim)) return C.tags[v].id;
     return dim === 'lens' ? C.lenses[v].id : dim === 'group' ? C.groups[v].id : dim === 'theme' ? C.themes[v].id : dim === 'country' ? C.countries[v].toLowerCase() : dim === 'genre' ? gslug(v) : dim === 'decade' ? v + 's' : v;
   }
   function dec(dim, s) {
     s = String(s || '').toLowerCase();
+    if (AXES.includes(dim)) return C.tags.find(t=>t.axis===dim && t.id===s)?.i ?? null;
     if (dim === 'lens') { const l = C.lenses.find(x => x.id === s); return l ? l.i : null; }
     if (dim === 'group') { const g = C.groups.find(x => x.id === s); return g ? g.i : null; }
     if (dim === 'theme') { const t = (C.themes || []).find(x => x.id === s); return t ? t.i : null; }
@@ -119,12 +122,13 @@ function fxDiscover(o) {
     st.q = String(params.get('q') || '').slice(0, 80);
     if (!parts.length) {
       channel = channels.find(([k]) => k === params.get('section'))?.[0] || 'picks';
+      if (params.get('section') === 'you') channel = 'you';
       if (params.get('section') === 'series' && Programmes.available()) channel = 'series';
       run = Programmes.get(params.get('run'))?.id || '';
       st.page = st.q ? 'browse' : 'home'; }
     else {
       st.page = 'browse';
-      const way = {collection: 'lens', movement: 'group', era: 'group', theme: 'theme', country: 'country', genre: 'genre', decade: 'decade', length: 'len'}[parts[0]];
+      const way = AXES.includes(parts[0]) ? parts[0] : {collection: 'lens', movement: 'group', era: 'group', theme: 'theme', country: 'country', genre: 'genre', decade: 'decade', length: 'len'}[parts[0]];
       if (way && parts[1] != null) { const v = dec(way, parts[1]); if (v != null) { st.f[way] = v; st.primary = way; } }
     }
     DIMS.forEach(d => { if (d === st.primary) return; const raw = params.get(PARAM[d]); if (raw != null) { const v = dec(d, raw); if (v != null) st.f[d] = v; } });
@@ -138,6 +142,7 @@ function fxDiscover(o) {
   // ---- filtering: every filter narrows what the others leave ----
   function pass(f, skip) {
     const x = st.f;
+    for (const axis of AXES) if (x[axis]!=null && axis!==skip && !f.tags.includes(x[axis])) return false;
     if (skip !== 'lens' && x.lens != null && !(f.l & (1 << x.lens))) return false;
     if (skip !== 'group' && x.group != null && !f.m.includes(x.group)) return false;
     if (skip !== 'theme' && x.theme != null && !(f.th || []).includes(x.theme)) return false;
@@ -147,7 +152,7 @@ function fxDiscover(o) {
     if (skip !== 'len' && x.len != null) { const L = LENGTHS.find(l => l[0] === x.len); if (L && !L[2](f.rt)) return false; }
     return true;
   }
-  const vals = (f, dim) => dim === 'lens' ? C.lenses.filter(l => f.l & (1 << l.i)).map(l => l.i) : dim === 'group' ? f.m : dim === 'theme' ? (f.th || []) : dim === 'country' ? f.c : dim === 'genre' ? f.g
+  const vals = (f, dim) => AXES.includes(dim) ? f.tags.filter(k=>C.tags[k].axis===dim) : dim === 'lens' ? C.lenses.filter(l => f.l & (1 << l.i)).map(l => l.i) : dim === 'group' ? f.m : dim === 'theme' ? (f.th || []) : dim === 'country' ? f.c : dim === 'genre' ? f.g
     : dim === 'decade' ? (f.dec ? [f.dec] : []) : LENGTHS.filter(l => l[2](f.rt)).map(l => l[0]);
   const rnd = (i, s) => { let h = (i + 1) * 2654435761 ^ s * 40503; h = Math.imul(h ^ h >>> 15, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return (h ^ h >>> 16) >>> 0; };
   const sortTitle = f => f.t.replace(/^(the|a|an)\s+/i, '');
@@ -174,7 +179,7 @@ function fxDiscover(o) {
   }
 
   // ---- views ----
-  const label = (dim, v) => dim === 'lens' ? (C.lenses[v] || {}).name : dim === 'group' ? (C.groups[v] || {}).name : dim === 'theme' ? ((C.themes || [])[v] || {}).name : dim === 'country' ? C.cnames[v] : dim === 'genre' ? C.gname[v]
+  const label = (dim, v) => AXES.includes(dim) ? C.tags[v].name : dim === 'lens' ? (C.lenses[v] || {}).name : dim === 'group' ? (C.groups[v] || {}).name : dim === 'theme' ? ((C.themes || [])[v] || {}).name : dim === 'country' ? C.cnames[v] : dim === 'genre' ? C.gname[v]
     : dim === 'decade' ? v + 's' : (LENGTHS.find(l => l[0] === v) || [])[1];
   const filmsN = n => num(n) + (n === 1 ? ' film' : ' films');
   const link = (href, body, cls) => `<a${cls ? ` class="${cls}"` : ''} href="${esc(href)}" data-app>${body}</a>`;
@@ -195,15 +200,30 @@ function fxDiscover(o) {
   function homeBody() {
     const n = C.n;
     const available = channels.filter(([k]) => {
-      if (k === 'themes') return (C.themes || []).some(t => n.theme.get(t.i) >= 8);
+      if (k === 'themes') return C.tags.length || (C.themes || []).some(t => n.theme.get(t.i) >= 8);
       if (k === 'eras') return C.groups.some(g => g.kind === 'period' && n.group.get(g.i));
       return true;
     });
+    const tabs=`<nav class="rc-tabs" aria-label="Discover"><a href="/discover" data-app ${channel!=='you'?'aria-current="page"':''}>Browse</a><a href="/discover?section=you" data-app ${channel==='you'?'aria-current="page"':''}>For You</a></nav>`;
+    if (channel==='you') return tabs + Recommendations.forYou(C,U.marks(WL)) + attr();
     if (channel !== 'series' && !available.some(([k]) => k === channel)) channel = 'picks';
     const index = `<nav class="dx-index" aria-label="Explore the catalog">
-      ${available.map(([k, name], i) => `<button type="button" data-channel="${k}" aria-pressed="${channel === k}"><small aria-hidden="true">0${i+1}</small>${name}</button>`).join('')}
+      ${available.map(([k, name]) => `<button type="button" data-channel="${k}" aria-pressed="${channel === k}">${name}</button>`).join('')}
       ${link('/discover/all', 'All films →')}</nav>`;
-    return index + '<div class="dx-section">' + section(n) + '</div>' + attr();
+    return tabs + index + '<div class="dx-section">' + section(n) + '</div>' + attr();
+  }
+  function tagsOf(axis) {
+    return C.tags.filter(t=>t.axis===axis && t.count).sort((a,b)=>a.name.localeCompare(b.name,'en'));
+  }
+  function facets() {
+    if (!C.tags.length) return '';
+    return `<section class="fx-card dx-sec rc-index"><h2>Explore by theme and style</h2>
+      <p class="fx-muted">Follow a single thread, or open Filters to combine several.</p>
+      ${AXES.map(axis=>{
+        const tags=tagsOf(axis);
+        return tags.length ? `<details class="rc-tags" name="facet"><summary>${esc(C.axes[axis])}</summary>
+          <div class="dx-chips">${tags.map(t=>link('/discover/'+axis+'/'+t.id,esc(t.name),'dx-chip')).join('')}</div></details>` : '';
+      }).join('')}</section>`;
   }
   function section(n) {
     if (channel === 'series') return Programmes.html(run);
@@ -213,7 +233,7 @@ function fxDiscover(o) {
     // themes: what films are about; one in season comes first
     const today = new Date().toISOString().slice(0, 10), ths = (C.themes || []).filter(t => (n.theme.get(t.i) || 0) >= 8)
       .sort((a, b) => U.inSeason(b, today) - U.inSeason(a, today) || a.name.localeCompare(b.name, 'en'));
-    if (channel === 'themes') return `<section class="fx-card dx-sec"><h2>Themes</h2><p class="fx-muted">Follow a subject, a setting or a season across films.</p><div class="dx-chips">${ths.map(t => link('/discover/theme/' + t.id, `${esc(t.name)} <span>${num(n.theme.get(t.i))}</span>`, 'dx-chip' + (U.inSeason(t, today) ? ' dx-season' : ''))).join('')}</div></section>`;
+    if (channel === 'themes') return facets() + `<section class="fx-card dx-sec"><h2>Collections by subject</h2><p class="fx-muted">Follow a subject, a setting or a season across films.</p><div class="dx-chips">${ths.map(t => link('/discover/theme/' + t.id, esc(t.name), 'dx-chip' + (U.inSeason(t, today) ? ' dx-season' : ''))).join('')}</div></section>`;
     const filter = name => `<input class="dx-find" type="search" placeholder="Find a ${name}…" aria-label="Find a ${name}" data-channel-find><p hidden class="fx-muted" data-channel-empty>No matches in this section.</p>`;
     const row = g => `<li>${link(gurl(g), `<b>${esc(g.name)}</b><span class="dx-yrs">${g.from}–${g.to >= new Date().getFullYear() ? 'now' : g.to}</span><span class="dx-n">${num(n.group.get(g.i))}</span>`)}</li>`;
     const movs = C.groups.filter(g => g.kind === 'movement' && n.group.get(g.i)).sort((a, b) => a.from - b.from || a.to - b.to);
@@ -232,20 +252,21 @@ function fxDiscover(o) {
     const decs = [...n.decade.entries()].sort((a, b) => a[0] - b[0]);
     if (channel === 'decades') return `<section class="fx-card dx-sec"><h2>Decades</h2><div class="dx-chips">${decs.map(([d, k]) => link('/discover/decade/' + d + 's', `${d}s <span>${num(k)}</span>`, 'dx-chip')).join('')}</div></section>`;
     const gs = [...n.genre.entries()].filter(([g]) => C.gname[g] && g !== 10770).sort((a, b) => C.gname[a[0]].localeCompare(C.gname[b[0]], 'en'));
-    return `<section class="fx-card dx-sec"><h2>Genres</h2><div class="dx-chips">${gs.map(([g, k]) => link('/discover/genre/' + gslug(g), `${esc(C.gname[g])} <span>${num(k)}</span>`, 'dx-chip')).join('')}</div></section>`;
+    return `<section class="fx-card dx-sec"><h2>Genres</h2><div class="dx-chips">${gs.map(([g, k]) => link('/discover/genre/' + gslug(g), esc(C.gname[g]), 'dx-chip')).join('')}</div></section>`;
   }
   const attr = () => `<p class="fx-muted dx-attr">Film data and posters from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.${C && C.built ? ' Catalog updated ' + esc(U.longDay(C.built)) + '.' : ''}</p>`;
   function browse() {
     const pr = st.primary && st.f[st.primary] != null ? st.primary : DIMS.find(d => st.f[d] != null) || '';
     let eye = 'The catalog', title = st.q && !pr ? 'Search' : 'All films', desc = '';
-    if (pr === 'group') { const g = C.groups[st.f.group]; eye = (g.kind === 'period' ? 'Era' : 'Movement') + ', ' + g.from + '–' + (g.to >= new Date().getFullYear() ? 'now' : g.to); title = g.name; desc = g.desc; }
+    if (AXES.includes(pr)) { eye = C.axes[pr]; title = label(pr,st.f[pr]); }
+    else if (pr === 'group') { const g = C.groups[st.f.group]; eye = (g.kind === 'period' ? 'Era' : 'Movement') + ', ' + g.from + '–' + (g.to >= new Date().getFullYear() ? 'now' : g.to); title = g.name; desc = g.desc; }
     else if (pr === 'lens') { const l = C.lenses[st.f.lens]; eye = l.door || 'Collection'; title = l.name; desc = l.desc; }
     else if (pr === 'theme') { const t = C.themes[st.f.theme]; eye = 'Theme'; title = t.name; desc = t.desc; }
     else if (pr === 'country') { eye = 'National cinema'; title = 'Cinema of ' + C.cnames[st.f.country]; }
     else if (pr === 'decade') { eye = 'Decade'; title = 'The ' + st.f.decade + 's'; }
     else if (pr === 'genre') { eye = 'Genre'; title = C.gname[st.f.genre]; }
     else if (pr === 'len') { eye = 'Length'; title = label('len', st.f.len); }
-    return `<header class="fx-head dx-head"><div class="fx-hrow">${link('/discover', 'Discover', 'fx-link fx-bk')}</div>
+    return `<header class="fx-head dx-head"><div class="fx-hrow">${link('/discover', 'Discover', 'fx-link fx-bk')}${link('/discover?section=you','For You','fx-link')}</div>
       <div class="fx-eye">${esc(eye)}</div><h1 class="fx-h1 dx-h1">${esc(title)}</h1>${desc ? `<p class="dx-lede">${esc(desc)}</p>` : ''}</header>${search()}<div class="dx-dyn">${tools()}${attr()}</div>`;
   }
   // the filters, the sort and the results; redrawn on their own while you type, so the search box keeps focus
@@ -283,6 +304,13 @@ function fxDiscover(o) {
     h += sel('genre', ['Genre', 'Any genre'], Object.keys(C.gname).map(Number).filter(g => g !== 10770).map(g => [g, C.gname[g]]).sort((a, b) => a[1].localeCompare(b[1], 'en')));
     h += sel('decade', ['Decade', 'Any decade'], [...C.n.decade.keys()].sort((a, b) => b - a).map(d => [d, d + 's']));
     h += sel('len', ['Length', 'Any length'], LENGTHS.map(l => [l[0], l[1]]));
+    if (C.tags.length) {
+      h += '<h3 class="rc-filter-label">Theme and style</h3>';
+      for (const axis of AXES) {
+        const opts=tagsOf(axis).map(t=>[t.i,t.name]);
+        if (opts.length) h += sel(axis,[C.axes[axis],'Any'],opts);
+      }
+    }
     return h + '</div>';
   }
   function partial() {
@@ -302,6 +330,7 @@ function fxDiscover(o) {
       const d = b.dataset;
       if (b.hasAttribute('data-dx-retry')) { U.retry(); render(); return true; }
       if (!C) return false;
+      if (Recommendations.click(b,partial)) return true;
       if (d.dxRm) { delete st.f[d.dxRm]; if (st.primary === d.dxRm) st.primary = ''; st.n = PAGE; partial(); keep(); return true; }
       if (b.hasAttribute('data-dx-clear')) { st.f = {}; st.primary = ''; st.n = PAGE; partial(); keep(); return true; }
       if (d.dxHide) { const H = hides(), on = !H.includes(d.dxHide), nx = (on ? H + d.dxHide : H.replace(d.dxHide, '')).split('').sort().join(''); Store.set('cfg:dxh', nx || null); st.n = PAGE; partial(); return true; }

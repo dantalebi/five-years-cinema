@@ -1,7 +1,7 @@
 // Offline shell: the app's own files come from the cache; posters and fonts are kept once fetched.
 // GitHub and TMDB API calls always go to the network.
-const V = 'fd-653d515b4b0c';
-const SHELL = ["/", "/config.js", "/brand.js", "/store.js", "/posters.js", "/fxcal.js", "/focus.js", "/diary.js", "/fxlb.js", "/play.js", "/statistics.js", "/wrapped.js", "/share.js", "/fxlist.js", "/cloudsync.js", "/nav.js", "/catalog.js", "/atlas.js", "/geography.js", "/programmes.js", "/recommender.js", "/friends.js", "/home.js", "/lists.js", "/popular.js", "/admin.js", "/invites.js", "/news.js", "/planmap.js", "/discover.js", "/filmpage.js", "/planner.js", "/avatar.js", "/account.js", "/cloud.js", "/focus.css", "/app.css", "/sample-plan.json", "/manifest.webmanifest", "/icon.svg", "/icon32.png", "/apple-touch-icon.png", "/icon192.png", "/icon512.png", "/maskable512.png"];
+const V = 'fd-e9a308653df4';
+const SHELL = ["/", "/config.js", "/brand.js", "/store.js", "/posters.js", "/fxcal.js", "/focus.js", "/diary.js", "/fxlb.js", "/play.js", "/statistics.js", "/wrapped.js", "/share.js", "/fxlist.js", "/cloudsync.js", "/nav.js", "/catalog.js", "/atlas.js", "/geography.js", "/programmes.js", "/recommender.js", "/recommendations.js", "/friends.js", "/search.js", "/discuss.js", "/home.js", "/lists.js", "/popular.js", "/admin.js", "/invites.js", "/news.js", "/planmap.js", "/discover.js", "/filmpage.js", "/planner.js", "/avatar.js", "/account.js", "/cloud.js", "/focus.css", "/app.css", "/sample-plan.json", "/manifest.webmanifest", "/icon.svg", "/icon32.png", "/apple-touch-icon.png", "/icon192.png", "/icon512.png", "/maskable512.png"];
 // fetch past the browser's HTTP cache, so a new version never stores a file from the previous one
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
@@ -20,9 +20,14 @@ self.addEventListener('fetch', e => {
     if (u.pathname.startsWith('/catalog/')) {
       e.respondWith(caches.open('fx-catalog').then(async c => {
         const hit = await c.match(req, {ignoreSearch: true});
-        const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; });
-        if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
-        return net;
+        // Use the current catalogue on the very first visit after an editorial update.
+        // Conditional GETs avoid downloading an unchanged catalogue twice.
+        try {
+          const r = await fetch(req, {cache:'no-cache'});
+          if (!r.ok || !/json/.test(r.headers.get('content-type') || '')) return hit || r;
+          e.waitUntil(c.put(req,r.clone()).catch(()=>{}));
+          return r;
+        } catch (err) { return hit || Response.error(); }
       }));
       return;
     }
