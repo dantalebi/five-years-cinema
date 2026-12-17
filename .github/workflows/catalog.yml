@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/catalog.yml', 'cloud/catalog/build.mjs', 'cloud/catalog/taxonomy.mjs', 'cloud/catalog/seed.json']
+    paths: ['.github/workflows/catalog.yml', 'cloud/catalog/build.mjs', 'cloud/catalog/taxonomy.mjs', 'cloud/catalog/facets.mjs', 'cloud/catalog/seed.json']
 
 permissions:
   contents: write
