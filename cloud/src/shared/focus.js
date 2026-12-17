@@ -899,6 +899,7 @@ function mountFocus(root, D, S, opts) {
         ['data', 'Backups and downloads'],
       ];
       return `<header class="fx-head"><div class="fx-hrow"><h1 class="fx-h1">${t.settings}</h1></div></header>${opts.accountUI('summary')}
+        ${opts.theme ? `<label class="fx-field"><span>Appearance</span><select data-cfg="cfg:appearance">${[['system','Use device settings'],['light','Light'],['dark','Dark']].map(([key,title]) => `<option value="${key}"${seen()['cfg:appearance'] === key ? ' selected' : ''}>${title}</option>`).join('')}</select></label>` : ''}
         <nav class="st-nav" aria-label="Settings">${rows.map(([k, d]) => `<button type="button" class="st-row${k === 'account' && me.rk === false ? ' st-warn' : ''}" data-sset="${k}"><span><b>${NAMES[k]}</b><small>${esc(d)}</small></span><i aria-hidden="true"></i></button>`).join('')}
         <a class="st-row" href="/about" data-app><span><b>About ${esc(site)}</b><small>What the site keeps about you, and credits</small></span><i aria-hidden="true"></i></a></nav>${opts.accountUI('signout')}`;
     }
@@ -1022,6 +1023,7 @@ function mountFocus(root, D, S, opts) {
   let viewShown = null, pickShown = false, routing = false;
   function render() {
     applyLang();
+    if (opts.theme) opts.theme.apply(seen()['cfg:appearance']);
     if (!valid(view)) view = 'week';
     const xt = (opts.tabs || []).find(x => x.id === view);
     let html = view === 'settings' && ST ? renderSettings() : view === 'diary' ? renderDiary() : view === 'list' && LS ? renderList() : xt ? xt.view(L()) : renderWeek();
@@ -1030,7 +1032,7 @@ function mountFocus(root, D, S, opts) {
     if (picker && picker.log && view !== 'diary') html = `<section class="fx-card fx-qlog">${pickerBox()}</section>` + html;
     const bd = view === 'week' ? fxBd(seen()) : null, chg = view !== viewShown;
     const top = opts.brand ? opts.brand(view, gear()) : gear(), y0 = window.scrollY;
-    root.innerHTML = `<div class="fx fx-app${posterOn() ? ' fx-hasp' : ''}${bd ? ' fx-withbd' : ''}${chg && viewShown !== null ? ' fx-chan' : ''}" dir="${L() === 'fa' ? 'rtl' : 'ltr'}" lang="${L()}">${bd ? `<div class="fx-hero" aria-hidden="true"><img alt="" src="${fxTmdbBd(bd.p)}" srcset="${fxTmdbBd(bd.p, 'w780')} 780w, ${fxTmdbBd(bd.p)} 1280w" sizes="100vw" decoding="async"></div>` : ''}${top}${html}${view === 'week' && !opts.homeExtra ? foot() : ''}${tabbar()}</div>`;
+    root.innerHTML = `<div data-screen="${esc(view)}" class="fx fx-app${posterOn() ? ' fx-hasp' : ''}${bd ? ' fx-withbd' : ''}${chg && viewShown !== null ? ' fx-chan' : ''}" dir="${L() === 'fa' ? 'rtl' : 'ltr'}" lang="${L()}">${bd ? `<div class="fx-hero" aria-hidden="true"><img alt="" src="${fxTmdbBd(bd.p)}" srcset="${fxTmdbBd(bd.p, 'w780')} 780w, ${fxTmdbBd(bd.p)} 1280w" sizes="100vw" decoding="async"></div>` : ''}${top}${html}${view === 'week' && !opts.homeExtra ? foot() : ''}${tabbar()}</div>`;
     // the set switches on once per visit (not on every reload); after that, changing screens changes channel
     if (chg && opts.flip !== false && (!opts.primaryNav || viewShown === null)) { let on = viewShown === null; if (on) { try { on = !sessionStorage.getItem('fx-on'); sessionStorage.setItem('fx-on', '1'); } catch (e) {} } if (on || viewShown !== null) fxFlip(on); }
     if (just) { const c = root.querySelector('.fx-i[data-k="' + CSS.escape(just) + '"] .fx-chk[aria-pressed="true"]'); if (c) c.classList.add('just'); just = ''; }
@@ -1434,6 +1436,7 @@ function mountFocus(root, D, S, opts) {
       else if (c.dataset.cfg === 'cfg:bio') v = v.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\n{3,}/g, '\n\n').slice(0, 300);
       else if (c.type === 'url' && v && !/^https:\/\/[^\s"<>]+$/.test(v)) { if (/^[\w.-]+\.[a-z]{2,}(\/\S*)?$/i.test(v)) v = 'https://' + v; else v = ''; c.value = v; }
       S.set(c.dataset.cfg, v || null);
+      if (opts.theme && c.dataset.cfg === 'cfg:appearance') opts.theme.apply(v);
     }
   }
   root.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('fx-calwrap')) calOpen = e.target.open; }, true);

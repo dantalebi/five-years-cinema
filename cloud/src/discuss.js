@@ -37,12 +37,13 @@ function fxDiscuss(CS, redraw) {
     return c;
   }
   function ticket(t) {
-    const mark = t ? String(t.id).padStart(4,'0') : 'TVC15';
-    return `<a class="ct-ticket" href="${t ? permalink(t) : base+'/new/screening'}">
+    const stub = t ? `<span class="ct-stub"><small>${text(t.starts,{month:'short'})}</small><b>${text(t.starts,{day:'2-digit'})}</b></span>`
+      : '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4m-7 8h6m-3-3v6"/></svg>';
+    return `<a class="club-feature ct-ticket" href="${t ? permalink(t) : base+'/new/screening'}">
       <span class="ct-main"><span class="ct-line">TVC15 Cinémathèque</span>
       <strong dir="auto">${t ? esc(t.title) : 'Host a screening'}</strong>
       <span class="ct-by">${t ? esc((t.starts<Date.now()?'Now screening':time(t.starts))+' · Discussion '+(date(t.starts)===date(t.talk)?time(t.talk):full(t.talk))) : 'Pick a film and a time to talk it over.'}</span></span>
-      <span class="ct-stub"><small>${t?text(t.starts,{month:'short'}):'ADMIT'}</small><b>${t?text(t.starts,{day:'2-digit'}):'01'}</b><small>${t?'№ '+mark:mark}</small></span></a>`;
+      ${stub}</a>`;
   }
   function row(t) {
     const eyebrow = t.kind==='screening' ? (t.talk<Date.now()?'Past screening':'Screening')+' · '+full(t.starts) : t.kind==='poll'?'Poll':'';

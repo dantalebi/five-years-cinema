@@ -13,7 +13,7 @@
   max-width:660px; margin:0 auto; display:grid; gap:22px; padding:30px max(18px, env(safe-area-inset-left,0px)) 34px;
   direction:rtl; text-align:start; color:var(--ink);
 }
-@media (prefers-color-scheme: dark){ .fx{--bad:#FF7A6B} }
+:root[data-palette=dark] .fx{--bad:#FF7A6B}
 .fx[dir="ltr"]{direction:ltr; font-family:var(--sans); letter-spacing:-.005em}
 
 /* ---------- header ---------- */
@@ -863,7 +863,7 @@ span.fx-tgc{cursor:default}
 .pm-st.w{color:var(--star)} .pm-st.s{color:var(--muted)}
 .pm-lane{font-style:normal; font-size:12.5px; font-weight:600; padding:2px 8px; border-radius:999px; white-space:nowrap; color:#fff; background:var(--ln-F)}
 .pm-lane.l-H{background:var(--ln-H)} .pm-lane.l-A{background:var(--ln-A)} .pm-lane.l-C{background:var(--ln-C)} .pm-lane.l-P{background:var(--ln-P)}
-@media (prefers-color-scheme: dark){ .pm-lane{color:var(--bg)} }
+:root[data-palette=dark] .pm-lane{color:var(--bg)}
 :root[data-theme="light"] .pm-lane{color:#fff}
 @media (max-width:420px){ .pm-wi{grid-template-columns:40px minmax(0,1fr)} .pm-pos{width:40px} .pm-wi .pm-lane{grid-column:2; justify-self:start} }
 .pm-lanes{list-style:none; margin:0; padding:0; display:grid; gap:16px}
@@ -1239,8 +1239,8 @@ a.fx-tgbig{display:block}
 /* over a backdrop: the wordmark sits on the picture like a channel's logo in the corner */
 .fx-app.fx-withbd > .fx-topbar:not(.fx-hero){position:absolute; z-index:7; margin:0; top:max(18px, env(safe-area-inset-top, 0px)); inset-inline-start:max(16px, env(safe-area-inset-left, 0px))}
 .fx-app.fx-withbd > .av-top:not(.fx-hero){position:absolute; z-index:60}  /* above the page (which a backdrop lifts to z-index 1) and the tab bar */
-.fx-withbd > .fx-topbar .fx-brand{color:#E6EFE9; filter:drop-shadow(0 1px 8px rgba(0,0,0,.5))}
-.fx-withbd > .fx-topbar .w-on[fill]{fill:#4BE37E} .fx-withbd > .fx-topbar .w-on[stroke]{stroke:#4BE37E}
+.fx-withbd > .fx-topbar:not(.cinema-nav) .fx-brand{color:#E6EFE9; filter:drop-shadow(0 1px 8px rgba(0,0,0,.5))}
+.fx-withbd > .fx-topbar:not(.cinema-nav) .w-on[fill]{fill:#4BE37E} .fx-withbd > .fx-topbar:not(.cinema-nav) .w-on[stroke]{stroke:#4BE37E}
 .fx-brand{display:inline-flex; align-items:center; color:var(--ink); text-decoration:none; border-radius:6px; padding:6px 2px}
 .fx-brand .fx-word{display:block; height:15px; width:auto; overflow:visible}
 .fx-brand:hover .fx-word .w-on{filter:drop-shadow(0 0 5px var(--osd))}
@@ -1258,7 +1258,7 @@ a.fx-tgbig{display:block}
 .fx-bars i.N{--c:var(--osd)} .fx-bars i.H{--c:var(--lH)} .fx-bars i.A{--c:var(--lA)} .fx-bars i.C{--c:var(--lC)} .fx-bars i.P{--c:var(--lP)} .fx-bars i.F{--c:var(--lF)}
 .fx-bars.full i{animation:fx-full 1.2s ease-out 1}
 @keyframes fx-full{0%{filter:brightness(1)} 30%{filter:brightness(1.6)} 100%{filter:brightness(1)}}
-@media (prefers-color-scheme: dark){ .fx-bars i.on{box-shadow:0 0 10px -3px var(--c)} }
+:root[data-palette=dark] .fx-bars i.on{box-shadow:0 0 10px -3px var(--c)}
 
 /* strand markers in film rows: a short bar, not a dot */
 .fx-ldot{width:3px; height:11px; border-radius:1px; margin-inline-end:7px; vertical-align:-1px}
@@ -1351,7 +1351,7 @@ a.fx-film:hover{text-decoration-color:var(--osd); text-decoration-thickness:2px}
 .fx-osd.on{visibility:visible; animation:fx-osd 1.7s steps(1, end) both, fx-osd-out 1.7s ease-in both}
 @keyframes fx-osd{0%{opacity:1} 4%{opacity:.35} 7%{opacity:1}}
 @keyframes fx-osd-out{0%, 82%{opacity:1; filter:none} 100%{opacity:0; filter:blur(1px)}}
-@media (prefers-color-scheme: dark){ .fx-osd{text-shadow:0 0 2px var(--bg), 0 0 2px var(--bg), 0 0 14px var(--glow)} }
+:root[data-palette=dark] .fx-osd{text-shadow:0 0 2px var(--bg), 0 0 2px var(--bg), 0 0 14px var(--glow)}
 
 /* tuning: while something loads, a stripe of the bars runs along the top edge */
 .fx-tune{position:fixed; z-index:2001; top:0; left:0; right:0; height:3px; pointer-events:none; opacity:0; transition:opacity .25s;

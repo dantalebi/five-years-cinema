@@ -15,7 +15,7 @@ function fxHome(o) {
   const sec = (cls, title, link, body) => `<section class="fx-card hm-sec ${cls}"><div class="hm-sh"><h2>${title}</h2>${link || ''}</div>${body}</section>`;
   const more = (href, label) => `<a class="fx-link hm-more" href="${href}" data-app>${label}</a>`;
   // the side column's width; focus.css shows the column from the same width
-  const WIDE = typeof matchMedia === 'function' ? matchMedia('(min-width: 1000px)') : null;
+  const WIDE = typeof matchMedia === 'function' ? matchMedia('(min-width: 900px)') : null;
   const wide = () => !!(WIDE && WIDE.matches);
   if (WIDE && WIDE.addEventListener) WIDE.addEventListener('change', () => { if (o.redraw && document.querySelector('.hm, .hm-side')) o.redraw(); });
 
@@ -63,23 +63,10 @@ function fxHome(o) {
       `<li><b>${h.yr}</b><span>${dayLink(h)}<small>${h.ago === 1 ? 'A year ago' : h.ago + ' years ago'}${h.e.r ? ` <span class="fp-st">${stars(h.e.r)}</span>` : ''}</small></span></li>`).join('')}</ul>`);
   }
 
-  // a channel a day: one of the catalog's movements, eras or collections, the films in it you haven't seen
-  // A page from today's printed programme. The issue date doubles as a stable edition number.
-  function cover(kind, title, href) {
-    const d = new Date(), stamp = d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
-    // Variations on the same two-colour print for movements, collections and seasons.
-    const plates = {
-      'A movement': i=>`<ellipse cx="${66+(i-4)*6}" cy="66" rx="34" ry="60" transform="rotate(30 66 66)"/>`,
-      'A collection': i=>`<rect x="${6+i*6}" y="${6+i*6}" width="${120-i*12}" height="${120-i*12}" transform="rotate(${i*5} 66 66)"/>`,
-      'An era': i=>`<path d="M${8+i*6} 132 V65a${58-i*6} ${58-i*6} 0 0 1 ${116-i*12} 0v67"/>`
-    };
-    const plate = plates[kind] || (i=>`<circle cx="66" cy="66" r="${62-i*6}"/>`);
-    const rings = Array.from({length:9},(_,i)=>plate(i)).join('');
-    return `<a class="hm-cover" href="${esc(href)}">
-      <span class="hm-imprint"><span>Today’s Channel</span><time datetime="${today()}">${stamp}</time></span>
+  function cover(kind,title,href) {
+    return `<a class="club-feature hm-cover" href="${esc(href)}">
       <span class="hm-chn"><span>${esc(kind)}</span><b>${esc(title)}</b></span>
-      <svg class="hm-print" aria-hidden="true" viewBox="0 0 132 132" fill="none"><g stroke="currentColor" stroke-width="3.5">${rings}</g><path d="M66 66 126 0H66Z" fill="var(--paper)"/><circle cx="66" cy="66" r="12" fill="currentColor"/></svg>
-      <svg class="hm-turn" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17 17 3M4 3h13v13"/></svg></a>`;
+      <svg width="20" height="20" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m7 4 6 6-6 6"/></svg></a>`;
   }
   let catAsked = false;
   function channel() {
@@ -87,7 +74,7 @@ function fxHome(o) {
     if (!C) {
       if (!catAsked && U.status() === 'idle') { catAsked = true; U.load().then(() => o.redraw && o.redraw(), () => o.redraw && o.redraw()); }
       // while the catalog comes: the shape of the channel (its name, six posters), the same height, so nothing jumps
-      return U.status() === 'loading' ? `<section class="fx-card hm-sec hm-chw" aria-busy="true"><div class="hm-cover sk"></div><p class="fx-sr">Loading</p>`
+      return U.status() === 'loading' ? `<section class="fx-card hm-sec hm-chw" aria-busy="true"><div class="hm-sh"><h2>Today’s Channel</h2></div><div class="club-feature hm-cover sk"></div><p class="fx-sr">Loading</p>`
         + `<ul class="dx-row sk-row" aria-hidden="true">${'<li><span class="sk sk-pos dx-cell"></span><span class="dx-ct"><i class="sk sk-t"></i></span><span class="dx-cy"><i class="sk sk-y"></i></span></li>'.repeat(6)}</ul></section>` : '';
     }
     const day = Math.floor(Date.parse(today()) / 864e5);
@@ -106,7 +93,7 @@ function fxHome(o) {
       if (left.length < 6) continue;
       const href = '/discover/' + ch.kind + '/' + ch.g.id;
       const kind = ch.season ? 'In season' : ch.kind === 'era' ? 'An era' : ch.kind === 'movement' ? 'A movement' : ch.kind === 'theme' ? 'A theme' : 'A collection';
-      return `<section class="fx-card hm-sec hm-ch" aria-label="Today’s Channel">${cover(kind,ch.name,href)}<ul class="dx-row">${left.slice(0,10).map(f=>U.cell(f,mk)).join('')}</ul></section>`;
+      return `<section class="fx-card hm-sec hm-ch" aria-label="Today’s Channel"><div class="hm-sh"><h2>Today’s Channel</h2></div>${cover(kind,ch.name,href)}<ul class="dx-row">${left.slice(0,10).map(f=>U.cell(f,mk)).join('')}</ul></section>`;
     }
     return '';
   }

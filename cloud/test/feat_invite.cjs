@@ -19,7 +19,7 @@ const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
   // sign up from wherever the page is (the sign-up form already showing, or the front page)
   const signup = async (p, u, from) => {
     if (from !== false) { await p.goto(B + (from || '/')); await p.waitForSelector('form[data-auth]'); }
-    if (await p.$('[data-amode="up"][aria-pressed="false"]')) await p.click('[data-amode="up"]');
+    if (await p.$('[data-amode="up"]')) await p.click('[data-amode="up"]');
     await p.waitForSelector('input[name=n]');
     await p.fill('input[name=u]', u); await p.fill('input[name=n]', u[0].toUpperCase() + u.slice(1)); await p.fill('input[name=p]', 'pass for ' + u);
     await p.click('form[data-auth] button[type=submit]');
@@ -78,8 +78,8 @@ const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
   ok(r1 === 403, 'the old code stops working at once', r1);
   // closed
   await boss.click('[data-ad-mode="closed"]'); await boss.waitForTimeout(500);
-  const v3 = await ctx(); await v3.goto(B + '/'); await v3.waitForSelector('form[data-auth]'); await v3.click('[data-amode="up"]'); await v3.waitForSelector('.fx-card h2');
-  ok(/Not taking new members right now/.test(await v3.$eval('.fx-card h2', e => e.textContent)) && !(await v3.$('input[name=n]')), 'closed: no sign-up form');
+  const v3 = await ctx(); await v3.goto(B + '/'); await v3.waitForSelector('form[data-auth]'); await v3.click('[data-amode="up"]'); await v3.waitForSelector('.auth-panel .fx-muted');
+  ok(/Registration is currently closed/.test(await v3.$eval('.auth-panel .fx-muted', e => e.textContent)) && !(await v3.$('form[data-auth=up]')), 'closed: no sign-up form');
   await boss.click('[data-ad-mode="invite"]'); await boss.waitForTimeout(500);
 
   // ---- a comment taken down; an account suspended, restored, signed out, deleted ----

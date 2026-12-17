@@ -13,7 +13,7 @@
   max-width:660px; margin:0 auto; display:grid; gap:22px; padding:30px max(18px, env(safe-area-inset-left,0px)) 34px;
   direction:rtl; text-align:start; color:var(--ink);
 }
-@media (prefers-color-scheme: dark){ .fx{--bad:#FF7A6B} }
+:root[data-palette=dark] .fx{--bad:#FF7A6B}
 .fx[dir="ltr"]{direction:ltr; font-family:var(--sans); letter-spacing:-.005em}
 
 /* ---------- header ---------- */
@@ -863,7 +863,7 @@ span.fx-tgc{cursor:default}
 .pm-st.w{color:var(--star)} .pm-st.s{color:var(--muted)}
 .pm-lane{font-style:normal; font-size:12.5px; font-weight:600; padding:2px 8px; border-radius:999px; white-space:nowrap; color:#fff; background:var(--ln-F)}
 .pm-lane.l-H{background:var(--ln-H)} .pm-lane.l-A{background:var(--ln-A)} .pm-lane.l-C{background:var(--ln-C)} .pm-lane.l-P{background:var(--ln-P)}
-@media (prefers-color-scheme: dark){ .pm-lane{color:var(--bg)} }
+:root[data-palette=dark] .pm-lane{color:var(--bg)}
 :root[data-theme="light"] .pm-lane{color:#fff}
 @media (max-width:420px){ .pm-wi{grid-template-columns:40px minmax(0,1fr)} .pm-pos{width:40px} .pm-wi .pm-lane{grid-column:2; justify-self:start} }
 .pm-lanes{list-style:none; margin:0; padding:0; display:grid; gap:16px}
@@ -1239,8 +1239,8 @@ a.fx-tgbig{display:block}
 /* over a backdrop: the wordmark sits on the picture like a channel's logo in the corner */
 .fx-app.fx-withbd > .fx-topbar:not(.fx-hero){position:absolute; z-index:7; margin:0; top:max(18px, env(safe-area-inset-top, 0px)); inset-inline-start:max(16px, env(safe-area-inset-left, 0px))}
 .fx-app.fx-withbd > .av-top:not(.fx-hero){position:absolute; z-index:60}  /* above the page (which a backdrop lifts to z-index 1) and the tab bar */
-.fx-withbd > .fx-topbar .fx-brand{color:#E6EFE9; filter:drop-shadow(0 1px 8px rgba(0,0,0,.5))}
-.fx-withbd > .fx-topbar .w-on[fill]{fill:#4BE37E} .fx-withbd > .fx-topbar .w-on[stroke]{stroke:#4BE37E}
+.fx-withbd > .fx-topbar:not(.cinema-nav) .fx-brand{color:#E6EFE9; filter:drop-shadow(0 1px 8px rgba(0,0,0,.5))}
+.fx-withbd > .fx-topbar:not(.cinema-nav) .w-on[fill]{fill:#4BE37E} .fx-withbd > .fx-topbar:not(.cinema-nav) .w-on[stroke]{stroke:#4BE37E}
 .fx-brand{display:inline-flex; align-items:center; color:var(--ink); text-decoration:none; border-radius:6px; padding:6px 2px}
 .fx-brand .fx-word{display:block; height:15px; width:auto; overflow:visible}
 .fx-brand:hover .fx-word .w-on{filter:drop-shadow(0 0 5px var(--osd))}
@@ -1258,7 +1258,7 @@ a.fx-tgbig{display:block}
 .fx-bars i.N{--c:var(--osd)} .fx-bars i.H{--c:var(--lH)} .fx-bars i.A{--c:var(--lA)} .fx-bars i.C{--c:var(--lC)} .fx-bars i.P{--c:var(--lP)} .fx-bars i.F{--c:var(--lF)}
 .fx-bars.full i{animation:fx-full 1.2s ease-out 1}
 @keyframes fx-full{0%{filter:brightness(1)} 30%{filter:brightness(1.6)} 100%{filter:brightness(1)}}
-@media (prefers-color-scheme: dark){ .fx-bars i.on{box-shadow:0 0 10px -3px var(--c)} }
+:root[data-palette=dark] .fx-bars i.on{box-shadow:0 0 10px -3px var(--c)}
 
 /* strand markers in film rows: a short bar, not a dot */
 .fx-ldot{width:3px; height:11px; border-radius:1px; margin-inline-end:7px; vertical-align:-1px}
@@ -1351,7 +1351,7 @@ a.fx-film:hover{text-decoration-color:var(--osd); text-decoration-thickness:2px}
 .fx-osd.on{visibility:visible; animation:fx-osd 1.7s steps(1, end) both, fx-osd-out 1.7s ease-in both}
 @keyframes fx-osd{0%{opacity:1} 4%{opacity:.35} 7%{opacity:1}}
 @keyframes fx-osd-out{0%, 82%{opacity:1; filter:none} 100%{opacity:0; filter:blur(1px)}}
-@media (prefers-color-scheme: dark){ .fx-osd{text-shadow:0 0 2px var(--bg), 0 0 2px var(--bg), 0 0 14px var(--glow)} }
+:root[data-palette=dark] .fx-osd{text-shadow:0 0 2px var(--bg), 0 0 2px var(--bg), 0 0 14px var(--glow)}
 
 /* tuning: while something loads, a stripe of the bars runs along the top edge */
 .fx-tune{position:fixed; z-index:2001; top:0; left:0; right:0; height:3px; pointer-events:none; opacity:0; transition:opacity .25s;
@@ -1865,12 +1865,66 @@ a.fx-pg:active{transform:scale(.97)}
 .ad-heavy span{color:var(--muted)}
 
 /* One frame across the five sections. The masthead scrolls with the page. */
-#root .fx.fx-app{max-width:1060px;grid-template-columns:minmax(0,1fr)}
-#root .fx-app > .cinema-nav{position:relative;inset:auto;padding-bottom:10px}
-.cinema-nav button[data-find-film],.cinema-nav button[data-qlog]{border:0;background:transparent;cursor:pointer}
-.fx .cinema-nav button[data-qlog]{background:var(--ink);color:var(--bg);gap:4px;min-width:69px;font-size:14px;padding-inline:12px;min-height:38px}
-.fx .cinema-nav button[data-qlog]:hover{background:var(--osd);color:var(--on-osd)}
+#root .fx.fx-app{
+  --reading:720px;--frame:1100px;--gutter:clamp(16px,3vw,32px);
+  max-width:var(--frame);grid-template-columns:minmax(0,1fr);
+  padding-inline:max(var(--gutter),env(safe-area-inset-left),env(safe-area-inset-right))
+}
+.fx-app > :where(div,section,header,form,ul,ol,article,aside){min-width:0}
+.fx-app:is([data-screen=discuss],[data-screen=friends],[data-screen=settings],[data-screen=about],[data-screen=news],[data-screen=invite],[data-screen=list]) > :not(.cinema-nav,.primary-nav),
+.fx-app .hm-layout:not(:has(.hm-side)),.fx-app[data-screen=diary]:not(:has(.fx-dgrid)) > :not(.cinema-nav,.primary-nav){
+  width:100%;max-width:var(--reading);justify-self:center
+}
+.fx-app .ct-form{max-width:100%}
+@media(min-width:720px){
+ .fx-app :is(.dx-grid,.dx-bgrid){grid-template-columns:repeat(auto-fill,minmax(134px,1fr))}
+ .fx-app :is(.dx-ov,.dx-bio,.dx-lede){max-width:72ch}
+ .fx-app .dx-row{margin-inline:0;padding-inline:0}
+}
+.auth-access{grid-template-columns:minmax(0,1fr);max-width:460px;align-content:center;min-height:100svh;gap:18px}
+.auth-panel{display:grid;gap:20px;min-width:0}
+.auth-brand{display:flex;align-items:center;gap:10px}
+.auth-panel h1{font:750 26px/1.2 var(--display);letter-spacing:-.03em;margin:24px 0 0}
+.auth-panel .fx-authf{padding:0;border:0;min-width:0}
+.auth-panel .join-steps{margin-top:18px}
+.auth-panel p,.auth-access .fx-authfoot{margin:0}
+.auth-panel [data-auth=in] p,.auth-access .fx-authfoot{text-align:center}
+.auth-switch{display:flex;gap:6px;align-items:center;justify-content:center;border-top:1px solid var(--line);padding-top:10px;color:var(--muted)}
+.auth-panel [data-amode]{min-height:44px;font-size:15px}
+.auth-switch .fx-link{color:var(--osd);font-weight:700;text-decoration:none}
+@media(min-width:560px){
+ .auth-access{max-width:494px}
+ .auth-panel{background:var(--surface);padding:32px;border:1px solid var(--line);border-radius:18px}
+ .auth-panel input:not([type=checkbox]){background:var(--bg)}
+}
+/* Top navigation is separate from the persistent diary controls. */
+.fx.fx-app > .fx-topbar.cinema-nav,.fx.fx-app.fx-withbd > .fx-topbar.cinema-nav:not(.fx-hero){
+  position:relative;inset:auto;z-index:61;display:flex;align-items:center;gap:12px;
+  margin:0;padding:6px 0 10px;border-bottom:1px solid var(--line);background:var(--bg)}
+.fx.fx-app.fx-withbd > .fx-topbar.cinema-nav:not(.fx-hero){order:-1;grid-row:1}
+.fx.fx-app.fx-withbd > .fx-hero{grid-row:2}
+.fx .cinema-nav .av-top{position:relative;inset:auto}
+.fx .cinema-nav .fx-brand{color:var(--ink);filter:none;margin-inline-end:auto}
+.fx .cinema-nav nav{display:flex;align-items:center;gap:8px}
+.fx .cinema-nav nav button{display:inline-flex;align-items:center;gap:6px;font:600 14px var(--text);border:0;cursor:pointer;justify-content:center;padding:0 12px;min-height:44px;border-radius:10px}
+.cinema-nav nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.fx .cinema-nav button:hover{background:var(--sunk)}
+.fx.fx-app:has(>.cinema-nav) > header.fx-head{padding-inline-end:0}
+#root .fx.fx-app:has(> .cinema-nav){padding-top:max(10px,env(safe-area-inset-top))}
+.fx .cinema-nav .fx-brand,.fx .cinema-nav .av-me{min-height:44px;min-width:44px}
+.fx .cinema-nav :focus-visible{outline:2px solid var(--osd);outline-offset:2px}
+.fx .cinema-nav .av-menu{max-height:calc(100dvh - 156px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.fx .cinema-nav [data-find-film]{color:var(--ink);background:var(--sunk);min-width:44px}
+.fx .cinema-nav [data-find-film]:hover{background:var(--line)}
+.fx .cinema-nav [data-find-film] svg{width:20px;height:20px;stroke-linecap:round}
+@media(min-width:701px){.fx .cinema-nav [data-find-film]{width:clamp(150px,18vw,220px)}}
+.fx .cinema-nav button[data-qlog]{background:var(--osd);color:var(--on-osd);gap:4px;min-width:69px}
+.fx .cinema-nav button[data-qlog]:hover{filter:brightness(.93)}
 .cinema-nav [data-qlog] b{font:400 20px/1 var(--text)}
+@media(max-width:700px){
+ .fx.fx-app > .fx-topbar.cinema-nav{gap:6px}
+ .cinema-nav nav button span{display:none}
+}
 .fx[dir=ltr] .primary-nav button{display:flex;align-items:center;flex-direction:column;gap:4px;justify-content:center;font-size:clamp(10px,2.9vw,12px);font-stretch:100%;letter-spacing:0;padding:6px 0;line-height:1.25;min-width:0;min-height:36px}
 .primary-nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
 .fx .primary-nav button[aria-current=page]{color:var(--osd);background:color-mix(in srgb,var(--osd) 10%,transparent)}
@@ -1897,7 +1951,7 @@ dialog.search-box[open]{display:grid;grid-template-rows:auto minmax(0,1fr);paddi
 .find-list small{display:block}
 .find-list .find-member{justify-content:space-between}
 
-/* The daily programme. Two inks, cropped optical motif and the date of the issue. */
+/* Programme and activity */
 .hm-layout,.hm,.hm-side,.hm-week,.wk-full,.ct-page,.ct-form,.ct-empty,.ct-poll{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
 .hm-layout{grid-template-columns:minmax(0,1fr);gap:36px}
 .hm,.hm-side{gap:24px}
@@ -1912,20 +1966,23 @@ dialog.search-box[open]{display:grid;grid-template-rows:auto minmax(0,1fr);paddi
 .hm-layout .hm-fpos{width:46px}
 .hm-fb{grid-template-columns:minmax(0,1fr)}
 .fx .hm-excerpt{color:var(--muted);font-size:14px;line-height:1.5;text-decoration:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;overflow-wrap:anywhere}
-.hm-layout .hm-cover{
-  --paper:#e6e0ca;--print:#193833;--stamp:#aa3922;
-  display:grid;align-content:space-between;gap:16px;position:relative;isolation:isolate;overflow:hidden;
-  padding:12px 16px 18px;min-height:154px;border-radius:3px;color:var(--print);text-decoration:none;
-  background:linear-gradient(96deg,transparent 48%,#4a352509 50%,#fff2 50.2%,transparent 52%),var(--paper);
-  box-shadow:inset 0 0 0 1px #191b1512}
-.hm-imprint,.ct-line,.ct-stub small,.ct-show>small:first-child{font:700 11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.08em}
-.hm-imprint{border-bottom:1.5px solid;display:flex;gap:4px;justify-content:space-between;padding-bottom:8px}
-.hm-print{position:absolute;width:clamp(105px,34%,178px);bottom:-26%;right:-3%;color:var(--stamp);z-index:-1}
-.hm-layout .hm-chn{color:inherit;max-width:72%;gap:5px}
-.hm-layout .hm-chn span{color:var(--stamp);font:600 13px/1.15 var(--text)}
-.hm-layout .hm-chn b{font:900 clamp(24px,5.6vw,35px)/1.02 var(--display);font-stretch:92%;letter-spacing:-.045em;text-wrap:balance;overflow-wrap:anywhere}
-.hm-turn{position:absolute;right:15px;top:48px;width:16px;height:16px}
-.hm-cover:hover .hm-chn b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+/* Shared feature links use the same surface and type as the rest of the club. */
+.fx a.club-feature{
+ display:flex;align-items:center;justify-content:space-between;gap:16px;
+ color:var(--ink);background:var(--surface);border:1px solid var(--line);
+ padding:14px 16px;border-radius:12px;text-decoration:none
+}
+.club-feature svg{color:var(--osd);flex:none}
+.club-feature :is(.hm-chn,.ct-main){display:grid;min-width:0;gap:4px;color:inherit}
+.club-feature :is(.hm-chn span,.ct-line){color:var(--muted);font:600 13px/1.35 var(--text)}
+.club-feature :is(.hm-chn b,strong){font:700 clamp(18px,2vw,21px)/1.23 var(--display);letter-spacing:-.02em;overflow-wrap:anywhere}
+.fx .club-feature:hover{border-color:var(--osd)}
+.hm-layout .hm-cover{min-height:clamp(74px,calc(2.46vw + 52px),78px)}
+.hm-cover:hover .hm-chn b{text-decoration:none}
+.ct-by{font:400 14px/1.5 var(--text);color:var(--muted)}
+.ct-stub{display:grid;align-content:center;flex:none;text-align:center;padding-left:14px;border-left:1px dashed var(--line2);color:var(--osd)}
+.ct-stub small{font:650 12px/1.4 var(--text);text-transform:uppercase}
+.ct-stub b{font:750 25px/1.15 var(--display)}
 .hm-personal{border-top:1px solid var(--line)}
 .hm-week,.wk-full{gap:10px}
 .hm-week .fx-bars{gap:4px}
@@ -1942,38 +1999,14 @@ dialog.search-box[open]{display:grid;grid-template-rows:auto minmax(0,1fr);paddi
 .wk-strip .fx-y{display:none}
 .wk-full{padding:12px 0}
 .fx .wk-full .fx-h1,.fx .start-diary .fx-h1{font-size:26px}
-@media(min-width:1000px){
- .hm-layout:has(.hm-side){grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:44px}
+@media(min-width:900px){
+ .hm-layout:has(.hm-side){grid-template-columns:minmax(0,1.82fr) minmax(300px,1fr);gap:clamp(24px,3.2vw,40px)}
  .hm-layout .hm-side{display:grid}
  .hm-side .wk-full .fx-i{grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
  .hm-layout .hm-feed li{grid-template-columns:53px minmax(0,1fr);gap:16px}
  .hm-layout .hm-fpos{width:53px}
  .hm-layout .hm-ft{font-size:17px}
- .hm-layout .hm-cover{min-height:178px;padding:16px 20px 22px}
- .hm-print{right:-2%;bottom:-28%}
- .hm-turn{top:56px}
- .hm-layout .dx-row{margin-inline:0;padding-inline:0}
 }
-@media(max-width:360px){.hm-imprint{font-size:10px;letter-spacing:.035em}.hm-layout .hm-cover{padding-inline:12px}}
-@media(prefers-color-scheme:dark){.hm-layout .hm-cover{--paper:#c9c3a9;--print:#1b302b;--stamp:#8d321f}}
-
-/* The Cinémathèque ticket. The perforation and date belong to a real, linked screening. */
-.fx .ct-ticket{
-  --stock:#f0c693;--ticket:#492917;
-  display:grid;grid-template-columns:minmax(0,1fr) 75px;
-  color:var(--ticket);background:repeating-linear-gradient(115deg,#b14c1206 0 1px,transparent 1px 4px),var(--stock);
-  mask:radial-gradient(circle at calc(100% - 75px) 0,transparent 6px,#000 6.5px) top/100% 51% no-repeat,
-       radial-gradient(circle at calc(100% - 75px) 100%,transparent 6px,#000 6.5px) bottom/100% 51% no-repeat;
-  border-radius:3px;text-decoration:none;position:relative;box-shadow:inset 0 0 0 1px #311f191f}
-.ct-main,.ct-stub{display:grid;align-content:center;gap:10px;padding:17px}
-.ct-line{font-size:10.5px;letter-spacing:.065em;border-bottom:3px double;padding-bottom:6px}
-.ct-main strong{font:700 25px/1.05 Georgia,'Times New Roman',serif;letter-spacing:-.03em;overflow-wrap:anywhere}
-.ct-by{font:600 12px/1.4 var(--text)}
-.ct-stub{border-left:1.5px dashed #65341c99;text-align:center;padding:8px;gap:3px}
-.ct-stub b{font:900 38px/1 var(--display);letter-spacing:-.055em}
-.ct-stub small:last-child{font-size:10px;letter-spacing:.025em}
-.ct-ticket:hover strong{text-decoration:underline;text-underline-offset:3px}
-@media(prefers-color-scheme:dark){.fx .ct-ticket{--stock:#d6aa76;--ticket:#392214}}
 .ct-page{gap:22px;overflow-wrap:anywhere}
 .ct-head,.ct-tabs,.ct-meta{display:flex;align-items:center;gap:12px;justify-content:space-between}
 .ct-new{position:relative;flex:none}
@@ -1999,7 +2032,7 @@ dialog.search-box[open]{display:grid;grid-template-rows:auto minmax(0,1fr);paddi
 .ct-trends a.ct-title{font-size:16px}
 .ct-page .fx-link{justify-self:start}
 .fx[dir] .ct-page .fx-h1{font-size:clamp(25px,5vw,38px);line-height:1.1}
-.ct-form,.ct-empty,.ct-poll{gap:16px;max-width:680px}
+.ct-form,.ct-empty,.ct-poll{gap:16px;max-width:100%}
 .ct-form label{display:grid;gap:6px;font-weight:600;min-width:0}
 .ct-form label:has(input[type=checkbox]){display:flex;align-items:center}
 .ct-select{justify-self:start;max-width:100%;overflow-wrap:anywhere}
@@ -2012,7 +2045,7 @@ dialog.search-box[open]{display:grid;grid-template-rows:auto minmax(0,1fr);paddi
 .ct-poll button{justify-content:space-between;display:flex;white-space:normal;text-align:start;gap:12px}
 .ct-page button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .ct-show{display:grid;gap:14px;padding:22px 0;border-block:3px double var(--line2)}
-.fx[dir] .ct-page .ct-show .fx-h1{font-family:Georgia,serif}
+.fx[dir] .ct-page .ct-show .fx-h1{font-family:var(--display)}
 .ct-empty{padding:12px 0}
 .ct-empty h2{margin:8px 0 0;font-size:20px}
 .ct-empty .ct-ticket{max-width:455px}

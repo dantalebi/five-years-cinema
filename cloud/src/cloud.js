@@ -75,16 +75,29 @@
       : join ? `<p class="fx-note bad au-inv">This invite link doesn’t work any more: it’s been used, taken back or it’s expired. Ask for a new one.</p>` : '';
     const contact = /^https:\/\//.test(cfg.contact || '') ? `, or <a href="${esc(cfg.contact)}" target="_blank" rel="noopener noreferrer">message the site’s owner${/^https:\/\/(t\.me|telegram\.me)\//.test(cfg.contact) ? ' on Telegram' : ''}</a>` : '';
     const ask = up && cfg.code && !(join && join.by) ? `<p class="fx-muted fx-small au-ask">No invite? Ask someone on ${esc(C.siteName || 'TVC15')} for a link${contact}.</p>` : '';
-    if (up && cfg.closed) {
-      shell(`<header class="fx-head fx-authhead">${typeof FX_BRAND !== 'undefined' ? `${FX_BRAND.mark({h: 64, id: 'auth', cls: 'fx-authmark'})}<h1 class="fx-authword">${FX_BRAND.word({h: 40})}</h1>` : `<h1 class="fx-h1">${esc(t.site)}</h1>`}<p class="fx-lede">${esc(t.tag)}</p></header>
-        <div class="fx-years fx-seg fx-authtabs" role="group" aria-label="Account access"><button type="button" data-amode="in" aria-pressed="false">${t.signin}</button><button type="button" data-amode="up" aria-pressed="true">${t.signup}</button></div>
-        <section class="fx-card"><h2>Not taking new members right now</h2><p class="fx-muted">${esc(C.siteName || 'TVC15')} is closed to new accounts for the moment${contact ? `. To ask about it${contact.replace(/^, or /, ', ')}` : ''}.</p></section>`, 'fx-auth');
-      root.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.amode) { authMode = b.dataset.amode; authNote = ''; authScreen(); } });
+    const closed = up && cfg.closed;
+    const header = `<header class="fx-authhead">
+      <div class="auth-brand">${FX_BRAND.mark({h:40,id:'auth'})}${FX_BRAND.word({h:23})}</div>
+      <h1>${up ? 'Create your account' : 'Sign in'}</h1>
+      ${up && !closed ? progress(1) : ''}</header>`;
+    const switcher = `<div class="auth-switch">${up?'Already a member?':'New to TVC15?'}
+      <button type="button" class="fx-link" data-amode="${up?'in':'up'}">${up?'Sign in':'Sign up'}</button></div>`;
+    const renderAccess = content => {
+      shell(`<section class="auth-panel">${header}${content}${switcher}</section>
+        <p class="fx-muted fx-small fx-authfoot"><a href="/about">About TVC15 and your privacy</a></p>`, 'fx-auth auth-access');
+      root.addEventListener('click', e => {
+        const mode = e.target.closest('[data-amode]')?.dataset.amode;
+        if (!mode) return;
+        authMode = mode; authNote = ''; authField = ''; authVals = {};
+        window.scrollTo(0,0);
+        authScreen();
+      });
+    };
+    if (closed) {
+      renderAccess(`<p class="fx-muted">Registration is currently closed.${contact ? ' You can '+contact.replace(/^, or /,'')+'.' : ''}</p>`);
       return;
     }
-    shell(`<header class="fx-head fx-authhead">${typeof FX_BRAND !== 'undefined' ? `${FX_BRAND.mark({h: 64, id: 'auth', cls: 'fx-authmark'})}<h1 class="fx-authword">${FX_BRAND.word({h: 40})}</h1>` : `<h1 class="fx-h1">${esc(t.site)}</h1>`}<p class="fx-lede">${esc(t.tag)}</p></header>
-      ${up ? inviter : ''}<div class="fx-years fx-seg fx-authtabs" role="group" aria-label="Account access"><button type="button" data-amode="in" aria-pressed="${!up}">${t.signin}</button><button type="button" data-amode="up" aria-pressed="${up}">${t.signup}</button></div>
-      ${up ? progress(1) : ''}
+    renderAccess(`${up ? inviter : ''}
       <form class="fx-card fx-authf" data-auth="${authMode}" novalidate>
         <label class="fx-field"><span>${t.user}</span><input name="u" type="text" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required maxlength="24" placeholder="${esc(t.userPh)}"${bad('u')}>${fieldNote('u')}</label>
         ${up ? `<label class="fx-field"><span>${t.name}</span><input name="n" type="text" dir="auto" maxlength="60" autocomplete="name" placeholder="${esc(t.namePh)}"></label>` : ''}
@@ -95,20 +108,10 @@
         ${up ? `<label class="fx-check"><input type="checkbox" name="pub" ${authVals.pub === false ? '' : 'checked'}> ${t.pub}</label>` : ''}
         <div class="fx-row"><button type="submit" class="fx-btn primary">${up ? t.make : t.go}</button></div>
         ${authNote && !authField ? `<p class="fx-note ${authNote === t.working ? 'busy' : 'bad'}">${esc(authNote)}</p>` : ''}
-        ${up ? '' : `<p class="fx-small"><button type="button" class="fx-link" data-amode="rec">Forgot your password?</button></p>`}
-        <p class="fx-muted fx-small">${t.privacy}</p>
-      </form>${ask}
-      ${t.about ? `<p class="fx-muted fx-small fx-about">${esc(t.about)}</p>` : ''}
-      <p class="fx-muted fx-small fx-authfoot"><a href="/about">About ${esc(C.siteName || 'TVC15')} and your privacy</a></p>`, 'fx-auth');
+        ${up ? '' : `<p class="fx-small"><button type="button" class="fx-link" data-amode="rec">Forgot password?</button></p>`}
+        ${up ? `<p class="fx-muted fx-small">${t.privacy}</p>` : ''}
+      </form>${ask}`);
     pwToggles();
-    root.addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.amode) {
-        const pub = root.querySelector('input[name=pub]');
-        if (pub) authVals.pub = pub.checked;
-        authMode = b.dataset.amode; authNote = ''; authField = ''; authScreen();
-      }
-    });
     // what was typed before an error, back in place; the field the error's about, ready to fix
     const F = root.querySelector('form[data-auth]');
     ['u', 'n', 'e', 'c', 'p'].forEach(k => { const el = F.elements[k]; if (el && el.type !== 'hidden' && authVals[k]) el.value = authVals[k]; });
@@ -671,7 +674,7 @@
         else return false;
         return true;
       },
-      topButton: AC ? on => AC.corner(on) : null, brand: (v, corner) => brandBar(corner), homeLabel: HM ? 'Home' : '', homeExtra: HM ? week => HM.html(week) : null, weekFold: HM ? 4 : 0, profileMore: true, onView: v => fxNav.note(pathOf(v)), onSettings: x => fxNav.note('/settings' + (x ? '/' + x : ''), x ? {fromIdx: 1} : {}),
+      theme: TvTheme, topButton: AC ? on => AC.corner(on) : null, brand: (v, corner) => brandBar(corner), homeLabel: HM ? 'Home' : '', homeExtra: HM ? week => HM.html(week) : null, weekFold: HM ? 4 : 0, profileMore: true, onView: v => fxNav.note(pathOf(v)), onSettings: x => fxNav.note('/settings' + (x ? '/' + x : ''), x ? {fromIdx: 1} : {}),
       // a section's back link: to the list it was opened from, or to Settings when it was opened some other way
       settingsBack: () => { if (fxNav.state().fromIdx) history.back(); else fxNav.open('/settings', 'replace'); }, modal: {open: fxNav.modal, close: fxNav.unmodal}});
     const logTo = (t, y, md) => FX && FX.logFilm(t, y, md);

@@ -209,7 +209,7 @@ function fxFilmPages(o) {
   // ================= a director =================
   const titleCase = s => s.replace(/\b[a-z]/g, c => c.toUpperCase());
   async function openDirector(slug) {
-    const me = dp = {slug, name: '', state: 'loading', person: null, list: [], bioOpen: false, sort: 'old'};
+    const me = dp = {slug, name: '', state: 'loading', person: null, list: [], bioOpen: false, sort: 'pop'};
     try { await U.load(); } catch (e) {}
     if (dp !== me) return;
     const C = U.get(), k = U.dirIndex(slug);
@@ -252,10 +252,10 @@ function fxFilmPages(o) {
     const ty = +today().slice(0, 4), done = dp.list.filter(f => f.y && f.y <= ty), upcoming = dp.list.filter(f => !f.y || f.y > ty);
     const seenN = done.filter(f => mk.seen(f)).length;
     const sorts = {old: (a, b) => a.y - b.y, new: (a, b) => b.y - a.y, pop: (a, b) => (b.v || 0) - (a.v || 0)};
-    const list = done.filter(f => !(hs && mk.seen(f))).sort(sorts[dp.sort] || sorts.old);
+    const list = done.filter(f => !(hs && mk.seen(f))).sort(sorts[dp.sort] || sorts.pop);
     h += `<section class="fx-card dx-sec"><div class="fp-prog"><b>${plural(done.length, 'film', 'films')}</b><span>You’ve seen ${num(seenN)}</span><i><b style="width:${done.length ? Math.round(seenN / done.length * 100) : 0}%"></b></i></div>
       <div class="dx-bar"><button type="button" class="dx-tog" data-fp-hide aria-pressed="${hs}">Hide watched</button>
-      <label class="dx-sort"><span>Sort by</span><select data-fp-sort aria-label="Sort by">${[['old', 'Oldest first'], ['new', 'Newest first'], ['pop', 'Popularity']].map(([k, n]) => `<option value="${k}"${dp.sort === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>`
+      <label class="dx-sort"><span>Sort by</span><select data-fp-sort aria-label="Sort by">${[['pop', 'Popularity'], ['old', 'Oldest first'], ['new', 'Newest first']].map(([k, n]) => `<option value="${k}"${dp.sort === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>`
       + (list.length ? `<ul class="dx-grid">${list.map(f => U.cell(f, mk)).join('')}</ul>` : `<p class="fx-muted">You’ve seen everything here.</p>`) + '</section>';
     if (upcoming.length) h += `<section class="fx-card dx-sec"><h2>Upcoming</h2><ul class="dx-grid">${upcoming.map(f => U.cell(f, mk)).join('')}</ul></section>`;
     return h + U.attr();

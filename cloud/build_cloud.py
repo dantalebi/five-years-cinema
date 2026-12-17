@@ -9,7 +9,7 @@ OUT = stage.name + '/'
 
 # One ordered list drives the HTML, the output assets and offline shell.
 scripts = ('config.js', 'brand.js', 'store.js', 'posters.js', 'fxcal.js', 'focus.js', 'diary.js', 'fxlb.js', 'play.js', 'statistics.js', 'wrapped.js', 'share.js', 'fxlist.js', 'cloudsync.js', 'nav.js', 'catalog.js', 'atlas.js', 'geography.js', 'programmes.js', 'recommender.js', 'recommendations.js', 'friends.js', 'search.js', 'discuss.js', 'home.js', 'lists.js', 'popular.js', 'admin.js', 'invites.js', 'news.js', 'planmap.js', 'discover.js', 'filmpage.js', 'planner.js', 'avatar.js', 'account.js', 'cloud.js')
-for f in (*scripts[1:], 'app.css', 'focus.css', 'sample-plan.json'):
+for f in (*scripts[1:], 'theme.js', 'app.css', 'focus.css', 'sample-plan.json'):
     shared = SRC + f
     shutil.copy(shared if os.path.isfile(shared) else HERE + 'src/' + f, OUT + f)
 with open(OUT + 'focus.css', 'a') as css:
@@ -49,8 +49,9 @@ index = f'''<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="{CSP.replace("; frame-ancestors 'none'", '')}">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#EDEFEA" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121D1B" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#EDEFEA" data-palette="light" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121D1B" data-palette="dark" media="(prefers-color-scheme: dark)">
+<script src="/theme.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="{NAME}">
@@ -105,7 +106,7 @@ open(OUT + '_headers', 'w').write(f'''/*
 
 # ---- offline shell: the app's files from the cache; pages (/, /u/<name>) are the same index.html; /api never cached ----
 # no /index.html in the list: Pages answers it with a redirect to /, and a page served from a stored redirect fails to open
-shell = ['/'] + ['/' + s for s in scripts] + ['/focus.css', '/app.css', '/sample-plan.json', '/manifest.webmanifest', '/icon.svg', '/icon32.png', '/apple-touch-icon.png', '/icon192.png', '/icon512.png', '/maskable512.png']
+shell = ['/'] + ['/' + s for s in scripts] + ['/theme.js', '/focus.css', '/app.css', '/sample-plan.json', '/manifest.webmanifest', '/icon.svg', '/icon32.png', '/apple-touch-icon.png', '/icon192.png', '/icon512.png', '/maskable512.png']
 h = hashlib.sha256()
 for f in ['/index.html'] + shell[1:]:
     h.update(open(OUT + f.lstrip('/'), 'rb').read())
