@@ -191,43 +191,43 @@ function fxAccount(CS, o) {
   function about() {
     const n = esc(siteName());
     const question = (title, answer) => `<details><summary>${title}</summary><p>${answer}</p></details>`;
-    return `<header class="fx-head"><div class="fx-hrow"><button type="button" class="fx-link fx-bk" data-ac-back>Back</button></div><h1 class="fx-h1">Help and about</h1>
-      <p class="dx-lede">${n} is a small film club with a diary for each member. You can spend an evening reading what friends made of a film, or simply jot down a line you’d like to remember.</p>
-      ${n === 'TVC15' ? '<p class="fx-muted">We borrowed the name from “TVC 15”, a David Bowie song about a rather hungry television set.</p>' : ''}</header>
-      <section class="fx-card ac-doc ac-help" id="help"><h2>Joining the club</h2>
-        ${question('How do I join?', 'Ask a member for an invitation. Open their link, or choose <b>Sign up</b> and enter your invite code. Pick a username and password, then save your recovery key somewhere safe. You can join without an email address.')}
-        ${question('Can I invite a friend?', 'Open the menu under your picture and choose <b>Invite friends</b>. If you have an invitation left, make a link and send it privately. Each link works once and expires in two weeks.')}
+    return `<article class="club-guide"><header class="fx-head"><div class="fx-hrow"><button type="button" class="fx-link fx-bk" data-ac-back>Back</button></div><h1 class="fx-h1">Help and about</h1>
+      <p class="dx-lede">${n} is a small film club. Members keep a film diary, share reviews and lists, and get together for screenings and discussions.</p>
+      ${n === 'TVC15' ? '<p class="fx-muted">The club takes its name from “TVC 15” on David Bowie’s 1976 album <i>Station to Station</i>.</p>' : ''}</header>
+      <section class="ac-doc ac-help" id="help"><h2>Joining the club</h2><div class="guide-rows">
+        ${question('How do I join?', 'Membership is currently by invitation. Follow the link a member sends you, or choose <b>Sign up</b> and enter your invite code. You’ll need a username and password. No email address is required.')}
+        ${question('Can I invite a friend?', 'Open the menu under your picture and choose <b>Invite friends</b>. If you have invitations available, create a link and send it directly to your friend. Each link works once and expires in two weeks.')}
         ${question('I’ve forgotten my password. How do I get back in?', 'Choose <b>Log in → Forgot password?</b> and use your username and recovery key to set a new password. Save the new key when it appears. The old one won’t work again.')}
-      </section>
-      <section class="fx-card ac-doc ac-help"><h2>Keeping a diary</h2>
-        ${question('What if I’ve seen the film before?', 'Choose <b>+ Log</b>, find the film and enter the date you watched it. Give each viewing its own entry. That way, you can look back at what you wrote the first time round. Ratings and reviews are optional.')}
-        ${question('Can I keep a thought to myself?', 'Write it in <b>Private note</b>. You can read it on your other devices, and it stays off your profile even if you publish a review.')}
+      </div></section>
+      <section class="ac-doc ac-help"><h2>Keeping a diary</h2><div class="guide-rows">
+        ${question('How do I log a film or a rewatch?', 'Choose <b>+ Log</b>, find the film and enter the date you watched it. Log each viewing separately to keep a record of how your impressions have changed. Ratings and reviews are optional.')}
+        ${question('Who can read my private notes?', 'Only you. Private notes sync across your devices and stay off your profile, even when you share a review.')}
         ${question('Can I remove a review without losing my rating?', 'Open the entry in <b>Diary</b>, choose <b>Edit → Remove review</b> and save. Deleting the whole entry also removes its rating and private note.')}
         ${question('Where are my films and reviews?', 'Open <b>Profile → Films</b> to see the titles you’ve watched, or <b>Reviews</b> to read what you wrote. <b>Diary</b> lists individual viewings by date.')}
         ${question('Can I import my Letterboxd diary?', 'On Letterboxd, go to <b>Settings → Data</b> and export your data. Back here, open <b>Settings → Letterboxd</b> and select the ZIP file.')}
-      </section>
-      <section class="fx-card ac-doc ac-help"><h2>What to watch next</h2>
+      </div></section>
+      <section class="ac-doc ac-help"><h2>What to watch next</h2><div class="guide-rows">
         ${question('Why was this film recommended to me?', 'In <b>Discover</b>, tap the line beneath a suggestion to see the connection. Choose <b>Not interested</b> to hide the film or <b>Show me less like this</b> for fewer similar picks. You can change your mind under <b>Manage hidden films</b>.')}
-        ${question('Can I put together a weekly programme?', 'Choose <b>Build a plan</b> from your account menu and set your own pace. For films you’d like to get round to someday, there’s the <b>Watchlist</b>.')}
-      </section>
-      <section class="fx-card ac-doc ac-help"><h2>Other members</h2>
+        ${question('Can I put together a weekly programme?', 'Choose <b>Build a plan</b> from your account menu and set your own pace. You can also save individual films to your <b>Watchlist</b> without setting a date.')}
+      </div></section>
+      <section class="ac-doc ac-help"><h2>Friends and discussions</h2><div class="guide-rows">
         ${question('How do I find my friends?', 'Open <b>Activity → Members</b> from your account menu. Search by username and choose <b>Follow</b>. Their shared diary entries, reviews and public list updates will appear under <b>Friends</b>.')}
         ${question('What does Following show in Discuss?', 'You’ll find conversations started by people you follow, along with any individual threads you’ve chosen to follow.')}
-        ${question('How does a screening work?', 'In <b>Discuss</b>, choose <b>+ New → Schedule a screening</b>. Pick a film and a time. Everyone sees the time in their own time zone, watches their own copy and comes back to the same thread to talk about it.')}
+        ${question('How does a screening work?', 'In <b>Discuss</b>, choose <b>+ New → Schedule a screening</b>. Pick a film and a time. Screening times appear in your local time zone. Everyone watches their own copy of the film and returns to the same thread for the discussion.')}
         ${question('Who can read my comments?', 'All members can read posts and replies in <b>Discuss</b>. A comment on a diary entry is visible to anyone who can read that entry. Please mark spoilers in reviews.')}
-      </section>
-      <section class="fx-card ac-doc ac-help"><h2>Privacy and account settings</h2>
+      </div></section>
+      <section class="ac-doc ac-help"><h2>Privacy and account settings</h2><div class="guide-rows">
         ${question('Who can see my diary?', 'Anyone with the link can see a public profile. In <b>Settings → Privacy</b>, turn off <b>Diary and ratings</b> to hide entries and reviews. This week’s films may still appear. You can hide your watchlist separately or make your entire profile private.')}
         ${question('Why is an entry missing on my other device?', 'Check the connection on the device you used to log the film. Leave the app open until it finishes syncing. Before signing out or clearing browser data, save a backup under <b>Settings → Your data</b>.')}
         ${question('How do I sign out on another device?', 'Open <b>Settings → Account</b> to see where you’re signed in. If you don’t recognise a device, sign it out and change your password.')}
-      </section>
-      <section class="fx-card ac-doc ac-help"><h2>What ${n} keeps</h2>
-        ${question('Account and activity data', 'We store account details, password and recovery key hashes, your email if provided, and session details. Your diary, notes, lists, preferences, social connections, posts, reactions, poll choices and screening responses are stored so you can use them across devices.')}
-        ${question('Moderation and privacy', 'The site owner can see account details such as your username, join date, last activity and usage counts. They can moderate discussions and suspend accounts. You can block a member to hide your profile from them while they’re signed in. A public link still works for signed-out visitors.')}
-        ${question('Cookies and services', 'A cookie keeps you signed in. Cloudflare hosts the site. Your browser may request posters from TMDB and fonts from Google Fonts. If you connect Letterboxd, we read your public feed. When enabled, Resend delivers account emails.')}
-        ${question('Downloading or deleting your data', 'In <b>Settings → Your data</b>, download a copy of your diary and settings, including private notes. Store it securely. You can also delete your account in Settings. Deletion is permanent.')}
-      </section>
-      <p class="fx-muted dx-attr">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>`;
+      </div></section>
+      <section class="ac-doc ac-help"><h2>What ${n} keeps</h2><div class="guide-rows">
+        ${question('What information do you store?', 'We keep your account details, any email address you provide and a record of active sessions. We store your password and recovery key as hashes. Your diary, notes, lists, preferences, social connections, posts, reactions, poll choices and screening responses are stored so you can use them across devices.')}
+        ${question('What can the site owner see?', 'The site owner can see account details such as your username, join date, last activity and usage counts. They can moderate discussions and suspend accounts. You can block a member to hide your profile from them while they’re signed in. A public link still works for signed-out visitors.')}
+        ${question('Which services does the club use?', 'A cookie keeps you signed in. Cloudflare hosts the site. Your browser may request posters from TMDB and fonts from Google Fonts. If you connect Letterboxd, we read your public feed. When enabled, Resend delivers account emails.')}
+        ${question('How do I download my data or delete my account?', 'In <b>Settings → Your data</b>, download a copy of your diary and settings, including private notes. Store it securely. You can also delete your account in Settings. Deletion is permanent.')}
+      </div></section>
+      <p class="fx-muted dx-attr">This product uses the TMDB API but is not endorsed or certified by TMDB.</p></article>`;
   }
   // a picture from this device: frame it, save it
   async function file(f, render) { const v = await fxAvatarEditor.open(f); if (v != null) { st.note.av = ['ok', 'Picture saved.']; render(); typeof fxOSD === 'function' && fxOSD('Picture saved'); } }

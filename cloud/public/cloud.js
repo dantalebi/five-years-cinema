@@ -34,16 +34,16 @@
     en: {
       site: C.siteName || 'Film Diary', tag: 'Log the films you see. Find the next one in a friend’s favourites or a programme of your own.', langL: 'فارسی',
       about: 'Named after “TVC 15,” David Bowie’s song about a television set that swallows people whole.',
-      signin: 'Sign in', signup: 'Create an account', user: 'Username', userPh: 'Letters, numbers and underscores', pass: 'Password', passNew: 'Password (at least 8 characters)', name: 'Your name', namePh: 'Shown on your profile', code: 'Invite code',
-      pub: 'Public profile · Anyone can read my diary and reviews. Members can follow me.', go: 'Sign in', make: 'Create account', working: 'One moment…', short: 'Your password needs at least 8 characters.',
-      privacy: 'Save your recovery key when you sign up. You’ll need it if you forget your password.',
+      signin: 'Log in', signup: 'Create an account', user: 'Username', userPh: 'Letters, numbers and underscores', pass: 'Password', passNew: 'Password (at least 8 characters)', name: 'Your name', namePh: 'Shown on your profile', code: 'Invite code',
+      pub: 'Public profile · Anyone can read my diary and reviews. Members can follow me.', go: 'Log in', make: 'Create account', working: 'One moment…', short: 'Your password needs at least 8 characters.',
+      privacy: 'We’ll give you a recovery key when you join. Keep it safe in case you forget your password.',
       h0: 'Build your plan', p0: 'Choose how long and how many films a week, and get a schedule made for you from the Discover catalog: film history, great directors, recent films and popular favorites, mixed week by week. It leaves out what you’ve already logged.', b0: 'Build your plan',
       h1: 'Make your own list', p1: 'Search for films and add them. Your list is split into weeks, so you only ever see this week’s films.', b1: 'Start a list',
       h2: 'Start from your Letterboxd watchlist', p2: 'Export your data on letterboxd.com (Settings → Data → Export your data), then upload watchlist.csv or any list. You can bring in your full history (the .zip) from Settings later.', b2: 'Upload a .csv',
       h4: 'Coming from the old site?', p4: 'On the old site, go to Settings → Backup → “Download everything,” then choose that file here. Your diary, plan and settings all come with you.', b4: 'Choose file',
       per: 'Films per week', importing: (d, n) => 'Matching films with TMDB… ' + d + ' / ' + n, bad: 'That doesn’t look like a Letterboxd export.', nodates: 'This file has no watch dates. To bring in your history, use the .zip in Settings.',
       moving: n => 'Moving ' + n + ' entries…', moved: 'Everything’s here.', badMove: 'That file isn’t from the old site.', signOut: 'Sign out', hi: u => 'Signed in as @' + u,
-      followers: n => n + (n === 1 ? ' follower' : ' followers'), following: n => n + ' following', follow: 'Follow', unfollow: 'Following', join: 'Sign in to follow', mine: 'Go to my diary',
+      followers: n => n + (n === 1 ? ' follower' : ' followers'), following: n => n + ' following', follow: 'Follow', unfollow: 'Following', join: 'Log in to follow', mine: 'Go to my diary',
     },
     fa: {
       site: C.siteNameFa || 'دفتر فیلم', tag: 'هر هفته فقط فیلم‌های همون هفته، یه دفتر از هر چی می‌بینی، و دفتر دوستات.', langL: 'English',
@@ -79,11 +79,11 @@
         <div class="welcome-art">${FX_BRAND.mark({h:224,id:'welcome'})}</div>
         <section class="welcome-copy">
           ${FX_BRAND.word({h:23})}
-          <h1>Keep a film diary.<br>Find your film club.</h1>
-          <p>Log what you watch, write about the films that stay with you and see what your friends are watching next.</p>
+          <h1>A film club<br>for friends.</h1>
+          <p>Keep a diary of the films you watch, read your friends’ reviews and arrange a screening together.</p>
           <div class="welcome-actions"><button class="fx-btn primary" data-amode="in">Log in</button>
           <button class="fx-btn" data-amode="up">Sign up</button></div>
-          <a class="fx-muted fx-small" href="/about">About TVC15 and your privacy</a>
+          <a class="fx-muted fx-small" href="/about">Help and about</a>
         </section></main>`, 'welcome');
       root.addEventListener('click', e => {
         const mode = e.target.closest('[data-amode]')?.dataset.amode;
@@ -108,13 +108,13 @@
     const header = `<header class="fx-authhead">
       ${cfg.verification || cfg.club ? '<button type="button" class="fx-link" data-amode="welcome">← Back</button>' : ''}
       <div class="auth-brand">${FX_BRAND.mark({h:40,id:'auth'})}${FX_BRAND.word({h:23})}</div>
-      <h1>${up ? 'Create your account' : 'Sign in'}</h1>
+      <h1>${up ? 'Create your account' : 'Log in'}</h1>
       ${up && !closed ? progress(1) : ''}</header>`;
     const switcher = `<div class="auth-switch">${up?'Already a member?':'New to TVC15?'}
-      <button type="button" class="fx-link" data-amode="${up?'in':'up'}">${up?'Sign in':'Sign up'}</button></div>`;
+      <button type="button" class="fx-link" data-amode="${up?'in':'up'}">${up?'Log in':'Sign up'}</button></div>`;
     const renderAccess = content => {
       shell(`<section class="auth-panel">${header}${content}${switcher}</section>
-        <p class="fx-muted fx-small fx-authfoot"><a href="/about">About TVC15 and your privacy</a></p>`, 'fx-auth auth-access');
+        <p class="fx-muted fx-small fx-authfoot"><a href="/about">Help and about</a></p>`, 'fx-auth auth-access');
       root.addEventListener('click', e => {
         const mode = e.target.closest('[data-amode]')?.dataset.amode;
         if (!mode) return;
@@ -261,11 +261,11 @@
         <label class="fx-field"><span>Username or email</span><input name="w" type="text" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required value="${esc(v.w || '')}"${bad('w')}>${fieldErr(R.field === 'w', R.err)}</label>
         <div class="fx-row"><button type="submit" class="fx-btn primary">Send link</button></div>
         ${R.err && !R.field && R.form === 'mail' ? `<p class="fx-note bad">${esc(R.err)}</p>` : ''}</form>`;
-    shell(`<header class="fx-head"><div class="fx-hrow"><button type="button" class="fx-link fx-bk" data-amode="in">Sign in</button></div><h1 class="fx-h1">Forgot your password?</h1>
+    shell(`<header class="fx-head"><div class="fx-hrow"><button type="button" class="fx-link fx-bk" data-amode="in">Log in</button></div><h1 class="fx-h1">Forgot your password?</h1>
       <p class="fx-lede">${mail ? 'We’ll email you a link to choose a new one. No email on your account? Use your recovery key.' : 'Use the recovery key you saved when you made your account (or later, in Settings).'}</p></header>
       ${byMail}
       ${mail ? `<details class="fx-card fx-more au-rk"${R.form === 'rk' || R.open ? ' open' : ''}><summary>Use your recovery key</summary>${rkForm}</details>` : `<section class="fx-card">${rkForm}</section>`}
-      <p class="fx-muted fx-small au-ask">${mail ? 'No email and no recovery key?' : 'No recovery key?'} You can ${contact}; they can help once they know it’s you.</p>`, 'fx-auth');
+      <p class="fx-muted fx-small au-ask">${mail ? 'No email and no recovery key?' : 'No recovery key?'} You can ${contact} for help verifying your identity.</p>`, 'fx-auth');
     pwToggles();
     root.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -307,7 +307,7 @@
     fresh();
     if (R.dead) {
       shell(`<header class="fx-head"><h1 class="fx-h1">This link doesn’t work</h1><p class="fx-lede">${esc(R.dead)}</p></header>
-        <div class="fx-row"><button type="button" class="fx-btn primary" data-amode="rec">Get a new link</button><button type="button" class="fx-btn" data-amode="in">Sign in</button></div>`, 'fx-auth');
+        <div class="fx-row"><button type="button" class="fx-btn primary" data-amode="rec">Get a new link</button><button type="button" class="fx-btn" data-amode="in">Log in</button></div>`, 'fx-auth');
     } else {
       shell(`<header class="fx-head"><h1 class="fx-h1">Choose a new password</h1><p class="fx-lede">For <b>@${esc(R.who)}</b>. You’ll stay signed in here, and be signed out everywhere else.</p></header>
         <form class="fx-card fx-authf" data-reset novalidate>
@@ -340,7 +340,7 @@
     history.replaceState(null, '', '/');
     fresh();
     shell(r.err ? `<header class="fx-head"><h1 class="fx-h1">This link doesn’t work</h1><p class="fx-lede">${esc(r.err)}</p></header>
-        <div class="fx-row"><a class="fx-btn primary" href="${me ? '/settings/account' : '/'}">${me ? 'Go to Settings' : 'Sign in'}</a></div>`
+        <div class="fx-row"><a class="fx-btn primary" href="${me ? '/settings/account' : '/'}">${me ? 'Go to Settings' : 'Log in'}</a></div>`
       : `<header class="fx-head"><div class="fx-eye">Email confirmed</div><h1 class="fx-h1">You’re all set</h1>
         <p class="fx-lede"><b dir="ltr">${esc(r.email)}</b> is now the email for <b>@${esc(r.username)}</b>. If you ever forget your password, choose “Forgot your password?” when you sign in, and we’ll send a link there.</p></header>
         <div class="fx-row"><a class="fx-btn primary" href="/">Continue</a></div>`, 'fx-auth');
@@ -352,7 +352,7 @@
     keyHold = true;
     fresh();
     shell(`<header class="fx-head"><div class="fx-eye">${isNew ? progress(2) : 'Password reset'}</div><h1 class="fx-h1">Your recovery key</h1>
-      <p class="fx-lede">${isNew ? 'If you ever forget your password, this key and your username get you back in.' : 'Your password is changed, and you’re signed out everywhere else. Your old recovery key is used up; here’s a new one.'} Save it now. You’ll only see it once.</p></header>
+      <p class="fx-lede">${isNew ? 'Use this key with your username to reset your password.' : 'Your password has changed. We’ve logged you out on your other devices. This key replaces your previous one.'} Copy or download it now. You’ll only see it once.</p></header>
       <section class="fx-card ac-key"><code class="ac-keybig" dir="ltr">${esc(rk)}</code>
         <div class="fx-row"><button type="button" class="fx-btn" data-kcopy>Copy</button><button type="button" class="fx-btn" data-kdl>Download as a text file</button></div>
         <label class="fx-check"><input type="checkbox" data-kok> I’ve saved my recovery key somewhere safe</label>
