@@ -50,7 +50,7 @@ const B = 'http://localhost:8790';
     await p.reload();
     await p.waitForSelector('.fx-hero');
     assert.deepEqual(await box('.cinema-nav'),before);
-    assert.ok((await box('.fx-hero')).y>=before.y+before.height);
+    assert.equal((await box('.fx-hero')).y,before.y+before.height);
     await p.goto(B+'/settings');
     const pref='[data-cfg="cfg:appearance"]';
     await p.selectOption(pref,'dark');

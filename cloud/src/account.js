@@ -85,7 +85,7 @@ function fxAccount(CS, o) {
   // an email for password resets (when the site can send email): add it, confirm it by the link, change or remove it
   function emailPart() {
     const me = CS.me() || {}, v = st.emVals, has = me.email || me.emailPending;
-    let h = `<div class="ac-sub" id="ac-email"><h3>Email</h3><p class="fx-muted">Only for resetting your password if you forget it. Nobody else sees it, and ${esc(siteName())} won’t send you anything else.</p>`;
+    let h = `<div class="ac-sub" id="ac-email"><h3>Email</h3><p class="fx-muted">We use your email for verification and password resets. It never appears on your profile.</p>`;
     if (me.email) h += `<p class="ac-em"><b dir="ltr">${esc(me.email)}</b> <span class="fx-ok">Confirmed</span></p>`;
     if (me.emailPending) h += `<p class="fx-note busy">We sent a link to <b dir="ltr">${esc(me.emailPending)}</b>. Open it to confirm the address${me.email ? '; until then, reset links go to ' + esc(me.email) : ''}. Not there? Check your spam folder, or send it again.</p>`;
     if (st.emAsk === 'set') h += `<form class="fx-form ac-form" data-ac-em="set" novalidate>
@@ -197,7 +197,7 @@ function fxAccount(CS, o) {
         <dt>How do screenings work?</dt><dd>In Discuss, choose + New → Schedule a screening. Everyone watches their own copy of the film and returns to the same page for the conversation. Times are local to each member.</dd>
         <dt>What does Following show?</dt><dd>In Discuss, Following shows topics started by people you follow and conversations you’ve chosen to follow individually. For recent diary entries, reviews and public lists, open Activity on Home.</dd>
         <dt>Can I bring my Letterboxd history?</dt><dd>Yes. On Letterboxd: Settings → Data → Export your data. Then here: Settings → Letterboxd, and choose the .zip. Your diary, ratings, likes and watchlist come in. Doing it again later adds only what’s new.</dd>
-        <dt>How do I invite a friend?</dt><dd>Open the menu under your picture and choose Invite friends. Each link works for one person, for two weeks.</dd>
+        <dt>How do I invite a friend?</dt><dd>Open the menu under your picture and choose Invite friends. You’ll find the link to share there.</dd>
         <dt>I forgot my password.</dt><dd>On the sign-in page, choose “Forgot your password?”. If your account has a confirmed email, we’ll send a link; if not, use your recovery key.</dd>
         <dt>Who can see my diary?</dt><dd>Only you, unless you make your profile public in Settings → Privacy. You can keep your diary or watchlist private even then.</dd>
         <dt>It says “not synced”.</dt><dd>You’re probably offline. Keep going: everything is saved on this device and goes to your account when you’re back online.</dd>

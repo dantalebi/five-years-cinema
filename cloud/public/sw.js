@@ -1,6 +1,6 @@
 // Offline shell: the app's own files come from the cache; posters and fonts are kept once fetched.
 // GitHub and TMDB API calls always go to the network.
-const V = 'fd-e951979d20c9';
+const V = 'fd-c4ca330e1345';
 const SHELL = ["/", "/config.js", "/brand.js", "/store.js", "/posters.js", "/fxcal.js", "/focus.js", "/diary.js", "/fxlb.js", "/play.js", "/statistics.js", "/wrapped.js", "/share.js", "/fxlist.js", "/cloudsync.js", "/nav.js", "/catalog.js", "/atlas.js", "/geography.js", "/programmes.js", "/recommender.js", "/recommendations.js", "/friends.js", "/search.js", "/discuss.js", "/home.js", "/lists.js", "/popular.js", "/admin.js", "/invites.js", "/news.js", "/planmap.js", "/discover.js", "/filmpage.js", "/planner.js", "/avatar.js", "/account.js", "/cloud.js", "/theme.js", "/focus.css", "/app.css", "/sample-plan.json", "/manifest.webmanifest", "/icon.svg", "/icon32.png", "/apple-touch-icon.png", "/icon192.png", "/icon512.png", "/maskable512.png"];
 // fetch past the browser's HTTP cache, so a new version never stores a file from the previous one
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())); });

@@ -1,6 +1,6 @@
 /* One frame across the five sections. The masthead scrolls with the page. */
 #root .fx.fx-app{
-  --reading:720px;--frame:1100px;--gutter:clamp(16px,3vw,32px);
+  --reading:720px;--frame:1000px;--section-gap:clamp(18px,2.4vw,22px);row-gap:var(--section-gap);--gutter:clamp(16px,3vw,32px);
   max-width:var(--frame);grid-template-columns:minmax(0,1fr);
   padding-inline:max(var(--gutter),env(safe-area-inset-left),env(safe-area-inset-right))
 }
@@ -34,25 +34,40 @@
 /* Top navigation is separate from the persistent diary controls. */
 .fx.fx-app > .fx-topbar.cinema-nav,.fx.fx-app.fx-withbd > .fx-topbar.cinema-nav:not(.fx-hero){
   position:relative;inset:auto;z-index:61;display:flex;align-items:center;gap:12px;
-  margin:0;padding:6px 0 10px;border-bottom:1px solid var(--line);background:var(--bg)}
+  margin:0;padding:1px 0 5px;border-bottom:1px solid var(--line);background:var(--bg)}
 .fx.fx-app.fx-withbd > .fx-topbar.cinema-nav:not(.fx-hero){order:-1;grid-row:1}
 .fx.fx-app.fx-withbd > .fx-hero{grid-row:2}
 .fx .cinema-nav .av-top{position:relative;inset:auto}
 .fx .cinema-nav .fx-brand{color:var(--ink);filter:none;margin-inline-end:auto}
 .fx .cinema-nav nav{display:flex;align-items:center;gap:8px}
-.fx .cinema-nav nav button{display:inline-flex;align-items:center;gap:6px;font:600 14px var(--text);border:0;cursor:pointer;justify-content:center;padding:0 12px;min-height:44px;border-radius:10px}
+.fx .cinema-nav nav button{display:inline-flex;align-items:center;gap:6px;font:600 14px var(--text);border:0;cursor:pointer;justify-content:center;padding:0 9px;min-height:44px;border-radius:8px;position:relative;isolation:isolate}
 .cinema-nav nav svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
 .fx .cinema-nav button:hover{background:var(--sunk)}
 .fx.fx-app:has(>.cinema-nav) > header.fx-head{padding-inline-end:0}
-#root .fx.fx-app:has(> .cinema-nav){padding-top:max(10px,env(safe-area-inset-top))}
+#root .fx.fx-app:has(> .cinema-nav){padding-top:max(5px,env(safe-area-inset-top))}
 .fx .cinema-nav .fx-brand,.fx .cinema-nav .av-me{min-height:44px;min-width:44px}
 .fx .cinema-nav :focus-visible{outline:2px solid var(--osd);outline-offset:2px}
 .fx .cinema-nav .av-menu{max-height:calc(100dvh - 156px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-.fx .cinema-nav [data-find-film]{color:var(--ink);background:var(--sunk);min-width:44px}
-.fx .cinema-nav [data-find-film]:hover{background:var(--line)}
+.fx .cinema-nav [data-find-film]{color:var(--ink);background:transparent;min-width:40px}
+.fx .cinema-nav [data-find-film]:hover{background:transparent;color:var(--osd)}
 .fx .cinema-nav [data-find-film] svg{width:20px;height:20px;stroke-linecap:round}
-@media(min-width:701px){.fx .cinema-nav [data-find-film]{width:clamp(150px,18vw,220px)}}
-.fx .cinema-nav button[data-qlog]{background:var(--osd);color:var(--on-osd);gap:4px;min-width:69px}
+/* Let all three stills start at the same edge, below the controls. */
+.fx.fx-app > :is(.dx-bd,.fx-hero),.fx-app > .pf-host:has(.fx-hero){margin-top:calc(-1 * var(--section-gap))}
+.fx.fx-app > .dx-bd{margin-bottom:clamp(-150px,-14vw,-72px)}
+body:has(.fx-app > .dx-bd){overflow-x:clip}
+.fx-app:has(> .dx-bd,> .fx-hero,> .pf-host .fx-hero) > .cinema-nav{border-bottom-color:transparent}
+.fx .fx-favs{width:100%;max-width:480px}
+.fx .fx-bdprev{width:100%;max-width:none;aspect-ratio:var(--frame-ratio,16/9)}
+.fx .fx-hero img,.fx .fx-bdprev img{object-position:var(--bx,50%) var(--by,30%);transform-origin:var(--bx,50%) var(--by,30%);transform:scale(var(--bz,1))}
+.bd-editor{display:grid;gap:12px}
+.bd-editor .fx-bdprev{cursor:grab;touch-action:none;user-select:none}
+.bd-editor .fx-bdprev:active{cursor:grabbing}
+.bd-editor label{display:grid;grid-template-columns:86px 1fr;align-items:center;font-size:14px}
+.bd-editor input[type=range]{width:100%;accent-color:var(--osd);min-height:32px}
+@media(min-width:900px){.fx-app .dx-fh{grid-template-columns:144px minmax(0,1fr)}}
+
+.fx .cinema-nav button[data-qlog]{background:transparent;color:var(--on-osd);gap:3px;min-width:58px}
+.fx .cinema-nav button[data-qlog]::before{content:"";position:absolute;inset:6px 0;border-radius:8px;background:var(--osd);z-index:-1}
 .fx .cinema-nav button[data-qlog]:hover{filter:brightness(.93)}
 .cinema-nav [data-qlog] b{font:400 20px/1 var(--text)}
 @media(max-width:700px){
@@ -195,3 +210,10 @@ dialog.search-box[open]{display:grid;grid-template-rows:auto minmax(0,1fr);paddi
 .fx-actv.feed-list .fx-ab{grid-column:1/-1}
 .hm-chw .dx-ct,.hm-chw .dx-cy{display:flex;align-items:center;height:1lh}
 .hm-chw .sk-t,.hm-chw .sk-y{margin-top:0}
+/* Back and sequence controls share the still's row without shifting its top. */
+.fx.fx-app > .dx-head:has(+ .dx-bd),.fx.fx-app > .dx-head + .dx-bd{grid-area:2/1}
+.fx.fx-app > .dx-head:has(+ .dx-bd){align-self:start;margin-top:-8px}
+.fx .dx-head:has(+ .dx-bd) :is(.fx-bk,.fp-seq){background:color-mix(in srgb,var(--bg) 92%,transparent);border-radius:8px;padding-inline:10px}
+.fx-app:has(> .dx-bd) > .cinema-nav{grid-area:1/1}
+.fx-app:has(> .dx-bd) > .fx-qlog{grid-area:2/1}
+.fx.fx-app > .fx-qlog + .dx-head:has(+ .dx-bd),.fx.fx-app > .fx-qlog + .dx-head + .dx-bd{grid-row:3}

@@ -22,7 +22,9 @@ run() {
   log="$OUT/$name.log"
   echo "== $name"
   : > "$OUT/$name.server.log"
-  node test/server.mjs 8790 >> "$OUT/$name.server.log" 2>&1 &
+  local policy=legacy
+  if [[ "$name" == feat_verification.cjs ]]; then policy=email; fi
+  SIGNUP_POLICY=$policy node test/server.mjs 8790 >> "$OUT/$name.server.log" 2>&1 &
   pid=$!
   for i in {1..100}; do
     if grep -q 'film-diary local' "$OUT/$name.server.log"; then break; fi

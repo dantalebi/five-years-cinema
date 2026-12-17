@@ -28,7 +28,7 @@ const DB = {
     catch (e) { sql.exec('ROLLBACK'); throw e; }
   },
 };
-const env = {DB, TMDB_TOKEN: 'test-token', SIGNUP_CODE: process.env.SIGNUP_CODE || '', POP_TTL: process.env.POP_TTL || '0', OWNER: process.env.OWNER || 'boss',
+const env = {DB, SIGNUP_POLICY: process.env.SIGNUP_POLICY || 'legacy', TMDB_TOKEN: 'test-token', SIGNUP_CODE: process.env.SIGNUP_CODE || '', POP_TTL: process.env.POP_TTL || '0', OWNER: process.env.OWNER || 'boss',
   // email through a stand-in for Resend: what was sent is at /__mail (MAIL=0: no email set up)
   RESEND_API_KEY: process.env.MAIL === '0' ? '' : 'test-resend', MAIL_FROM: 'TVC15 <hello@tvc15.test>'};
 const OUTBOX = []; let mailFails = false;

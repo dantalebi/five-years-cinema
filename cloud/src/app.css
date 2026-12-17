@@ -189,10 +189,6 @@ html{scroll-padding-top:70px}
 .st-credits small{display:block;color:var(--muted);margin-top:6px}
 .st-credits ul{padding:0;margin:0;list-style:none}
 .st-credits li{padding:10px 0;border-bottom:1px solid var(--line)}
-/* Keep the film still behind the navigation regardless of the header height. */
-.fx-app:has(> .dx-bd) > .dx-bd{position:absolute;top:0;left:50%;width:100vw;margin:0;transform:translateX(-50%)}
-.fx-app:has(> .dx-bd) > .cinema-nav{background:color-mix(in srgb,var(--bg) 87%,transparent);backdrop-filter:blur(14px)}
-.fx-app > .dx-bd + .dx-fh{margin-top:clamp(18px,calc(52vw - 230px),175px)}
 
 /* Discover and the film page share the same quiet reading controls. */
 .rc-tabs {display:flex;gap:24px;border-bottom:1px solid var(--line)}

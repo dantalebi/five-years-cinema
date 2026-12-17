@@ -4,6 +4,13 @@
 // Everything you change goes to the site's server (CloudSync) and comes back on your other devices.
 (function () {
   let root = document.getElementById('root'), FX = null, PF = null, kind = '', sig = '', busy = false;
+  // The preview has the same proportions as the full-width still, even after rotation.
+  function sizeBackdrop() {
+    const w = innerWidth, height = w >= 1000 ? Math.min(330,innerHeight*.46) : Math.min(460,w*.48);
+    document.documentElement.style.setProperty('--frame-ratio', String(w/Math.max(230,height)));
+  }
+  sizeBackdrop();
+  window.addEventListener('resize',sizeBackdrop);
   const C = typeof FY_CONFIG !== 'undefined' ? FY_CONFIG : {};
   const S = {all: () => Store.data, set: (k, v) => Store.set(k, v)};
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -59,17 +66,19 @@
   };
 
   // ================= signed out =================
+  let proof = null;
   let authMode = 'in', authNote = '', cfg = null, join = null, authVals = {}, authField = '';  // join: an invite link being used ({code, by})
   const progress = step => `<div class="join-steps" aria-label="Step ${step} of 3">${['Account','Recovery','First steps'].map((label,i)=>`<span ${i+1===step?'aria-current="step"':''} class="${i<step?'reached':''}">${label}</span>`).join('')}</div>`;
   async function authScreen() {
     fresh();
-    if (!cfg) { const r = await CloudSync.config(); cfg = r.ok ? r.j : {}; }
+    if (!cfg) { const r = await CloudSync.config(); cfg = r.ok ? r.j : {verification:true,mail:false}; }
     const t = T(), up = authMode === 'up';
     if (authMode === 'rec') { recoverScreen(); return; }
     // an error belongs to the field it's about: said under it, and the field marked
     const bad = k => authField === k && authNote ? ' aria-invalid="true"' : '';
     const fieldNote = k => authField === k && authNote ? `<small class="fx-ferr" role="alert">${esc(authNote)}</small>` : (k === 'u' && up ? '<small class="fx-fhint" data-uhint hidden></small>' : '');
     // an invite link: who it's from (or that it's no good); sign-ups closed; where to ask for an invite
+    if (cfg.verification && join) { join = null; history.replaceState(null,'','/'); }
     if (join && join.by === undefined) { const r = await CloudSync.invites.who(join.code); join.by = r.ok ? r.j.by : null; }
     const inviter = join && join.by ? `<p class="fx-card au-inv">${typeof fxAvatar === 'function' ? fxAvatar(join.by.username, join.by.name, join.by.av, 'm') : ''}<span><b dir="auto">${esc(join.by.name || '@' + join.by.username)}</b> invited you to ${esc(C.siteName || 'TVC15')}. Choose a username and a password, and you’re in.</span></p>`
       : join ? `<p class="fx-note bad au-inv">This invite link doesn’t work any more: it’s been used, taken back or it’s expired. Ask for a new one.</p>` : '';
@@ -88,25 +97,34 @@
       root.addEventListener('click', e => {
         const mode = e.target.closest('[data-amode]')?.dataset.amode;
         if (!mode) return;
-        authMode = mode; authNote = ''; authField = ''; authVals = {};
+        proof = null; authMode = mode; authNote = ''; authField = ''; authVals = {};
         window.scrollTo(0,0);
         authScreen();
       });
     };
+    if (up && cfg.verification && !cfg.mail) {
+      renderAccess('<p class="fx-muted">We can’t send verification codes right now. Please try again later.</p>');
+      return;
+    }
     if (closed) {
       renderAccess(`<p class="fx-muted">Registration is currently closed.${contact ? ' You can '+contact.replace(/^, or /,'')+'.' : ''}</p>`);
       return;
     }
+    const verify = up && cfg.verification;
     renderAccess(`${up ? inviter : ''}
       <form class="fx-card fx-authf" data-auth="${authMode}" novalidate>
         <label class="fx-field"><span>${t.user}</span><input name="u" type="text" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required maxlength="24" placeholder="${esc(t.userPh)}"${bad('u')}>${fieldNote('u')}</label>
         ${up ? `<label class="fx-field"><span>${t.name}</span><input name="n" type="text" dir="auto" maxlength="60" autocomplete="name" placeholder="${esc(t.namePh)}"></label>` : ''}
         <label class="fx-field"><span>${up ? t.passNew : t.pass}</span><input name="p" type="password" dir="ltr" autocomplete="${up ? 'new-password' : 'current-password'}" required ${up ? 'minlength="8"' : ''}${bad('p')}>${fieldNote('p')}</label>
-        ${up && cfg.mail ? `<label class="fx-field"><span>Email <span class="au-optl">(optional)</span></span><input name="e" type="email" dir="ltr" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254"${bad('e')}>${fieldNote('e') || '<small class="fx-fsub">Only to reset your password if you forget it. Nobody else sees it.</small>'}</label>` : ''}
+        ${up && cfg.mail ? `<label class="fx-field"><span>Email ${verify ? '' : '<span class="au-optl">(optional)</span>'}</span><input name="e" ${verify ? 'required' : ''} ${proof ? 'readonly' : ''} type="email" dir="ltr" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254"${bad('e')}>${fieldNote('e') || (verify ? '<small class="fx-fsub">For verification and password resets. Your email stays private.</small>' : '<small class="fx-fsub">Only to reset your password if you forget it. Nobody else sees it.</small>')}</label>` : ''}
+        ${verify && proof ? `<label class="fx-field"><span>Verification code</span>
+          <input name="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required ${bad('pin')}>
+          ${fieldNote('pin') || '<small>Check your inbox for the six-digit code. It expires in 10 minutes.</small>'}</label>
+          <div class="fx-row"><button type="button" class="fx-link" data-resend>Resend code</button><button type="button" class="fx-link" data-edit-email>Change email</button></div>` : ''}
         ${up && cfg.code && !join ? `<label class="fx-field"><span>${t.code}</span><input name="c" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" required${bad('c')}>${fieldNote('c')}</label>` : ''}
         ${up && join ? `<input type="hidden" name="c" value="${esc(join.code)}">` : ''}
         ${up ? `<label class="fx-check"><input type="checkbox" name="pub" ${authVals.pub === false ? '' : 'checked'}> ${t.pub}</label>` : ''}
-        <div class="fx-row"><button type="submit" class="fx-btn primary">${up ? t.make : t.go}</button></div>
+        <div class="fx-row"><button type="submit" class="fx-btn primary">${verify && !proof ? 'Send verification code' : up ? t.make : t.go}</button></div>
         ${authNote && !authField ? `<p class="fx-note ${authNote === t.working ? 'busy' : 'bad'}">${esc(authNote)}</p>` : ''}
         ${up ? '' : `<p class="fx-small"><button type="button" class="fx-link" data-amode="rec">Forgot password?</button></p>`}
         ${up ? `<p class="fx-muted fx-small">${t.privacy}</p>` : ''}
@@ -118,6 +136,16 @@
     if (authField && F.elements[authField]) { const el = F.elements[authField]; el.focus(); if (el.select && authField !== 'p') el.select(); }
     // fixing the field clears its error; a username's rules are said while it's typed, before anything is sent
     if (authField && F.elements[authField]) F.elements[authField].addEventListener('input', () => { const el = F.elements[authField], n = el && el.closest('label').querySelector('.fx-ferr'); if (n) n.remove(); if (el) el.removeAttribute('aria-invalid'); }, {once: true});
+    if (verify && proof) {
+      if (!authField) F.elements.pin.focus();
+      F.querySelector('[data-edit-email]').onclick = () => {
+        for (const k of ['u','p','n']) authVals[k] = F.elements[k].value;
+        authVals.pub = F.elements.pub.checked;
+        proof = null; authNote = authField = ''; authScreen();
+        root.querySelector('[name=e]')?.focus();
+      };
+      F.querySelector('[data-resend]').onclick = () => { F.dataset.resend = 'yes'; F.requestSubmit(); };
+    }
     const uh = F.querySelector('[data-uhint]');
     if (uh) F.elements.u.addEventListener('input', () => {
       const v = F.elements.u.value, ch = /[^A-Za-z0-9_]/.exec(v);
@@ -128,6 +156,8 @@
       e.preventDefault();
       const f = e.target, u = f.elements.u.value.trim().toLowerCase(), p = f.elements.p.value, t2 = T();
       // what was typed stays typed, whatever goes wrong
+      const resend = f.dataset.resend === 'yes';
+      delete f.dataset.resend;
       const em = f.elements.e ? f.elements.e.value.trim() : '';
       authVals = {pub: f.elements.pub?.checked ?? authVals.pub, u: f.elements.u.value, n: f.elements.n ? f.elements.n.value : '', e: em, c: f.elements.c && f.elements.c.type !== 'hidden' ? f.elements.c.value : '', p};
       if (authMode === 'up' && !/^[a-z0-9_]{3,24}$/.test(u)) { authNote = CloudSync.say('username'); authField = 'u'; authScreen(); return; }
@@ -137,25 +167,34 @@
         authScreen(); return;
       }
       if (authMode === 'up' && p.length < 8) { authNote = t2.short; authField = 'p'; authScreen(); return; }
-      if (authMode === 'up' && em && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { authNote = CloudSync.say('email'); authField = 'e'; authScreen(); return; }
+      if (authMode === 'up' && (verify || em) && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { authNote = CloudSync.say('email'); authField = 'e'; authScreen(); return; }
       const note = f.querySelector('.fx-note') || f.appendChild(Object.assign(document.createElement('p'), {className: 'fx-note busy'}));
       note.className = 'fx-note busy'; note.textContent = t2.working; note.setAttribute('role', 'status');
       // still waiting after a while: say why, and that waiting is fine
       const slowT = setTimeout(() => { note.textContent = 'Still working… TVC15 is slow right now. You can wait: nothing you typed is lost.'; }, 8000);
       f.querySelectorAll('input, button').forEach(x => { x.disabled = true; });
       const name = authMode === 'up' ? f.elements.n.value.trim() : '', pub = authMode === 'up' && f.elements.pub.checked;
-      const err = authMode === 'up' ? await CloudSync.signup(u, p, name, f.elements.c ? f.elements.c.value.trim() : '', em) : await CloudSync.login(u, p);
+      if (verify && (!proof || resend)) {
+        const r = await CloudSync.signupCode(em);
+        clearTimeout(slowT);
+        if (!f.isConnected) return;
+        if (r.ok) { proof = r.j.challenge; authNote = authField = ''; }
+        else { authNote = CloudSync.say(r.code); authField = r.code === 'email' ? 'e' : ''; }
+        authScreen(); return;
+      }
+      const err = authMode === 'up' ? await CloudSync.signup(u, p, name, f.elements.c ? f.elements.c.value.trim() : '', em, proof, f.elements.pin?.value.trim()) : await CloudSync.login(u, p);
       clearTimeout(slowT);
       if (err) {
         const c = CloudSync.errCode();
         // an invite link that's been used up or taken back: the form asks for a code instead, with the reason under it
         if (c === 'code' && join) { join = null; history.replaceState(null, '', '/'); authField = cfg.code ? 'c' : ''; authNote = 'This invite link doesn’t work any more: it’s been used, taken back or it’s expired. Ask for a new one' + (cfg.code ? ', or type an invite code.' : '.'); authScreen(); return; }
-        authField = {username: 'u', taken: 'u', suspended: 'u', none: 'u', wrong: 'p', code: 'c', email: 'e'}[c] || '';
+        if (c === 'emailtaken') proof = null;
+        authField = {pin:'pin',emailtaken:'e',username: 'u', taken: 'u', suspended: 'u', none: 'u', wrong: 'p', code: 'c', email: 'e'}[c] || '';
         if (authField === 'c' && !f.elements.c) authField = '';
         if (c === 'wrong') authVals.p = '';  // a wrong password is typed again
         authNote = err; authScreen(); return;
       }
-      authNote = ''; authField = ''; authVals = {};
+      proof = null; authNote = ''; authField = ''; authVals = {};
       if (join) { join = null; history.replaceState(null, '', '/'); }
       await Store.load();
       if (authMode === 'up') {

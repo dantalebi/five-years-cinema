@@ -318,6 +318,15 @@ function fxFav(seen) { try { const a = JSON.parse(seen['cfg:fav'] || '[]'); retu
 const fxTmdbImg = p => p && /^\/[A-Za-z0-9._-]+$/.test(p) ? 'https://image.tmdb.org/t/p/w185' + p : '';
 const fxTmdbBd = (p, w) => p && /^\/[A-Za-z0-9._-]+$/.test(p) ? 'https://image.tmdb.org/t/p/' + (w || 'w1280') + p : '';
 // the profile backdrop: {p: TMDB still path, t: film title, y: year}
+// Keep the focal point fixed through zoom. Only bounded numbers enter the CSS.
+function fxCrop(bd) {
+  const num = (v, fallback, min, max) => Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
+  return {x:num(bd?.crop?.x,50,0,100), y:num(bd?.crop?.y,30,0,100), zoom:num(bd?.crop?.zoom,1,1,3)};
+}
+function fxCropStyle(bd) {
+  const {x,y,zoom} = fxCrop(bd);
+  return `--bx:${x}%;--by:${y}%;--bz:${zoom}`;
+}
 function fxBd(seen) { try { const o = JSON.parse(seen['cfg:bd'] || 'null'); return o && /^\/[A-Za-z0-9._-]+$/.test(o.p || '') ? o : null; } catch (e) { return null; } }
 function fxEntryId(k) {
   if (/^[a-z0-9-]+$/.test(k)) return k;
@@ -480,7 +489,7 @@ function mountFocus(root, D, S, opts) {
   const STK = {wl: 'ok', done: 'ok', dl: 'dl', need: 'need'};
   const dirName = i => L() === 'fa' ? F[i][2].split(', ').map(d => FA[d] || d).join('، ') : F[i][2];
   const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-  let listAll = false, listRm = '', listNote = null, listBusy = '', lbBusy = '', bdPick = null;
+  let listAll = false, listRm = '', listNote = null, listBusy = '', lbBusy = '', bdPick = null, bdDraft = null;
   let weekAll = false, weekKeep = {w: 0, ks: new Set()};  // films shown stay shown (ticking one doesn't make it vanish)  // a long week, folded: the films still to watch first (opts.weekFold films); all of them once asked
   let shown = null, pickK = null, altOpen = {}, view = opts.startView && (opts.tabs || []).some(x => x.id === opts.startView) ? opts.startView : 'week', note = {}, picker = null, diaryYear = null, calOpen = false, tmTimer = null, flash = '', just = '', sset = '';
 
@@ -858,7 +867,15 @@ function mountFocus(root, D, S, opts) {
   }
   function bdField() {
     const t = T(), bd = fxBd(seen());
-    let h = bd ? `<div class="fx-bdprev"><img alt="" src="${fxTmdbBd(bd.p, 'w780')}"><span>${esc(bd.t || '')}${bd.y ? ' (' + bd.y + ')' : ''}</span></div>` : '';
+    if (bdDraft) {
+      const slider = (k,label,min,max,step) => `<label>${label}<input type="range" min="${min}" max="${max}" step="${step}" data-crop="${k}" value="${bdDraft.crop[k]}"></label>`;
+      return `<div class="bd-editor">
+        <div class="fx-bdprev" style="${fxCropStyle(bdDraft)}"><img draggable="false" alt="Backdrop preview" src="${fxTmdbBd(bdDraft.p)}"></div>
+        <small>Drag the still to reframe it. Zoom in for more room to move.</small>
+        ${slider('zoom','Zoom',1,3,.01)}${slider('x','Horizontal',0,100,1)}${slider('y','Vertical',0,100,1)}
+        <div class="fx-row"><button type="button" class="fx-btn primary" data-bdsave>Save framing</button><button type="button" class="fx-btn" data-bdreset>Reset</button><button type="button" class="fx-link" data-bdclose>Cancel</button></div></div>`;
+    }
+    let h = bd ? `<div class="fx-bdprev" style="${fxCropStyle(bd)}"><img alt="" src="${fxTmdbBd(bd.p, 'w780')}"><span>${esc(bd.t || '')}${bd.y ? ' (' + bd.y + ')' : ''}</span></div>` : '';
     if (picker && picker.bd) h += pickerBox();
     else if (bdPick) {
       h += `<div class="fx-pph"><span class="fx-eye">${esc(t.bdFrom(bdPick.t))}</span><button type="button" class="fx-link" data-bdclose>${t.cancel}</button></div>`;
@@ -866,7 +883,7 @@ function mountFocus(root, D, S, opts) {
       else if (bdPick.err) h += `<p class="fx-note bad">${t.imgsFail}</p>`;
       else if (!bdPick.list.length) h += `<p class="fx-muted">${t.bdNone}</p>`;
       else h += `<div class="fx-bdgrid">${bdPick.list.map(x => `<button type="button" class="fx-bdg${bd && bd.p === x ? ' on' : ''}" data-bdpick="${esc(x)}"><img alt="" loading="lazy" src="${fxTmdbBd(x, 'w300')}"></button>`).join('')}</div>`;
-    } else h += `<div class="fx-row"><button type="button" class="fx-btn" data-bdopen${posterOn() ? '' : ' disabled'}>${bd ? t.bdChange : t.bdChoose}</button>${bd ? `<button type="button" class="fx-link" data-bdrm>${t.bdRemove}</button>` : ''}</div>`;
+    } else h += `<div class="fx-row"><button type="button" class="fx-btn" data-bdopen${posterOn() ? '' : ' disabled'}>${bd ? t.bdChange : t.bdChoose}</button>${bd ? `<button type="button" class="fx-btn" data-bdedit>Reframe</button><button type="button" class="fx-link" data-bdrm>${t.bdRemove}</button>` : ''}</div>`;
     return h;
   }
   function favTiles() {
@@ -1022,6 +1039,7 @@ function mountFocus(root, D, S, opts) {
   }
   let viewShown = null, pickShown = false, routing = false;
   function render() {
+    if (view !== 'settings' || (sset && sset !== 'profile')) bdDraft = bdPick = null;
     applyLang();
     if (opts.theme) opts.theme.apply(seen()['cfg:appearance']);
     if (!valid(view)) view = 'week';
@@ -1032,7 +1050,7 @@ function mountFocus(root, D, S, opts) {
     if (picker && picker.log && view !== 'diary') html = `<section class="fx-card fx-qlog">${pickerBox()}</section>` + html;
     const bd = view === 'week' ? fxBd(seen()) : null, chg = view !== viewShown;
     const top = opts.brand ? opts.brand(view, gear()) : gear(), y0 = window.scrollY;
-    root.innerHTML = `<div data-screen="${esc(view)}" class="fx fx-app${posterOn() ? ' fx-hasp' : ''}${bd ? ' fx-withbd' : ''}${chg && viewShown !== null ? ' fx-chan' : ''}" dir="${L() === 'fa' ? 'rtl' : 'ltr'}" lang="${L()}">${bd ? `<div class="fx-hero" aria-hidden="true"><img alt="" src="${fxTmdbBd(bd.p)}" srcset="${fxTmdbBd(bd.p, 'w780')} 780w, ${fxTmdbBd(bd.p)} 1280w" sizes="100vw" decoding="async"></div>` : ''}${top}${html}${view === 'week' && !opts.homeExtra ? foot() : ''}${tabbar()}</div>`;
+    root.innerHTML = `<div data-screen="${esc(view)}" class="fx fx-app${posterOn() ? ' fx-hasp' : ''}${bd ? ' fx-withbd' : ''}${chg && viewShown !== null ? ' fx-chan' : ''}" dir="${L() === 'fa' ? 'rtl' : 'ltr'}" lang="${L()}">${bd ? `<div class="fx-hero" style="${fxCropStyle(bd)}" aria-hidden="true"><img alt="" src="${fxTmdbBd(bd.p)}" srcset="${fxTmdbBd(bd.p, 'w780')} 780w, ${fxTmdbBd(bd.p)} 1280w" sizes="100vw" decoding="async"></div>` : ''}${top}${html}${view === 'week' && !opts.homeExtra ? foot() : ''}${tabbar()}</div>`;
     // the set switches on once per visit (not on every reload); after that, changing screens changes channel
     if (chg && opts.flip !== false && (!opts.primaryNav || viewShown === null)) { let on = viewShown === null; if (on) { try { on = !sessionStorage.getItem('fx-on'); sessionStorage.setItem('fx-on', '1'); } catch (e) {} } if (on || viewShown !== null) fxFlip(on); }
     if (just) { const c = root.querySelector('.fx-i[data-k="' + CSS.escape(just) + '"] .fx-chk[aria-pressed="true"]'); if (c) c.classList.add('just'); just = ''; }
@@ -1404,7 +1422,31 @@ function mountFocus(root, D, S, opts) {
     });
   }
   const say = (k, cls, txt) => { note[k] = [cls, txt]; render(); };
+  function paintCrop() {
+    const frame = root.querySelector('.bd-editor .fx-bdprev');
+    if (!bdDraft || !frame) return;
+    for (const k of ['x','y','zoom']) root.querySelector('[data-crop='+k+']').value = bdDraft.crop[k];
+    frame.style.cssText = fxCropStyle(bdDraft);
+  }
+  root.addEventListener('pointerdown', e => {
+    const frame = e.target.closest('.bd-editor .fx-bdprev');
+    if (!frame || !bdDraft || !e.isPrimary || e.button !== 0) return;
+    const img = frame.querySelector('img'), w = frame.clientWidth, h = frame.clientHeight;
+    if (!img.naturalWidth) return;
+    const {x,y,zoom} = bdDraft.crop;
+    const scale = Math.max(w/img.naturalWidth,h/img.naturalHeight)*zoom;
+    const move = (start, delta, extra) => extra < 1 ? start : Math.round(Math.max(0,Math.min(100,start-100*delta/extra)));
+    frame.setPointerCapture(e.pointerId);
+    frame.onpointermove = ev => {
+      if (!bdDraft || ev.pointerId !== e.pointerId) return;
+      bdDraft.crop.x = move(x,ev.clientX-e.clientX,img.naturalWidth*scale-w);
+      bdDraft.crop.y = move(y,ev.clientY-e.clientY,img.naturalHeight*scale-h);
+      paintCrop();
+    };
+    frame.onlostpointercapture = () => { frame.onpointermove = null; };
+  });
   root.addEventListener('input', e => {
+    if (bdDraft && e.target.matches('[data-crop]')) { bdDraft.crop[e.target.dataset.crop] = +e.target.value; paintCrop(); return; }
     if (note.cfg && e.target.matches('[data-cfg]')) { delete note.cfg; const n = root.querySelector('[data-cfg-save] + .fx-note'); if (n) n.remove(); }
     if (!e.target.classList.contains('fx-pick-q') || !picker) return;
     picker.q = e.target.value;
@@ -1458,9 +1500,17 @@ function mountFocus(root, D, S, opts) {
     }
     if (t.dataset.open) { openSheet({ek: t.dataset.open}); return; }
     if (t.hasAttribute('data-bdopen')) { bdPick = null; picker = {q: '', focus: true, bd: true}; render(); return; }
-    if (t.hasAttribute('data-bdclose')) { bdPick = null; render(); return; }
+    if (t.hasAttribute('data-bdclose')) { bdDraft = bdPick = null; render(); return; }
     if (t.hasAttribute('data-bdrm')) { S.set('cfg:bd', null); render(); return; }
-    if (t.dataset.bdpick) { S.set('cfg:bd', JSON.stringify({p: t.dataset.bdpick, t: bdPick ? bdPick.t : '', y: bdPick ? bdPick.y : 0})); bdPick = null; render(); return; }
+    if (t.dataset.bdpick || t.hasAttribute('data-bdedit')) {
+      const old = fxBd(seen());
+      const chosen = t.dataset.bdpick ? {p:t.dataset.bdpick,t:bdPick?.t || '',y:bdPick?.y || 0} : old;
+      if (!chosen) return;
+      bdDraft = {...chosen,crop:fxCrop(chosen.p === old?.p ? old : null)};
+      render(); root.querySelector('.bd-editor')?.scrollIntoView({block:'nearest'}); return;
+    }
+    if (bdDraft && t.hasAttribute('data-bdreset')) { bdDraft.crop = fxCrop(null); paintCrop(); return; }
+    if (bdDraft && t.hasAttribute('data-bdsave')) { S.set('cfg:bd', JSON.stringify(bdDraft)); bdDraft = bdPick = null; render(); return; }
     if (t.hasAttribute('data-golist')) { view = 'list'; picker = {q: '', focus: true, list: true}; render(); return; }
     if (t.hasAttribute('data-ladd')) { picker = {q: '', focus: true, list: true}; listNote = null; render(); return; }
     if (t.hasAttribute('data-lall')) { listAll = true; render(); return; }

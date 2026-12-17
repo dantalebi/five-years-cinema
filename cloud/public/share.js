@@ -50,7 +50,7 @@ function fxProfile(root, id, focusId, opts) {
   const ago = iso => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return !isFinite(m) ? '' : faDigits(T().ago(m)); };
   const okPoster = p => typeof p === 'string' && /^https:\/\/image\.tmdb\.org\/t\/p\/w\d+\/[A-Za-z0-9._-]+$/.test(p);
   // the profile backdrop, like Letterboxd's: a still across the top, fading into the page
-  const hero = () => data && data.bd && okPoster(data.bd.p) ? `<div class="fx-hero" aria-hidden="true"><img alt="" src="${data.bd.p}" srcset="${data.bd.p.replace(/\/w\d+\//, '/w780/')} 780w, ${data.bd.p} 1280w" sizes="100vw" decoding="async"></div>` : '';
+  const hero = () => data && data.bd && okPoster(data.bd.p) ? `<div class="fx-hero" style="${fxCropStyle(data.bd)}" aria-hidden="true"><img alt="" src="${data.bd.p}" srcset="${data.bd.p.replace(/\/w\d+\//, '/w780/')} 780w, ${data.bd.p} 1280w" sizes="100vw" decoding="async"></div>` : '';
   const okSlug = l => typeof l === 'string' && /^[a-z0-9-]+$/.test(l);
   const okUrl = u => typeof u === 'string' && /^https:\/\/[^\s"<>]+$/.test(u);
   const stars = r => r ? '★'.repeat(Math.floor(r / 2)) + (r % 2 ? '½' : '') : '';

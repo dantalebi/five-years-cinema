@@ -46,7 +46,7 @@ function fxProfileData(D, seen, posterUrl) {
   ['bio', 'pron', 'loc'].forEach(k => { const v = String(seen['cfg:' + k] || '').trim().slice(0, k === 'bio' ? 300 : 60); if (v) out[k] = v; });
   const lbf = fxFriends(seen['cfg:lbf']); if (lbf.length) out.lbf = lbf;
   const bd = fxBd(seen);
-  if (bd) out.bd = {p: fxTmdbBd(bd.p), t: String(bd.t || '').slice(0, 120), y: +bd.y || 0};
+  if (bd) out.bd = {crop: fxCrop(bd), p: fxTmdbBd(bd.p), t: String(bd.t || '').slice(0, 120), y: +bd.y || 0};
   out.now = fxNow(D, seen, posterUrl);
   if (seen['cfg:pubdiary'] !== '0') Object.assign(out, fxDiarySnapshot(D, seen, posterUrl));
   out.fav = fxFav(seen).map(f => {

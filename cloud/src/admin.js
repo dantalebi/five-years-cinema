@@ -27,6 +27,9 @@ function fxAdmin(CS, o) {
   // who can join, and how
   function joining(j) {
     const S = j.settings || {}, inv = j.invites || [];
+    if (S.verification) return `<section class="fx-card ad-sec ad-join"><h2>Joining</h2>
+      ${seg('data-ad-mode',S.signup,[['open','Verified email'],['closed','Closed']])}
+      <p class="fx-muted">${S.mail ? 'New members confirm their email with a six-digit code.' : 'Registration is paused until email delivery is configured.'}</p></section>`;
     let h = `<section class="fx-card ad-sec ad-join"><h2>Joining</h2>
       ${seg('data-ad-mode', S.signup, [['open', 'Anyone'], ['invite', 'With an invite'], ['closed', 'Closed']])}
       <p class="fx-muted ad-help">${S.signup === 'open' ? 'Anyone who finds the site can make an account.' : S.signup === 'closed' ? 'Nobody new can join, not even with an invite.' : 'People join with the invite code below or with an invite link from a member.'}</p>`;

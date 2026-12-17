@@ -11,6 +11,8 @@
 import {discussionSchema, discussionWipe, discussions} from '../../lib/discuss.js';
 
 const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS signup_codes (address TEXT PRIMARY KEY, digest TEXT NOT NULL, expires INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS signup_expiry ON signup_codes(expires)`,
   ...discussionSchema,
   `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE, name TEXT NOT NULL DEFAULT '', pw TEXT NOT NULL, created INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, uid INTEGER NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL)`,
@@ -183,6 +185,8 @@ async function siteSettings(env) {
   rows.forEach(r => { S[r.k] = r.v; });
   const code = S.code !== undefined ? S.code : String(env.SIGNUP_CODE || '').trim();
   const signup = ['open', 'invite', 'closed'].includes(S.signup) ? S.signup : (code ? 'invite' : 'open');
+  // Older self-hosted installations can explicitly retain their invitation policy.
+  if (env.SIGNUP_POLICY !== 'legacy') return {signup:signup === 'closed' ? 'closed' : 'open', verification:true, mail:mailOn(env), invites:0, contact:S.contact || ''};
   return {signup, code, invites: S.invites !== undefined ? Math.max(0, Math.min(1000, +S.invites || 0)) : 3, contact: S.contact || ''};
 }
 const INVITE = /^[a-z0-9]{8,24}$/;
@@ -236,35 +240,83 @@ const noteError = (env, method, path, code, msg) => env.DB.prepare('INSERT INTO 
 const routes = [];
 const on = (method, pattern, fn, opt = {}) => routes.push({method, re: new RegExp('^' + pattern + '$'), fn, opt, label: method + ' ' + pattern.replace(/\(.*?\)(\{[^}]*\})?|\\\\[a-z]\{?[\d,]*\}?/g, '…')});
 
-on('GET', '/api/config', async (req, env) => { const S = await siteSettings(env); return json({code: S.signup === 'invite', closed: S.signup === 'closed', contact: S.contact, tmdb: !!env.TMDB_TOKEN, mail: mailOn(env)}); });
+on('GET', '/api/config', async (req, env) => { const S = await siteSettings(env); return json({verification:!!S.verification, code: S.signup === 'invite', closed: S.signup === 'closed', contact: S.contact, tmdb: !!env.TMDB_TOKEN, mail: mailOn(env)}); });
 // who an invite link is from, for the page it opens (nothing for a link that's no good)
 on('GET', '/api/invite/([a-z0-9]{8,24})', async (req, env, u, m) => {
   if (await limited(env.DB, 'invite:' + ip(req), 60, 36e5)) return fail('slow', 429);
   const i = await liveInvite(env, m[1]);
   return i ? json({by: {username: i.username, name: i.name || '', av: +i.av || 0}}) : fail('none', 404);
 }, {optionalAuth: true});
+// A short-lived proof bound to this address and browser challenge. Neither
+// the code nor the raw address is stored in the pending-signup table.
+const signupDigest = (env, address, challenge, pin) =>
+  sha256(JSON.stringify([env.PEPPER || env.RESEND_API_KEY, 'signup', address, challenge, pin]));
+on('POST', '/api/signup-code', async (req, env) => {
+  const S = await siteSettings(env);
+  if (!S.verification || S.signup === 'closed') return fail('closed',403);
+  if (!mailOn(env)) return fail('nomail',503);
+  const email = cleanEmail((await body(req,500)).email);
+  if (!email) return fail('email',400);
+  const address = await sha256(email);
+  if (await limited(env.DB,'pin-ip:'+ip(req),12,36e5) ||
+      await limited(env.DB,'pin-hour:'+address,4,36e5) ||
+      await limited(env.DB,'pin-minute:'+address,1,6e4)) return fail('slow',429);
+  const challenge = b64url(crypto.getRandomValues(new Uint8Array(24)));
+  let n;
+  do { n = crypto.getRandomValues(new Uint32Array(1))[0]; } while (n >= 4294000000);
+  const pin = String(n % 1000000).padStart(6,'0');
+  const digest = await signupDigest(env,address,challenge,pin);
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM signup_codes WHERE expires <= ?').bind(Date.now()),
+    env.DB.prepare('INSERT OR REPLACE INTO signup_codes(address,digest,expires,attempts) VALUES (?,?,?,0)').bind(address,digest,Date.now()+600000)
+  ]);
+  try {
+    await sendMail(env,email,'Your '+siteName(env)+' verification code',
+      `Enter ${pin} to confirm your email address on ${siteName(env)}. This code expires in 10 minutes. If you didn’t request it, you can ignore this message.`);
+  } catch {
+    await env.DB.prepare('DELETE FROM signup_codes WHERE digest=?').bind(digest).run();
+    await noteError(env,'POST','/api/signup-code','mail','Verification message failed');
+    return fail('mailfail',503);
+  }
+  return json({challenge});
+});
+async function consumeSignupCode(env,email,b) {
+  if (!/^[0-9]{6}$/.test(b.pin) || !/^[A-Za-z0-9_-]{32}$/.test(b.challenge)) return false;
+  const address = await sha256(email);
+  const digest = await signupDigest(env,address,b.challenge,b.pin);
+  // Matching and consuming are one statement, even for simultaneous retries.
+  const used = await env.DB.prepare('DELETE FROM signup_codes WHERE address=? AND digest=? AND expires>? AND attempts<5 RETURNING address')
+    .bind(address,digest,Date.now()).first();
+  if (!used) await env.DB.prepare('UPDATE signup_codes SET attempts=attempts+1 WHERE address=? AND attempts<5').bind(address).run();
+  return !!used;
+}
 on('POST', '/api/signup', async (req, env, ctx) => {
   const b = await body(req, 2000), username = String(b.username || '').toLowerCase().trim(), key = String(b.key || '');
   // who can join: anyone, people with the code or an invite link, or (closed) nobody new
-  const S = await siteSettings(env), given = String(b.code || '').trim(), invite = await liveInvite(env, given.toLowerCase());
+  const S = await siteSettings(env), given = String(b.code || '').trim(), invite = S.verification ? null : await liveInvite(env, given.toLowerCase());
   if (S.signup === 'closed') return fail('closed', 403);
   if (S.signup === 'invite' && !invite && !(S.code && same(given, S.code))) return fail('code', 403);
+  const email = mailOn(env) ? cleanEmail(b.email) : '';
+  if (S.verification && !mailOn(env)) return fail('nomail',503);
+  if (S.verification && !email) return fail('email',400);
   if (!USERNAME.test(username) || RESERVED.has(username)) return fail('username', 400);
   if (!KEY.test(key)) return fail('key', 400);
-  if (await limited(env.DB, 'signup:' + ip(req), 5, 36e5)) return fail('slow', 429);
+  if (await limited(env.DB, 'signup:' + ip(req), S.verification ? 25 : 5, 36e5)) return fail('slow', 429);
   const taken = await env.DB.prepare('SELECT 1 FROM users WHERE username = ?').bind(username).first();
   if (taken) return fail('taken', 409);
+  if (S.verification && !await consumeSignupCode(env,email,b)) return fail('pin',400);
   const name = String(b.name || '').trim().slice(0, 60);
   const rk = newRecoveryKey();
   // an invite is used up as the account is made (two people racing for the last use: one of them gets it)
   if (invite) { const t = await env.DB.prepare('UPDATE invites SET uses = uses + 1 WHERE code = ? AND uses < max AND revoked = 0 RETURNING code').bind(invite.code).first(); if (!t && S.signup === 'invite' && !(S.code && same(given, S.code))) return fail('code', 403); }
-  const r = await env.DB.prepare('INSERT INTO users (username, name, pw, created, rk, invited_by) VALUES (?, ?, ?, ?, ?, ?) RETURNING id').bind(username, name, await hashKey(key, env), Date.now(), await rkHash(rk, env), invite ? invite.uid : 0).first();
+  const r = await env.DB.prepare('INSERT OR IGNORE INTO users (username, name, pw, created, rk, invited_by, email) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id')
+    .bind(username, name, await hashKey(key, env), Date.now(), await rkHash(rk, env), invite ? invite.uid : 0, S.verification ? email : '').first();
+  if (!r) return fail(await env.DB.prepare('SELECT 1 FROM users WHERE username=?').bind(username).first() ? 'taken' : 'emailtaken',409);
   if (invite) await env.DB.prepare('UPDATE invites SET used_by = ? WHERE code = ?').bind(r.id, invite.code).run();
-  // an email, if one was given: confirmed by a link before it's used for anything
-  const email = mailOn(env) ? cleanEmail(b.email) : '';
+  // Legacy sites confirm optional addresses by link.
   let sent = false;
-  if (email) { try { await sendVerify(env, req, r.id, username, email); sent = true; } catch (e) { await noteError(env, 'POST', '/api/signup', 'mail', e.message); } }
-  return json({me: {username, name, rk: true}, rk, emailSent: sent ? email : ''}, 200, {'set-cookie': await startSession(env, r.id, req)});
+  if (!S.verification && email) { try { await sendVerify(env, req, r.id, username, email); sent = true; } catch (e) { await noteError(env, 'POST', '/api/signup', 'mail', e.message); } }
+  return json({me: {username, name, rk: true, email:S.verification ? email : ''}, rk, emailSent: sent ? email : ''}, 200, {'set-cookie': await startSession(env, r.id, req)});
 });
 on('POST', '/api/login', async (req, env) => {
   const b = await body(req, 2000), username = String(b.username || '').toLowerCase().trim(), key = String(b.key || '');
@@ -1040,6 +1092,7 @@ on('POST', '/api/admin/revoke', async (req, env, u) => {
 const INVITE_DAYS = 14;
 async function myInvites(env, u) {
   const S = await siteSettings(env), own = isOwner(env, u);
+  if (S.verification) return {verification:true,open:S.signup !== 'closed' && S.mail,allowed:0,left:0,invites:[]};
   const rows = (await env.DB.prepare(`SELECT i.code, i.created, i.expires, i.uses, i.max, i.revoked, x.username AS used FROM invites i LEFT JOIN users x ON x.id = i.used_by
     WHERE i.uid = ? ORDER BY i.created DESC LIMIT 100`).bind(u.id).all()).results || [];
   const counted = rows.filter(r => !r.revoked && (r.uses > 0 || r.expires > Date.now())).length;

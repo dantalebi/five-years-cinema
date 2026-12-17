@@ -16,6 +16,9 @@ function fxInvites(CS, o) {
   const after = r => { busy = false; if (r.ok) { got = r.j; note = ''; } else note = r.code === 'none-left' ? 'You’ve used all your invites.' : r.code === 'closed' ? site() + ' isn’t taking new members right now.' : 'That didn’t work. Try again.'; if (o.redraw) o.redraw(); };
   function view() {
     load();
+    if (got?.verification) return `<header class="fx-head"><h1 class="fx-h1">Invite friends</h1></header>
+      <p>${got.open ? 'Share this link with friends. They can sign up with their email address.' : 'Registration is currently paused.'}</p>
+      ${got.open ? `<a class="fx-link" href="${location.origin}">${location.origin}</a>` : ''}`;
     let h = `<header class="fx-head"><h1 class="fx-h1">Invite friends</h1><p class="dx-lede">Make a link for a friend. It lets one person join ${esc(site())}, works for two weeks, and opens the sign-up page with your name on it.</p></header>`;
     if (!got) return h + '<p class="fx-muted">Tuning in…</p>';
     if (got.error) return h + `<div class="fx-blank"><p class="fx-muted">Your invites didn’t load. Check your connection and try again.</p></div>`;

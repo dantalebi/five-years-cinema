@@ -12,7 +12,7 @@ const CloudSync = (() => {
   let langFn = () => (typeof fxLang === 'function' ? fxLang(Store.data) : 'en');
   const L = () => langFn() === 'fa' ? 'fa' : 'en';
   const MSG = {
-    en: {net: 'Can’t connect right now. Trying again automatically.', slow: 'Too many attempts. Try again in a few minutes.', wrong: 'Wrong username or password.', taken: 'That username’s already taken.',
+    en: {pin:'That code is incorrect or has expired. Check your email or request a new code.', net: 'Can’t connect right now. Trying again automatically.', slow: 'Too many attempts. Try again in a few minutes.', wrong: 'Wrong username or password.', taken: 'That username’s already taken.',
       username: 'Usernames need 3–24 characters: letters, numbers or underscores.', code: 'That invite code or link doesn’t work. It may have been used, taken back or expired.', closed: 'TVC15 isn’t taking new members right now.', suspended: 'This account has been suspended.', 'none-left': 'You’ve used all your invites.', full: 'This account has hit its storage limit.', signin: 'You’ve been signed out. Please sign in again.', wrongrk: 'That username and recovery key don’t match.', toobig: 'Your public profile got too big to save. Your diary is safe; tell whoever runs the site.', email: 'That doesn’t look like an email address. Check it and try again.', emailtaken: 'Another account already uses that email.', mailfail: 'The email couldn’t be sent just now. Try again in a little while.', nomail: 'Email isn’t set up on this site yet.', link: 'This link doesn’t work any more: it’s expired or it’s been used. You can ask for a new one.', noemail: 'Add and confirm your own email first (Settings → Account).', slow: 'Too many tries. Wait a little and try again.', none: 'That account isn’t available.', dblimit: 'TVC15 has used up its free database allowance for today, so it can’t save or sign anyone in or out until midnight UTC (3:30 in Tehran). Nothing is lost: what you do here stays on this device and syncs after that.', timeout: 'TVC15 is taking too long to answer; it may be busy right now. What you’ve done is safe on this device. Try again in a minute.', server: 'Something went wrong on the site’s side. Try again in a minute; if it keeps happening, tell whoever runs the site.', unsynced: 'Some changes haven’t been saved to your account yet.', other: 'Something went wrong'},
     fa: {net: 'به سایت وصل نشد؛ خودش دوباره امتحان می‌کنه.', slow: 'تلاش زیاد شد. چند دقیقه صبر کن.', wrong: 'یوزرنیم یا رمز درست نیست.', taken: 'این یوزرنیم گرفته شده.',
       username: 'یوزرنیم ۳ تا ۲۴ حرف انگلیسی، عدد یا _ باشه.', code: 'کد دعوت درست نیست.', full: 'این حساب پر شده.', signin: 'از حسابت بیرون اومدی. دوباره وارد شو.', other: 'یه مشکلی پیش اومد'},
@@ -134,8 +134,11 @@ const CloudSync = (() => {
   // a new account comes with a recovery key, shown once (lastKey) and never stored on this device
   let lastKey = '';
   let lastEmail = '';  // the address a confirmation link just went to, at sign-up
-  async function signup(username, password, name, code, email) {
-    const r = await api('POST', '/signup', {username, key: await stretch(username, password), name, code, email: email || undefined});
+  async function signupCode(email) {
+    return api('POST','/signup-code',{email});
+  }
+  async function signup(username, password, name, code, email, challenge, pin) {
+    const r = await api('POST', '/signup', {username, key: await stretch(username, password), name, code, challenge, pin, email: email || undefined});
     lastCode = r.ok ? '' : r.code || 'other';
     if (!r.ok) return say(r.code);
     lastKey = r.j.rk || ''; lastEmail = r.j.emailSent || ''; signedIn(Object.assign(r.j.me, {emailPending: lastEmail})); return null;
@@ -217,7 +220,7 @@ const CloudSync = (() => {
   setInterval(() => { if (document.visibilityState === 'visible') run(); }, 90000);
   return {
     kind: 'cloud', status: () => ({connected: !!me, login: me ? me.username : '', state, msg, code: errCode, at: +ls('fd-at') || 0}),
-    me: () => me, check, login, signup, disconnect, changePassword, deleteAccount, onSignOut: f => outs.push(f),
+    me: () => me, check, login, signupCode, signup, disconnect, changePassword, deleteAccount, onSignOut: f => outs.push(f),
     recover, newRecoveryKey, email, forgot, resetWho, reset, takeKey: () => { const k = lastKey; lastKey = ''; return k; }, unsent: () => dirty.size, say,
     sessions: () => api('GET', '/sessions'), endSession: id => api('POST', '/sessions/end', id === 'others' ? {others: true} : {id}),
     // a profile picture (base64 JPEG) or none; the account remembers its version, for its address
