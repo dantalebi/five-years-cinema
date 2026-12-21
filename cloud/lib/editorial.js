@@ -1,3 +1,5 @@
+import {homeRoutes} from './home.js';
+
 const TYPES = ['guest-picks', 'editors-picks', 'programme', 'retrospective', 'essay'];
 const STATUSES = ['draft', 'submitted', 'revision', 'rejected', 'published', 'archived'];
 const MAX_FILMS = 60;
@@ -36,10 +38,14 @@ async function catalogue(assets, url) {
   if (!catalogues.has(assets)) {
     const loading = assets.fetch(new Request(new URL('/catalog/catalog.json', url))).then(async response => {
       if (!response.ok) throw new Error('catalogue');
-      const {fields, films, dirs} = await response.json();
+      const {fields, films, dirs, groups = [], themes = [], lenses = []} = await response.json();
       const position = fields.indexOf('tmdb');
       if (position < 0 || !Array.isArray(films) || !Array.isArray(dirs)) throw new Error('catalogue');
-      return {ids: new Set(films.map(row => row[position]).filter(filmId)), directors: new Set(dirs)};
+      const channels = new Set([
+        ...groups.map(g => (g.kind === 'period' ? 'era/' : 'movement/') + g.id),
+        ...themes.map(t => 'theme/' + t.id), ...lenses.map(l => 'collection/' + l.id),
+      ]);
+      return {ids: new Set(films.map(row => row[position]).filter(filmId)), directors: new Set(dirs), channels};
     }).catch(() => {
       catalogues.delete(assets);
       throw Object.assign(new Error('catalogue'), {status: 503});
@@ -116,6 +122,8 @@ export function editorialRoutes({on, json, fail, body, isOwner, limited}) {
   const summary = row => ({...stored(row), ...privateFields(row)});
   const columns = 'id, slug, type, title, subtitle, introduction, attribution, filmmaker, cover_film, published_at';
   const queueColumns = columns + ', status, version, created_at, updated_at';
+
+  homeRoutes({on, admin, auth, json, fail, body, throttled, text, catalogue, filmSelection, columns, stored});
 
   async function save(db, row, fields) {
     const updated = await db.prepare(`UPDATE editorial SET title = ?, subtitle = ?, introduction = ?, article = ?, attribution = ?,

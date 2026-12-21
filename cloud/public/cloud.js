@@ -79,8 +79,8 @@
         <div class="welcome-art">${FX_BRAND.mark({h:224,id:'welcome'})}</div>
         <section class="welcome-copy">
           ${FX_BRAND.word({h:23})}
-          <h1>A film club<br>for friends.</h1>
-          <p>Keep a diary of the films you watch, read your friends’ reviews and arrange a screening together.</p>
+          <h1>A film club<br><em>for friends.</em></h1>
+          <p>Discover a film, read a friend’s review or find a screening. Keep a diary if you like.</p>
           <div class="welcome-actions"><button class="fx-btn primary" data-amode="in">Log in</button>
           <button class="fx-btn" data-amode="up">Sign up</button></div>
           <a class="fx-muted fx-small" href="/about">Help and about</a> <a class="fx-muted fx-small" href="/editorial">Editorial</a>
@@ -357,7 +357,7 @@
         <div class="fx-row"><button type="button" class="fx-btn" data-kcopy>Copy</button><button type="button" class="fx-btn" data-kdl>Download as a text file</button></div>
         <label class="fx-check"><input type="checkbox" data-kok> I’ve saved my recovery key somewhere safe</label>
         <div class="fx-row"><button type="button" class="fx-btn primary" data-knext disabled>Continue</button></div></section>
-      ${sentTo ? `<p class="fx-note ok au-sent">We also sent a link to <b dir="ltr">${esc(sentTo)}</b>. Open it to confirm your email, so you can reset your password that way too.</p>` : ''}`, 'fx-auth');
+      ${sentTo ? `<p class="fx-note ok au-sent">We also sent a link to <b dir="ltr">${esc(sentTo)}</b>. Open it to confirm your email, so you can reset your password that way too.</p>` : ''}`, 'fx-auth auth-recovery');
     root.addEventListener('change', e => { if (e.target.matches('[data-kok]')) root.querySelector('[data-knext]').disabled = !e.target.checked; });
     root.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
@@ -568,7 +568,12 @@
   const CT = fxDiscuss(CloudSync, force => {
     if (FX && ['discuss','week','film'].includes(FX.view())) force ? FX.renderNow() : FX.render();
   });
-  const HM = typeof fxHome === 'function' ? fxHome({FR, discuss: CT, pop: POP, news: NEWS, redraw: () => FX && FX.render()}) : null;
+  const HM = typeof fxHome === 'function' ? fxHome({FR, discuss: CT, pop: POP, news: NEWS, redraw: () => {
+    const intro = root.querySelector('[data-home-welcome]');
+    if (intro) intro.innerHTML = HM.welcome();
+    else if (['week','home-editor'].includes(FX?.view())) FX.render();
+  }}) : null;
+  const HE = fxHomeEditor(CloudSync, HM, () => FX?.render());
   // the owner's page: the site's numbers and every account (the server answers only its owner)
   const ADMIN = typeof fxAdmin === 'function' ? fxAdmin(CloudSync, {redraw: () => FX && FX.render(), news: () => NEWS ? NEWS.list() : [], onNews: () => NEWS && NEWS.reload()}) : null;
   const ED = fxEditorial(CloudSync, () => redrawAll(), url => FX ? fxNav.open(url) : location.assign(url));
@@ -577,13 +582,14 @@
     ${corner === null ? '' : `<nav aria-label="Quick actions"><button type="button" data-find-film aria-label="Search films and directors"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><span>Search</span></button><button type="button" data-qlog aria-label="Log a film"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></svg>Log</button></nav>${corner}`}</div>`;
   // ---- addresses: each screen has one (nav.js), so Back steps through the app and any screen can be reloaded or shared ----
   const VIEWS = {'/plan/new': 'build', '/about': 'about', '/admin': 'admin', '/invite': 'invite', '/news': 'news', '/week': 'week', '/diary': 'diary', '/stats': 'stats', '/settings': 'settings', '/plan': 'plan', '/list': 'list'};
-  const pathOf = v => v === 'profile' ? PV.url() : v === 'week' && HM ? '/' : v === 'settings' ? '/settings' + (FX && FX.section() ? '/' + FX.section() : '') : v === 'build' ? '/plan/new' : v === 'friends' ? (FR ? FR.path() : '/activity') : v === 'discover' && DX ? DX.url() : v === 'popular' && POP ? POP.url() : v === 'film' && FP ? FP.url() : v === 'director' && FP ? FP.dirUrl() : '/' + v;
+  const pathOf = v => v === 'home-editor' ? '/admin/editorial/home' : v === 'profile' ? PV.url() : v === 'week' && HM ? '/' : v === 'settings' ? '/settings' + (FX && FX.section() ? '/' + FX.section() : '') : v === 'build' ? '/plan/new' : v === 'friends' ? (FR ? FR.path() : '/activity') : v === 'discover' && DX ? DX.url() : v === 'popular' && POP ? POP.url() : v === 'film' && FP ? FP.url() : v === 'director' && FP ? FP.dirUrl() : '/' + v;
   function route(url, how) {
     if (!FX) return;
     const u = new URL(url, location.origin), p = u.pathname.replace(/\/+$/, '') || '/';
     let v;
     if (p === '/') v = 'week';
     else if (p === '/editorial' || p.startsWith('/editorial/')) { ED.openPublic(p, u.searchParams); v = 'editorial'; }
+    else if (p === '/admin/editorial/home') { HE.open(); v = 'home-editor'; }
     else if (p === '/admin/editorial' || p.startsWith('/admin/editorial/')) { ED.openAdmin(p, u.searchParams); v = 'editorial-admin'; }
     else if (p === '/guest-picks' || p.startsWith('/guest-picks/')) { ED.openGuest(p, u.searchParams); v = 'guest-picks'; }
     else if (p === '/discuss' || p.startsWith('/discuss/')) { CT.open(p, u.searchParams); v = 'discuss'; }
@@ -739,7 +745,7 @@
     if (!DX && typeof fxDiscover === 'function') DX = fxDiscover({wl: FR ? FR.wl : null, top: () => POP ? POP.teaser('everyone') : ''});
     if (!FP && typeof fxFilmPages === 'function') FP = fxFilmPages({discuss: CT, seq: seqNow, step: stepFilm, wl: FR ? FR.wl : null, friendsOn: FR ? FR.friendsOn : null, ratings: keys => CloudSync.filmRatings(keys).then(r => r.ok ? r.j : null), addToList: LISTS ? f => LISTS.addTo(f) : null, planWeek, openEntry: ek => FX && FX.openEntry(ek)});
     FX = mountFocus(root, D, S, {posters: Posters, settings: CloudSync, letterboxd: LBX, list: kind === 'list' ? listAdapter() : null, plan: {reset, own: kind === 'own'},
-      tabs: [FR, PM, DX, CT, FP && FP.film, FP && FP.director, STATS, planner(true), ABOUT, PV, POP, ADMIN, ED.admin, ED.guest, ED.public, INV, NEWS && NEWS.tab].filter(Boolean), tabsFirst: !!FR, settingsGear: true, noLang: true, quickLog: true, startView: 'week', settingsExtra: planSettings,
+      tabs: [FR, PM, DX, CT, FP && FP.film, FP && FP.director, STATS, planner(true), ABOUT, PV, POP, ADMIN, ED.admin, HE, ED.guest, ED.public, INV, NEWS && NEWS.tab].filter(Boolean), tabsFirst: !!FR, settingsGear: true, noLang: true, quickLog: true, startView: 'week', settingsExtra: planSettings,
       fullView: PM ? 'plan' : '', filmHref: fxNav.film, diaryNav, accountUI: AC ? where => AC.ui(where, () => FX && FX.render()) : null,
       primaryNav: [
         ['week','Home','M3 10 12 3l9 7v11h-6v-7H9v7H3z'],
@@ -755,7 +761,7 @@
         return true;
       },
       afterDelete: view => { if (view === 'profile' && location.hash) fxNav.replace(location.pathname); },
-      theme: TvTheme, topButton: AC ? on => AC.corner(on) : null, brand: (v, corner) => brandBar(corner), homeLabel: HM ? 'Home' : '', homeExtra: HM ? week => HM.html(week) : null, weekFold: HM ? 4 : 0, profileMore: true, onView: v => fxNav.note(pathOf(v)), onSettings: x => fxNav.note('/settings' + (x ? '/' + x : ''), x ? {fromIdx: 1} : {}),
+      theme: TvTheme, topButton: AC ? on => AC.corner(on) : null, brand: (v, corner) => brandBar(corner), homeLabel: HM ? 'Home' : '', homeLeave: HM?.refresh, homeExtra: HM ? week => HM.html(week) : null, weekFold: HM ? 4 : 0, profileMore: true, onView: v => fxNav.note(pathOf(v)), onSettings: x => fxNav.note('/settings' + (x ? '/' + x : ''), x ? {fromIdx: 1} : {}),
       // a section's back link: to the list it was opened from, or to Settings when it was opened some other way
       settingsBack: () => { if (fxNav.state().fromIdx) history.back(); else fxNav.open('/settings', 'replace'); }, modal: {open: fxNav.modal, close: fxNav.unmodal}});
     const logTo = (t, y, md) => FX && FX.logFilm(t, y, md);
@@ -812,28 +818,41 @@
       if (FX) FX.render();
     }, 60);
   }
-  function choose(k) { Store.set('cfg:plan', k); if (!Store.data['cfg:since']) Store.set('cfg:since', today()); start(); window.scrollTo(0, 0); }
+  function choose(k) { firstSetup = false; Store.set('cfg:plan', k); if (!Store.data['cfg:since']) Store.set('cfg:since', today()); start(); window.scrollTo(0, 0); }
 
   // ---- first time in: how to fill the weeks, or bring everything over from the old site ----
   function onboard(note, cls, intro) {
     fresh();
     const t = T(), pw = FXL.perWeek(Store.data), me = CloudSync.me();
-    // three ways in, as big buttons: a diary straight away (the shortest), a plan made for you, or a Letterboxd watchlist;
-    // the old site's file folded away (hardly anyone needs it). Nothing here is final: Settings → Your plan changes it.
-    shell(`<header class="fx-head"><div class="fx-hrow"><div class="fx-eye">${esc(t.hi(me ? me.username : ''))}</div></div><h1 class="fx-h1">${intro === 'retired' ? 'Your diary is all here' : 'You’re in'}</h1>
+    const opening = firstSetup && intro !== 'retired' && HM;
+    const welcome = opening ? `<header class="he-bar">${FX_BRAND.word({h:18})}
+      <button class="fx-btn primary" data-ostart="list">Explore TVC15</button></header>
+      <div class="hm-page" data-home-welcome>${HM.welcome()}</div>
+      <h2>Other ways to begin</h2><p>You can also find these options in Settings.</p>` : '';
+    shell(opening ? welcome + options() : `<header class="fx-head"><div class="fx-hrow"><div class="fx-eye">${esc(t.hi(me ? me.username : ''))}</div></div><h1 class="fx-h1">${intro === 'retired' ? 'Your diary is all here' : 'You’re in'}</h1>
       <p class="fx-lede">Where would you like to begin? You can change your plan in Settings and keep every diary entry.</p></header>
       ${intro === 'retired' ? `<section class="fx-card ob-retired"><h2>Time for a plan of your own</h2><p>“Five Years of Cinema” was one person’s plan, and TVC15 doesn’t offer it anymore. Your diary, ratings, reviews and likes are all still here. Choose how you’d like to fill your weeks from now on.</p></section>` : ''}
-      ${intro === 'retired' || !firstSetup ? '' : progress(3)}
-      <div class="ob-opts">
-        <button type="button" class="ob-opt primary" data-ostart="list"><b>Just keep a diary</b><span>Log what you watch and follow your friends. You can add a plan later.</span></button>
+      ${options()}`, opening ? 'home-intro' : '');
+    function options() { return `<div class="ob-opts">
+        <button type="button" class="ob-opt" ${opening ? 'data-diary-start' : 'data-ostart="list"'}><b>Just keep a diary</b><span>Keep notes on the films you see.</span></button>
         ${typeof fxPlanner === 'function' ? `<button type="button" class="ob-opt" data-obuild><b>Make me a plan</b><span>Choose your pace and interests, then preview your first few weeks.</span></button>` : ''}
         <label class="ob-opt fx-file"><b>Start from my Letterboxd watchlist</b><span>Upload watchlist.csv from your Letterboxd export. Your whole history can come in later, from Settings.</span><input type="file" accept=".csv,text/csv" data-oimport multiple></label>
       </div>
       <p class="fx-note" data-oprog ${busy ? '' : 'hidden'}></p>
       ${note ? `<p class="fx-note ${cls || 'bad'}">${esc(note)}</p>` : ''}
       <details class="fx-more ob-old"><summary>${t.h4}</summary><p class="fx-muted">${t.p4}</p><div class="fx-row"><label class="fx-btn fx-file">${t.b4}<input type="file" accept=".json,application/json" data-omove></label></div></details>
-      <div class="fx-row"><button type="button" class="fx-link" data-osignout>${t.signOut}</button></div>`);
+      <div class="fx-row"><button type="button" class="fx-link" data-osignout>${t.signOut}</button></div>`; }
     root.addEventListener('click', async e => {
+      if (opening) {
+        const link = e.target.closest('[data-home-welcome] a');
+        if (link || e.target.closest('[data-diary-start]')) {
+          e.preventDefault();
+          history.replaceState(null,'',link?.href || '/diary');
+          choose('list'); return;
+        }
+        const action = e.target.closest('button');
+        if (action && HM.click(action)) return;
+      }
       const b = e.target.closest('button'); if (!b) return;
       if (b.hasAttribute('data-osignout')) { await CloudSync.disconnect(); return; }
       if (b.dataset.opw) { S.set('cfg:perweek', Math.max(1, Math.min(14, FXL.perWeek(Store.data) + +b.dataset.opw))); onboard(); return; }
@@ -972,7 +991,7 @@
         if (b.hasAttribute('data-pmore')) { pmore = !pmore; pblock = false; pnote = ''; render(); return true; }
         if (b.hasAttribute('data-pblock')) { pblock = true; render(); return true; }
         if (b.hasAttribute('data-pblockno')) { pblock = false; render(); return true; }
-        if (b.hasAttribute('data-pblockyes')) { CloudSync.block(name, true).then(r => { if (r.ok) { if (inApp) fxNav.open('/settings/privacy'); else location.href = '/settings/privacy'; } }); return true; }
+        if (b.hasAttribute('data-pblockyes')) { CloudSync.block(name, true).then(r => { if (r.ok) { HM?.refresh(); if (inApp) fxNav.open('/settings/privacy'); else location.href = '/settings/privacy'; } }); return true; }
         if (b.hasAttribute('data-prmfollower')) { CloudSync.removeFollower(name).then(r => { if (r.ok) { meta.followsYou = false; meta.followers = Math.max(0, meta.followers - 1); pnote = '@' + name + ' no longer follows you.'; render(); } }); return true; }
         if (!b.hasAttribute('data-pfollow')) return false;
         const on = !meta.follows; meta.follows = on; meta.followers += on ? 1 : -1; render(); typeof fxOSD === 'function' && fxOSD(on ? 'Following' : 'Unfollowed');
@@ -1095,7 +1114,9 @@
     }
     if (!me && /^\/about\/?$/.test(location.pathname)) { fresh(); shell(AC.about(), 'fx-about'); root.addEventListener('click', e => { if (e.target.closest('[data-ac-back]')) { if (history.length > 1) history.back(); else location.href = '/'; } }); return; }
     if (!me) { authScreen(); return; }
-    if (Store.data['cfg:plan']) start(); else onboard();
+    HM?.refresh();
+    if (Store.data['cfg:plan']) start();
+    else { firstSetup = true; onboard(); }
     me = await CloudSync.check();
     if (!me) { authScreen(); return; }
     CloudSync.run();

@@ -1057,6 +1057,7 @@ function mountFocus(root, D, S, opts) {
     if (!valid(view)) view = 'week';
     const xt = (opts.tabs || []).find(x => x.id === view);
     let html = view === 'settings' && ST ? renderSettings() : view === 'diary' ? renderDiary() : view === 'list' && LS ? renderList() : xt ? xt.view(L()) : renderWeek();
+    if (viewShown==='week' && view!=='week') opts.homeLeave?.();
     if (view==='week' && opts.homeExtra) html = opts.homeExtra(html);
     // Log a film from wherever you are.
     if (picker && picker.log && view !== 'diary') html = `<section class="fx-card fx-qlog">${pickerBox()}</section>` + html;
@@ -1070,8 +1071,10 @@ function mountFocus(root, D, S, opts) {
       const template = document.createElement('template');
       template.innerHTML = markup;
       const next = template.content.firstElementChild;
+      // A late Home update can replace the still button just after Escape.
+      const focusedFrame = app.querySelector('[data-enlarge]:focus')?.closest('[data-frame]')?.dataset.frame;
       const keep = new Set();
-      for (const selector of [':scope > .cinema-nav', ':scope > .primary-nav']) {
+      for (const selector of [':scope > .cinema-nav', ':scope > .primary-nav', ':scope > .hm-page', ':scope > .he-wrap']) {
         const old = app.querySelector(selector), fresh = next.querySelector(selector);
         if (old && fresh && old.isEqualNode(fresh)) keep.add(old);
       }
@@ -1081,6 +1084,9 @@ function mountFocus(root, D, S, opts) {
       for (const child of [...next.childNodes]) {
         if (anchor && anchor.isEqualNode(child)) anchor = anchor.nextSibling;
         else app.insertBefore(child, anchor);
+      }
+      if (focusedFrame && document.activeElement === document.body) {
+        app.querySelector('[data-frame="' + CSS.escape(focusedFrame) + '"] [data-enlarge]')?.focus({preventScroll:true});
       }
     } else root.innerHTML = markup;
     // the set switches on once per visit (not on every reload); after that, changing screens changes channel

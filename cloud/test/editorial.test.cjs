@@ -169,3 +169,79 @@ test('Guest Picks requires ten catalogue films, explicit consent, and owner publ
   assert.equal((await request('POST', '/delete', {key: 'a'.repeat(64)}, member)).status, 200);
   assert.equal((await request('GET', publicPath)).status, 404);
 });
+
+const home = '/admin/editorial/home';
+const programme = {film:10, headline:'Public feature', films:[{tm:11,commentary:'Private note'}], pins:[13],
+  articles:[], order:['editorial'], x:42,y:40,mobileX:10,mobileY:0};
+test('Home is owner-only, versioned and publishes a projection of the saved draft', async t=>{
+  const {request,owner,member} = await fixture(t);
+  const read = () => request('GET','/editorial/home',undefined,member);
+  const save = (version,draft) => request('POST',home,{action:'save',version,draft},owner);
+  const change = (action,version) => request('POST',home,{action,version},owner);
+  assert.equal((await request('GET','/editorial/home')).status,401);
+  assert.equal((await request('GET',home,undefined,member)).status,404);
+  assert.equal((await request('POST',home,{version:0,action:'save',draft:programme},member)).status,404);
+  assert.equal((await request('POST',home,{version:0,action:'save',draft:programme},owner,'https://other.test')).status,403);
+  for (const patch of [{film:999},{image:'https://example.org/a.jpg'},{image:'/../a.jpg'},{order:['films','films']},
+    {mobileX:101},{articles:[99]},{pins:[888]},{channel:'theme/unknown'},{film:null}]) {
+    assert.equal((await save(0,{...programme,...patch})).status,400);
+  }
+  assert.equal((await save(0,{...programme,image:'/a.jpg'})).status,503);
+  assert.equal((await save(0,programme)).status,200);
+  assert.equal((await read()).result.programme,null);
+  assert.equal((await change('publish',0)).status,409);
+  assert.equal((await change('publish',1)).status,200);
+  const live = await read();
+  assert.equal(live.headers.get('cache-control'),'no-store');
+  assert.equal(live.result.programme.headline,programme.headline);
+  assert.deepEqual(live.result.programme.films,[]);
+  assert.deepEqual(live.result.programme.pins,[]);
+  const updates = await Promise.all(['Private','Secret'].map(headline=>save(2,{...programme,headline})));
+  assert.deepEqual(updates.map(r=>r.status).sort(),[200,409]);
+  assert.deepEqual((await read()).result,live.result);
+  assert.equal((await change('unpublish',3)).status,200);
+  assert.equal((await read()).result.programme,null);
+  assert.ok((await request('GET',home,undefined,owner)).result.draft);
+});
+
+test('Home resolves current publication status on each read and publish',async t=>{
+  const {request,owner,member} = await fixture(t);
+  const {id,version} = (await request('POST',admin,{...drafts,type:'programme'},owner)).result.item;
+  const status = admin+'/'+id+'/status';
+  const save = () => request('POST',home,{action:'save',version:0,draft:{...programme,articles:[id]}},owner);
+  const read = async () => (await request('GET','/editorial/home',undefined,member)).result.items;
+  assert.equal((await save()).status,400);
+  const published = await request('POST',status,{action:'publish',version},owner);
+  assert.equal((await save()).status,200);
+  assert.equal((await request('POST',home,{action:'publish',version:1},owner)).status,200);
+  assert.equal((await read())[0].id,id);
+  await request('POST',status,{action:'unpublish',version:published.result.item.version},owner);
+  assert.deepEqual(await read(),[]);
+  assert.equal((await request('POST',home,{action:'publish',version:2},owner)).status,400);
+});
+
+test('Home public discovery omits spoilers, private profiles and lists, follows, both block directions and suspensions',async t=>{
+  const {request,sql,member,owner}=await fixture(t);
+  const read = async (cookie=member)=>(await request('GET','/editorial/home',undefined,cookie)).result.club;
+  const empty = {entry:null,list:null};
+  const {id}=sql.prepare("SELECT id FROM users WHERE username='editor'").get();
+  const viewer=sql.prepare("SELECT id FROM users WHERE username='member'").get().id;
+  sql.prepare("INSERT INTO profiles(uid,public,payload,recent) VALUES(?,1,'{}',?)").run(id,JSON.stringify([{id:'e1',t:'Film',rx:'Note'}]));
+  sql.prepare("INSERT INTO lists(uid,slug,name,n,created,updated) VALUES(?,'my-list','List',1,1,1)").run(id);
+  assert.equal((await read()).entry.excerpt,'Note');
+  assert.equal((await read()).list.slug,'my-list');
+  assert.deepEqual(await read(owner),empty);
+  sql.exec("UPDATE lists SET pub=0; UPDATE profiles SET recent=json_set(recent,'$[0].sp',1)");
+  assert.equal((await read()).entry.excerpt,'');
+  assert.equal((await read()).list,null);
+  sql.exec('UPDATE lists SET pub=1; UPDATE profiles SET public=0');
+  assert.deepEqual(await read(),empty);
+  sql.exec('UPDATE profiles SET public=1');
+  for (const [table,a,b] of [['blocks',id,viewer],['blocks',viewer,id],['follows',viewer,id]]) {
+    sql.prepare('INSERT INTO '+table+' VALUES(?,?,1)').run(a,b);
+    assert.deepEqual(await read(),empty);
+    sql.exec('DELETE FROM '+table);
+  }
+  sql.prepare('UPDATE users SET banned=1 WHERE id=?').run(id);
+  assert.deepEqual(await read(),empty);
+});

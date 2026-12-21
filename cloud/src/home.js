@@ -1,4 +1,5 @@
-// A single Home layout on phones, with the weekly plan and screening in the margin on desktop.
+// One shared programme, followed by the member's channel and club activity.
+// The owner preview uses the same rendering functions with an isolated draft.
 function fxHome(o) {
   const U = fxCat, esc = U.esc;
   const FR = o.FR || null;
@@ -6,14 +7,14 @@ function fxHome(o) {
   const okPoster = p => typeof p === 'string' && /^https:\/\/image\.tmdb\.org\/t\/p\/w\d+\/[A-Za-z0-9._-]+$/.test(p);
   const small = p => p.replace(/\/w\d+\//, '/w154/');
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-  const filmHref = f => fxNav.film({slug: f.slug || f.l || '', tm: +f.tm || 0, t: U.bare(String(f.t || '')), y: +f.y || 0});
+  const filmHref = f => fxNav.film({slug: f.slug || (typeof f.l === 'string' ? f.l : ''), tm: +f.tm || 0, t: U.bare(String(f.t || '')), y: +f.y || 0});
   const ago = w => {
     if (!/^\d{4}-\d\d-\d\d$/.test(w || '')) return '';
     const days = Math.round((Date.parse(today()) - Date.parse(w)) / 864e5);
     return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : days < 7 ? days + ' days ago' : new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric'}).format(new Date(w + 'T12:00:00'));
   };
   const sec = (cls, title, link, body) => `<section class="fx-card hm-sec ${cls}"><div class="hm-sh"><h2>${title}</h2>${link || ''}</div>${body}</section>`;
-  const more = (href, label) => `<a class="fx-link hm-more" href="${href}" data-app>${label}</a>`;
+  const more = (href, label) => `<a class="fx-link hm-more" href="${esc(href)}" data-app>${label}</a>`;
   // the side column's width; focus.css shows the column from the same width
   const WIDE = typeof matchMedia === 'function' ? matchMedia('(min-width: 900px)') : null;
   const wide = () => !!(WIDE && WIDE.matches);
@@ -21,7 +22,7 @@ function fxHome(o) {
 
   // your diary, worked out once and kept a moment (Home is drawn again on every click)
   let memo = null;
-  const invalidate = () => { memo = null; };
+  const invalidate = () => { memo = null; selection = null; };
   Store.onChange(invalidate);
   Store.onLocalChange(invalidate);
   function diary() {
@@ -35,11 +36,9 @@ function fxHome(o) {
   function friends() {
     if (!FR) return '';
     const rows = FR.recent ? FR.recent(3) : null;  // three on Home; All activity has the rest
-    // still coming: the shape of three entries
-    if (rows === null) return sec('hm-fr hm-wait', 'Activity', '', `<p class="fx-sr">Loading</p><ul class="hm-fsk" aria-hidden="true">${'<li><span class="sk sk-pos"></span><span><span class="sk sk-a"></span><span class="sk sk-b"></span></span></li>'.repeat(3)}</ul>`);
-    if (!rows.length) return sec('hm-fr', 'Activity', more('/activity', 'All activity'), `<p class="fx-muted">See what your friends are watching. ${more('/activity/people', 'Find members')}</p>`);
+    if (!rows?.length) return '';
     const av = e => typeof fxAvatar === 'function' ? fxAvatar(e.u, e.n, e.a, 's') : '';
-    return sec('hm-fr', 'Activity', more('/activity', 'All activity'), `<ul class="hm-feed">${rows.map(e => {
+    return sec('hm-fr', 'Following', more('/activity', 'All activity'), `<ul class="hm-feed">${rows.map(e => {
       e = U.illustrated(e);
       const href = filmHref(e), title = U.bare(String(e.t));
       return `<li><a class="hm-fpos" href="${esc(href)}" data-app aria-hidden="true" tabindex="-1">${okPoster(e.p) ? `<img src="${esc(small(e.p))}" alt="" loading="lazy">` : ''}</a>`
@@ -65,55 +64,262 @@ function fxHome(o) {
 
   function cover(kind,title,href) {
     return `<a class="club-feature hm-cover" href="${esc(href)}">
-      <span class="hm-chn"><span>${esc(kind)}</span><b>${esc(title)}</b></span>
+      <span class="hm-chn"><span>${esc(kind)}</span> <b>${esc(title)}</b></span>
       <svg width="20" height="20" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m7 4 6 6-6 6"/></svg></a>`;
   }
-  let catAsked = false;
-  function channel() {
-    const C = U.get();
-    if (!C) {
-      if (!catAsked && U.status() === 'idle') { catAsked = true; U.load().then(() => o.redraw && o.redraw(), () => o.redraw && o.redraw()); }
-      // while the catalog comes: the shape of the channel (its name, six posters), the same height, so nothing jumps
-      return U.status() === 'loading' ? `<section class="fx-card hm-sec hm-chw" aria-busy="true"><div class="hm-sh"><h2>Today’s Channel</h2></div><div class="club-feature hm-cover sk"></div><p class="fx-sr">Loading</p>`
-        + `<ul class="dx-row sk-row" aria-hidden="true">${'<li><span class="sk sk-pos dx-cell"></span><span class="dx-ct"><i class="sk sk-t"></i></span><span class="dx-cy"><i class="sk sk-y"></i></span></li>'.repeat(6)}</ul></section>` : '';
+  const defaults = () => ({film:null, image:'', x:50, y:42, mobileX:50, mobileY:45, headline:'', intro:'', alt:'',
+    films:[], title:'', articles:[], channel:'', pins:[], order:['films','editorial','channel']});
+  const types = {'guest-picks':'Guest Picks', 'editors-picks':'Editor’s Picks', programme:'Programme', retrospective:'Retrospective', essay:'Essay'};
+  const ident = '<span class="hm-ident" aria-hidden="true">' + FX_BRAND.BARS.map(c => `<i style="background:${c}"></i>`).join('') + '</span>';
+  const kicker = label => `<div class="hm-kicker">${ident}${esc(label)}</div>`;
+  const film = tm => tm && U.find({tm});
+  const director = f => f.d.map(i => U.get().dirs[i]).join(', ');
+  const credit = f => [director(f), f.y, f.rt && f.rt + ' min'].filter(Boolean).map(esc).join(' · ');
+  const filmLink = f => `<a href="${esc(filmHref(f))}" class="hm-title"><bdi>${esc(f.t)}</bdi></a>`;
+
+  // Never reuse an earlier member's data or an owner preview on the live page.
+  let edition = null, selection = null, pending = null, loaded = 0, catalogueRequested = false;
+  function refresh() {
+    pending = null; edition = null; loaded = 0; selection = null;
+  }
+  function load() {
+    if (!catalogueRequested && ['idle','loading'].includes(U.status())) {
+      catalogueRequested = true;
+      U.load().then(o.redraw, o.redraw);
     }
-    const day = Math.floor(Date.parse(today()) / 864e5);
-    const chans = C.groups.map(g => ({kind: g.kind === 'period' ? 'era' : 'movement', g, name: g.name, films: f => f.m.includes(g.i)}))
-      .concat(C.lenses.map(l => ({kind: 'collection', g: l, name: l.name, films: f => !!(f.l & (1 << l.i))})))
-      .concat((C.themes || []).map(t => ({kind: 'theme', g: t, name: t.name, films: f => (f.th || []).includes(t.i)})));
-    // a theme in season (Halloween, Christmas) is the channel for those weeks
-    const season = (C.themes || []).find(t => U.inSeason(t, today()));
-    if (season) chans.unshift({kind: 'theme', g: season, name: season.name, films: f => (f.th || []).includes(season.i), season: true});
-    if (!chans.length) return '';
-    const mk = U.marks(FR ? FR.wl : null), prefs = Repertory.feedback(C);
-    // skip channels with too few films left to watch
-    for (let k = 0; k < chans.length; k++) {
-      const ch = chans[0].season && k === 0 ? chans[0] : chans[(day * 7 + k * 13) % chans.length];
-      const left = C.films.filter(f => ch.films(f) && !prefs.hidden.has(f.tm) && !mk.seen(f)).sort((a,b)=>(b.rec-6*prefs.penalty(b))-(a.rec-6*prefs.penalty(a)));
-      if (left.length < 6) continue;
-      const href = '/discover/' + ch.kind + '/' + ch.g.id;
-      const kind = ch.season ? 'In season' : ch.kind === 'era' ? 'An era' : ch.kind === 'movement' ? 'A movement' : ch.kind === 'theme' ? 'A theme' : 'A collection';
-      return `<section class="fx-card hm-sec hm-ch" aria-label="Today’s Channel"><div class="hm-sh"><h2>Today’s Channel</h2></div>${cover(kind,ch.name,href)}<ul class="dx-row">${left.slice(0,10).map(f=>U.cell(f,mk)).join('')}</ul></section>`;
-    }
-    return '';
+    if (pending || (loaded && Date.now() - loaded < 60000)) return;
+    const request = pending = CloudSync.editorial('/home');
+    request.then(result => {
+      if (request !== pending) return;
+      pending = null; loaded = Date.now();
+      edition = result.ok ? result.j : {};
+      selection = null;
+      o.redraw();
+    });
   }
 
-  return {
-    html(week) {
-      const news = o.news?.card() || '', pop = o.pop?.teaser('friends') || '';
-      const feed = friends(), active = FR?.recent?.(1)?.length, past = onThisDay(dayHits());
-      const {next,trending} = o.discuss.home();
-      const programme = channel(), fresh = week.includes('start-diary');
-      const personal = week && !fresh ? `<div class="hm-personal">${week}</div>` : '';
-      const intro = fresh ? week : '';
-      const main = (content,side='') => `<div class="hm-layout"><div class="hm">${content}</div>${side?`<aside class="hm-side" aria-label="Your week and the club">${side}</aside>`:''}</div>`;
-      if (wide()) {
-        const left = (active?feed:'') + pop + programme;
-        const right = intro + personal + next + (!active?feed:'') + trending + past + news;
-        return main(left, right);
+  function channels(C) {
+    return C.groups.map(g => ({key:(g.kind === 'period' ? 'era/' : 'movement/') + g.id, name:g.name, kind:g.kind === 'period' ? 'An era' : 'A movement', has:f=>f.m.includes(g.i)}))
+      .concat(C.lenses.map(l => ({key:'collection/' + l.id, name:l.name, kind:'A collection', has:f=>!!(f.l & (1 << l.i))})))
+      .concat(C.themes.map(t => ({key:'theme/' + t.id, name:t.name, kind:U.inSeason(t,today()) ? 'In season' : 'A theme', has:f=>f.th.includes(t.i)})));
+  }
+
+  function select(C, programme, preview, coverFilm) {
+    const date = today();
+    if (!preview && selection?.date === date && selection.C === C) return selection;
+    const day = Math.floor(Date.parse(date) / 864e5);
+    const mk = preview ? {seen:()=>false,wl:()=>false} : U.marks(FR?.wl);
+    const prefs = preview ? Repertory.feedback(C,{}) : Repertory.feedback(C);
+    const choices = channels(C);
+    const fixed = choices.find(c => c.key === programme.channel);
+    const seasonal = choices.find(c => c.kind === 'In season');
+    const start = choices.length ? day % choices.length : 0;
+    const ordered = [fixed, seasonal, ...choices.slice(start), ...choices.slice(0,start)].filter(Boolean);
+    let channel, pool = [];
+    for (const candidate of new Set(ordered)) {
+      const match = C.films.filter(f => f.tm && candidate.has(f));
+      if (match.length && (candidate === fixed || match.length >= 6)) {
+        channel = candidate;
+        pool = match.sort((a,b) => b.rec - a.rec);
+        break;
       }
-      return main(intro + (active?feed:'') + personal + next + pop + programme + (!active?feed:'') + trending + past + news);
-    },
-    click(b) { return !!o.news?.click(b); }
-  };
+    }
+    if (!pool.length) pool = C.films.filter(f => f.tm).sort((a,b) => b.rec - a.rec);
+    const films = programme.order.includes('films') ? programme.films.filter(row => film(row.tm)) : [];
+    const curated = new Set(films.map(row=>row.tm));
+    const pinned = programme.order.includes('channel') ? programme.pins.map(film).filter(Boolean) : [];
+    const reserved = new Set([...curated, coverFilm, ...pinned.map(f=>f.tm)]);
+    // Rotate the opening film within the day's catalogue programme, independently
+    // of personal history. Never borrow copy or an image from a missing film.
+    const available = pool.filter(f => f.tm > 0 && !reserved.has(f.tm));
+    const feature = film(programme.film) || (available.length ? available[day % Math.min(available.length, 12)] : pool[0]);
+    const used = new Set([...curated, feature?.tm]);
+    const picks = pinned.filter(f => !used.has(f.tm));
+    const eligible = f => !used.has(f.tm) && !reserved.has(f.tm) && !prefs.hidden.has(f.tm) && !mk.seen(f);
+    const automatic = pool.filter(eligible).sort((a,b) => (b.rec - 6*prefs.penalty(b)) - (a.rec - 6*prefs.penalty(a)));
+    // A fully watched season should still offer a way into the catalogue.
+    if (!picks.length && !automatic.length) {
+      channel = null;
+      automatic.push(...C.films.filter(eligible).slice(0,10));
+    }
+    const manual = picks.length && (!fixed || picks.some(f=>!fixed.has(f)));
+    const result = {date,C,feature,films,channel,manual,mk,picks:picks.length ? picks : automatic.slice(0,10)};
+    if (!preview) selection = result;
+    return result;
+  }
+
+  const images = new Map(), broken = new Set();
+  function still(tm, chosen) {
+    if (chosen) return chosen;
+    if (tm <= 0) return '';
+    if (!images.has(tm)) {
+      images.set(tm, null);
+      Posters.images(tm).then(result => result.backdrops[0] || '', () => '').then(path => {
+        images.set(tm,path);
+        if (document.querySelector(`[data-frame="${tm}"]`)) o.redraw();
+      });
+    }
+    return images.get(tm);
+  }
+  function frame(f, options = {}, secondary = false) {
+    const path = still(f.tm, options.image);
+    const src = U.img(path,'w1280'), small = U.img(path,'w780');
+    const poster = U.img(f.p,'w342');
+    const crop = `--x:${options.x ?? 50}%;--y:${options.y ?? 45}%;--mx:${options.mobileX ?? 50}%;--my:${options.mobileY ?? 45}%`;
+    const image = src && !broken.has(src);
+    const C = U.get();
+    const context = [f.c.slice(0,2).map(i=>C.cnames[i]).join(' / '), f.g.slice(0,2).map(i=>C.gname[i]).filter(Boolean).join(' · ')].filter(Boolean).join('  ·  ');
+    const art = image ? `<picture><source media="(max-width: 600px)" srcset="${small}"><img class="hm-image" src="${src}" alt="${esc(options.alt || 'Still from ' + f.t)}" ${secondary ? 'loading="lazy"' : 'fetchpriority="high"'}></picture>`
+      : path === null ? '<span role="status" class="fx-sr">Loading still…</span>'
+      : `<div class="hm-print">${poster && !broken.has(poster) ? `<img src="${poster}" alt="">` : ''}<div><small>${esc(director(f))}</small><p>${esc(f.y || 'TVC15')}</p><small>${esc(context)}</small></div></div>`;
+    return `<figure class="hm-plate" data-frame="${f.tm}" style="${crop}">
+      <a class="hm-frame" href="${esc(filmHref(f))}" aria-label="View ${esc(f.t)}">${art}</a>
+      <figcaption><span>${filmLink(f)}${f.y ? ' (' + f.y + ')' : ''}${director(f) ? ', ' + esc(director(f)) : ''}</span>
+      ${image ? `<button type="button" class="hm-expand" data-enlarge aria-label="View still from ${esc(f.t)}"><span>View still</span><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.4" aria-hidden="true"><path d="M1 6V1h5M10 1h5v5M1 10v5h5m4 0h5v-5"/></svg></button>` : more(filmHref(f),'Film details')}</figcaption></figure>`;
+  }
+  // Leave the title visible until a poster succeeds, including during the
+  // catalogue's larger-size retry. A failed request must never show a broken icon.
+  document.addEventListener('load', event => {
+    const image = event.target;
+    if (image.matches?.('.hm-ch .dx-pos img') && image.naturalWidth) image.classList.add('hm-ready');
+  }, true);
+  document.addEventListener('error', event => {
+    const image = event.target;
+    if (!image.matches?.('.hm-plate img') || broken.has(image.src)) return;
+    broken.add(image.src);
+    o.redraw();
+  }, true);
+
+  function lead(data, programme) {
+    const f = data.feature;
+    if (!f) return '';
+    const chosen = f.tm === programme.film;
+    const title = chosen && programme.headline || f.t;
+    const words = title.split(/\s+/);
+    const last = words.length > 1 ? words.pop() : '';
+    const widest = Math.max(last.length, ...words.map(word=>word.length));
+    const length = title.length > 38 || widest > 14 ? 'long' : title.length > 19 || widest > 10 ? 'medium' : 'short';
+    const entry = !chosen && data.channel?.has(f) && programme.order.includes('channel') && !data.manual
+      ? more('/discover/' + data.channel.key, 'Explore ' + esc(data.channel.name)) : more(filmHref(f), 'Explore the film');
+    const intro = chosen && programme.intro ? esc(programme.intro) :
+      `<span class="hm-credit">${credit(f)}</span>${entry}`;
+    return `<article class="hm-lead"><header>${kicker(chosen ? 'Featured film' : 'From the catalogue')}
+      <h1 class="hm-display ${length}" dir="auto"><a href="${esc(filmHref(f))}">${esc(words.join(' '))}${last ? ' <em>' + esc(last) + '</em>' : ''}</a></h1>
+      <p dir="auto">${intro}</p></header>${frame(f,chosen ? programme : {})}</article>`;
+  }
+  function lineup(data, programme) {
+    if (!data.films.length) return '';
+    return `<section class="hm-lineup"><h2 dir="auto">${esc(programme.title || 'The selection')}</h2><ol>${data.films.map(({tm,commentary},i) => {
+      const f = film(tm);
+      return `<li><span>0${i+1}</span><div><h3>${filmLink(f)}</h3><small>${credit(f)}</small></div>${commentary ? `<p dir="auto">${esc(commentary)}</p>` : ''}</li>`;
+    }).join('')}</ol></section>`;
+  }
+  function reading(items, feature) {
+    if (!items.length) return '';
+    const [item, ...rest] = items;
+    const coverFilm = item.coverFilm !== feature?.tm && film(item.coverFilm);
+    const href = '/editorial/' + esc(item.slug);
+    const excerpt = (item.subtitle || item.introduction || '').trim();
+    return `<section class="hm-reading">
+      ${coverFilm ? frame(coverFilm,{},true) : ''}
+      <div><div class="hm-kicker">${types[item.type]}</div>
+      <h2 dir="auto"><a href="${href}">${esc(item.title)}</a></h2>
+      <span class="hm-credit" dir="auto">${esc(item.attribution)}</span>
+      ${excerpt ? `<p dir="auto">${esc(excerpt.slice(0,300))}${excerpt.length>300?'…':''}</p>` : ''}
+      ${more(href,'Read ' + (item.type === 'essay' ? 'the essay' : 'the selection'))}
+      ${rest.map(r=>`<a class="hm-issue" href="/editorial/${esc(r.slug)}"><small>${types[r.type]}</small><bdi>${esc(r.title)}</bdi></a>`).join('')}</div>
+    </section>`;
+  }
+  function channel(data) {
+    const {channel:ch,picks,mk} = data;
+    if (!picks.length) return '';
+    const heading = data.manual ? cover('Selected films','Explore the catalogue','/discover') : ch ? cover(ch.kind,ch.name,'/discover/' + ch.key) : cover('Catalogue','Explore films','/discover');
+    return `<section class="hm-sec hm-ch" aria-label="Today’s Channel"><div class="hm-sh"><h2>Today’s Channel</h2></div>${heading}
+      <ul class="dx-row">${picks.map(f => U.cell(f,mk)).join('')}</ul></section>`;
+  }
+  const skeleton = () => `<section class="hm-sec hm-chw" aria-busy="true"><div class="hm-sh"><h2>Today’s Channel</h2></div><div class="hm-cover sk"></div>
+    <ul class="dx-row sk-row" aria-hidden="true">${'<li><span class="sk sk-pos dx-cell"></span><span class="dx-ct"><i class="sk sk-t"></i></span><span class="dx-cy"><i class="sk sk-y"></i></span></li>'.repeat(6)}</ul></section>`;
+  function community(club) {
+    const {entry, list} = club || {};
+    const by = row => `<a href="/u/${esc(row.username)}"><bdi>${esc(row.name || '@' + row.username)}</bdi></a>`;
+    return sec('hm-fr hm-club','Around the club',more('/activity/people','Members'),
+      (entry ? `<div>${by(entry)} ${entry.excerpt ? 'on' : 'watched'} <a href="/u/${esc(entry.username)}#${esc(entry.id)}"><cite dir="auto">${esc(entry.title)}</cite></a>
+        ${entry.excerpt ? `<blockquote dir="auto">${esc(entry.excerpt)}${entry.excerpt.length === 180 ? '…' : ''}</blockquote>` : ''}</div>` : '')
+      + (list ? `<div><a href="/u/${esc(list.username)}/list/${esc(list.slug)}" dir="auto">${esc(list.title)}</a> · A list by ${by(list)}</div>` : '')
+      + `<div class="hm-club-links">${more('/discuss','Discussions')}${more('/discuss?screenings=1','Screenings')}${more('/activity','Activity')}</div>`);
+  }
+
+  function compose(source, week, preview = false, first = false) {
+    const programme = source?.programme || defaults();
+    const C = U.get();
+    const data = C && source ? select(C,programme,preview,source.items?.[0]?.coverFilm) : null;
+    const loading = !source || !C && ['idle','loading'].includes(U.status());
+    const opening = data?.feature ? lead(data,programme) : loading
+      ? '<div class="hm-loading" role="status">Loading the programme…</div>'
+      : '<div class="hm-off"><h1>Explore TVC15</h1><p>The catalogue couldn’t load.</p><button class="fx-btn" data-home-retry>Try again</button></div>';
+    if (first) return opening;
+    const blocks = {
+      films: data ? lineup(data,programme) : '',
+      editorial: reading(source?.items || [], data?.feature),
+      channel: data ? channel(data) : loading ? skeleton() : '',
+    };
+    const order = programme.order.filter(key => blocks[key]);
+    const tail = order.at(-1) === 'channel' ? blocks[order.pop()] : '';
+    const shared = opening + order.map(k=>blocks[k]).join('');
+    if (preview) return shared + tail;
+
+    const feed = friends(), discovery = community(source?.club);
+    const personal = week?.includes('start-diary') ? '' : week ? `<div class="hm-personal">${week.replaceAll('<h1 ', '<h2 ').replaceAll('</h1>', '</h2>')}</div>` : '';
+    const {next,trending} = o.discuss.home();
+    const popular = o.pop?.teaser('friends') || '';
+    const extra = onThisDay(dayHits()) + (o.news?.card() || '');
+    const left = tail + (!wide() ? feed : '') + popular;
+    const right = (feed ? (wide() ? feed : '') : discovery) + personal + next + trending + extra;
+    const lower = wide() && left ? `<div class="hm">${left}</div><aside class="hm-side" aria-label="Your week and the club">${right}</aside>`
+      : `<div class="hm">${left}${right}</div>`;
+    return `<div class="hm-page">${shared}<div class="hm-layout">${lower}</div>
+      <footer>${ident}<nav aria-label="More on TVC15">${more('/discover','Discover')}${more('/editorial','Editorial')}${more('/activity/people','Members')}
+      ${week?.includes('start-diary') ? '<button class="fx-link" data-first-log>Log a film</button><button class="fx-link" data-golist>Add films</button>' : ''}</nav></footer>${U.attr()}</div>`;
+  }
+
+  function click(button) {
+    if (button.hasAttribute('data-home-retry')) {
+      U.retry(); catalogueRequested = false; refresh(); o.redraw(); return true;
+    }
+    if (button.hasAttribute('data-enlarge')) {
+      const plate = button.closest('.hm-plate');
+      if (!plate?.querySelector('img')) return true;
+      const dialog = document.createElement('dialog');
+      dialog.className = 'hm-viewer';
+      dialog.setAttribute('aria-label','Film still');
+      const plates = [...plate.closest('.hm-page').querySelectorAll('.hm-plate:has(.hm-image)')];
+      let index = plates.indexOf(plate);
+      const arrows = plates.length > 1 ? '<button type="button" aria-label="Previous still">←</button><button type="button" aria-label="Next still">→</button>' : '';
+      dialog.innerHTML = '<button type="button" autofocus>Close ×</button><img alt=""><div><p aria-live="polite"></p>' + arrows + '</div>';
+      function show(step) {
+        index = (index + step + plates.length) % plates.length;
+        const original = plates[index].querySelector('.hm-image');
+        const screen = dialog.querySelector('img');
+        screen.src = original.currentSrc || original.src;
+        screen.alt = original.alt;
+        dialog.querySelector('p').textContent = plates[index].querySelector('figcaption span').textContent;
+      }
+      show(0);
+      dialog.querySelector('button').onclick = () => dialog.close();
+      dialog.querySelectorAll('div button').forEach((b,i)=>b.onclick = () => show(i ? 1 : -1));
+      dialog.onkeydown = e => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault(); show(e.key === 'ArrowLeft' ? -1 : 1);
+        }
+      };
+      dialog.onclose = () => { dialog.remove(); document.querySelector(`[data-frame="${plate.dataset.frame}"] [data-enlarge]`)?.focus({preventScroll:true}); };
+      document.body.append(dialog); dialog.showModal();
+      return true;
+    }
+    return !!o.news?.click(button);
+  }
+  return {click, refresh, defaults, channels,
+    html(week) { load(); return compose(edition,week); },
+    welcome() { load(); return compose(edition,'',false,true); },
+    preview(programme,items) { return compose({programme,items},'',true); }};
 }

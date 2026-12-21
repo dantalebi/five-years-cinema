@@ -183,7 +183,7 @@ function fxEditorial(CS, redraw, navigate) {
     if (pending) heading += '<p class="fx-muted" role="status">Saving…</p>';
     if (!target) {
       const list = result.j.items.map(item => `<li><a href="${rootPath}/${item.id}" dir="auto">${esc(item.title)}</a> <span>${guest ? '' : labels[item.type] + ' · '}${states[item.status]}</span></li>`).join('');
-      return heading + `<div class="fx-row"><a class="fx-btn primary" href="${rootPath}/new">${guest ? 'New selection' : 'New draft'}</a><a class="fx-btn" href="/editorial${guest ? '?type=guest-picks' : ''}">View published ${guest ? 'selections' : 'editorial'}</a></div>
+      return heading + `<div class="fx-row"><a class="fx-btn primary" href="${rootPath}/new">${guest ? 'New selection' : 'New draft'}</a>${guest ? '' : '<a class="fx-btn" href="/admin/editorial/home">Curate Home</a>'}<a class="fx-btn" href="/editorial${guest ? '?type=guest-picks' : ''}">View published ${guest ? 'selections' : 'editorial'}</a></div>
         ${guest ? '' : `<nav class="ed-types" aria-label="Publication status">${[['', 'All'], ...Object.entries(states)].map(([key, label]) => `<a href="${rootPath}${key ? '?status=' + key : ''}"${status === key ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`}
         ${list ? `<ul class="ed-admin-list">${list}</ul>` : `<p class="fx-muted ed-empty">${guest ? 'You have no selections yet.' : 'No editorial items in this view.'}</p>`}${pagination(rootPath, offset, result.j.more, status ? 'status=' + status : '')}</div>`;
     }

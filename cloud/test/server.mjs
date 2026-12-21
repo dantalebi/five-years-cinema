@@ -57,7 +57,7 @@ globalThis.fetch = async (url, opts) => {
     const pm = u.pathname.match(/\/person\/(\d+)$/);
     if (pm) { const n = PEOPLE.get(+pm[1]) || 'Someone'; return Response.json({id: +pm[1], name: n, biography: n + ' is a filmmaker.', birthday: '1930-12-03', place_of_birth: 'Paris, France', profile_path: '/pp.jpg',
       movie_credits: {crew: [{id: 101, job: 'Director', title: 'Breathless', release_date: '1960-03-16', poster_path: '/br.jpg', vote_count: 9000}, {id: 777, job: 'Director', title: 'A Later Film', release_date: '1965-05-01', poster_path: '/lf.jpg', vote_count: 50}]}}); }
-    if (mm && mm[3]) return Response.json({posters: [{file_path: '/a.jpg'}, {file_path: '/b.jpg'}], backdrops: [{file_path: '/bd.jpg', width: 1280, height: 720}]});
+    if (mm && mm[3]) return Response.json({posters: [{file_path: '/a.jpg'}, {file_path: '/b.jpg'}], backdrops: [{file_path: process.env.HOME_ART ? '/still-' + mm[2] + '.jpg' : '/bd.jpg', width: 1280, height: 720}]});
     if (mm) return Response.json({id: +mm[2], title: 'Film ' + mm[2], release_date: '1962-05-01', overview: 'A story told in fixtures.', runtime: 110, poster_path: '/p' + mm[2] + '.jpg', genres: [{id: 18}], production_countries: [{iso_3166_1: 'FR'}], original_language: 'fr',
       credits: {crew: [{job: 'Director', name: 'Agnès Varda'}], cast: [{name: 'Someone', order: 0}]}});
     return Response.json({});

@@ -13,17 +13,27 @@ const Recommendations = (() => {
     }).join('');
     return groups ? `<details class="rc-tags"><summary>Explore by theme and style</summary><dl>${groups}</dl></details>` : '';
   }
+  // Keep the open explanation across an unrelated sync redraw.
+  const expanded = new Set();
+  function explanation(why,reason) {
+    return `<h3>${esc(fxCat.find({tm:+why}).t)}</h3><p>${esc(reason)}</p>
+          <div class="rc-actions"><button type="button" data-rec="hide" data-id="${+why}">Not interested</button>
+          <button type="button" data-rec="less" data-id="${+why}">Show me less like this</button></div>`;
+  }
   function shelf(title,rows,mk,ref) {
+    let details = '';
     if (!rows.length) return '';
     const heading=esc(title)+(ref ? (title==='Related Films'?' · ':' ')+
       `<a data-app href="${esc(fxNav.film(ref))}"><i>${esc(ref.t)}</i></a>`+(title==='Because you rated'?' highly':'') : '');
     return `<section class="fx-card dx-sec rc-shelf"><h2>${heading}</h2>
       <ul class="dx-row">${rows.map(({film,thread,note})=>{
         const why = note || 'A connection with '+(ref?.t || 'this film')+' — '+thread+'.';
-        const control=`<button type="button" class="pair-thread" data-why="${film.tm}" aria-expanded="false"
+        const active=expanded.has(String(film.tm));
+        if (active) details=explanation(film.tm,why);
+        const control=`<button type="button" class="pair-thread" data-why="${film.tm}" aria-expanded="${active}"
           aria-label="Why this film? ${esc(film.t)}" data-reason="${esc(why)}">${esc(thread)}<span aria-hidden="true"></span></button>`;
         return fxCat.cell(film,mk).replace('</li>',control+'</li>');
-      }).join('')}</ul><div class="rc-reason" hidden></div></section>`;
+      }).join('')}</ul><div class="rc-reason" ${details?'role="region" aria-label="Why this film?" tabindex="-1"':'hidden'}>${details}</div></section>`;
   }
   function doubleFeature(C,f,paired) {
     const pair = C.links.get(f.tm);
@@ -47,7 +57,7 @@ const Recommendations = (() => {
     return `<div class="rc-undo" role="status"><span>${pending.mode==='less'?'You’ll see fewer similar films.':'Film hidden from recommendations.'}</span>
       <button type="button" class="fx-link" data-rec="restore" data-id="${pending.id}">Undo</button></div>`;
   }
-  function clearUndo() { pending = null; }
+  function clearUndo() { pending = null; expanded.clear(); }
   function forYou(C,mk) {
     const prefs=Repertory.feedback(C);
     const sections=Repertory.programme(C,Repertory.history(),mk,prefs);
@@ -70,14 +80,12 @@ const Recommendations = (() => {
     if (why) {
       const shelf=b.closest('.rc-shelf'), panel=shelf.querySelector('.rc-reason');
       const open=b.getAttribute('aria-expanded')==='true';
-      for (const btn of shelf.querySelectorAll('[data-why]')) btn.setAttribute('aria-expanded','false');
+      for (const btn of shelf.querySelectorAll('[data-why]')) { expanded.delete(btn.dataset.why); btn.setAttribute('aria-expanded','false'); }
       panel.hidden=open;
       if (!open) {
+        expanded.add(why);
         b.setAttribute('aria-expanded','true');
-        const film=fxCat.find({tm:+why});
-        panel.innerHTML=`<h3>${esc(film.t)}</h3><p>${esc(b.dataset.reason)}</p>
-          <div class="rc-actions"><button type="button" data-rec="hide" data-id="${+why}">Not interested</button>
-          <button type="button" data-rec="less" data-id="${+why}">Show me less like this</button></div>`;
+        panel.innerHTML=explanation(why,b.dataset.reason);
         panel.setAttribute('role','region');
         panel.setAttribute('aria-label','Why this film?');
         panel.tabIndex=-1;
@@ -87,6 +95,7 @@ const Recommendations = (() => {
       return true;
     }
     if (!['hide','less','restore'].includes(rec) || !(+id>0)) return false;
+    expanded.delete(id);
     const key='cfg:rec:'+id;
     const shelfIndex=[...document.querySelectorAll('.rc-shelf')].indexOf(b.closest('.rc-shelf'));
     const manage=b.closest('.rc-manage');

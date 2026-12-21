@@ -217,7 +217,7 @@ const isOwner = (env, u) => !!u && owners(env).includes(u.username);
 // the site's settings (Your site), with what they fall back to
 const clubSignup = env => !['legacy','email'].includes(env.SIGNUP_POLICY);
 async function siteSettings(env) {
-  const rows = (await env.DB.prepare('SELECT k, v FROM settings').all()).results || [], S = {};
+  const rows = (await env.DB.prepare("SELECT k, v FROM settings WHERE k != 'home-programme'").all()).results || [], S = {};
   rows.forEach(r => { S[r.k] = r.v; });
   let code = S.code !== undefined ? S.code : String(env.SIGNUP_CODE || '').trim();
   // Keep the club's invitation policy independent of the old email signup switch.

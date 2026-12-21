@@ -8,7 +8,7 @@ stage = tempfile.TemporaryDirectory(dir=HERE)
 OUT = stage.name + '/'
 
 # One ordered list drives the HTML, the output assets and offline shell.
-scripts = ('config.js', 'brand.js', 'store.js', 'posters.js', 'fxcal.js', 'focus.js', 'diary.js', 'fxlb.js', 'play.js', 'statistics.js', 'wrapped.js', 'share.js', 'fxlist.js', 'cloudsync.js', 'nav.js', 'catalog.js', 'atlas.js', 'geography.js', 'programmes.js', 'recommender.js', 'recommendations.js', 'friends.js', 'search.js', 'discuss.js', 'home.js', 'lists.js', 'popular.js', 'admin.js', 'editorial.js', 'invites.js', 'news.js', 'planmap.js', 'discover.js', 'filmpage.js', 'planner.js', 'avatar.js', 'account.js', 'cloud.js')
+scripts = ('config.js', 'brand.js', 'store.js', 'posters.js', 'fxcal.js', 'focus.js', 'diary.js', 'fxlb.js', 'play.js', 'statistics.js', 'wrapped.js', 'share.js', 'fxlist.js', 'cloudsync.js', 'nav.js', 'catalog.js', 'atlas.js', 'geography.js', 'programmes.js', 'recommender.js', 'recommendations.js', 'friends.js', 'search.js', 'discuss.js', 'home.js', 'home-editor.js', 'lists.js', 'popular.js', 'admin.js', 'editorial.js', 'invites.js', 'news.js', 'planmap.js', 'discover.js', 'filmpage.js', 'planner.js', 'avatar.js', 'account.js', 'cloud.js')
 for f in (*scripts[1:], 'theme.js', 'app.css', 'focus.css', 'sample-plan.json'):
     shared = SRC + f
     shutil.copy(shared if os.path.isfile(shared) else HERE + 'src/' + f, OUT + f)
@@ -16,6 +16,7 @@ shutil.copytree(HERE + 'src/emoji', OUT + 'emoji')
 with open(OUT + 'focus.css', 'a') as css:
     css.write('\n' + open(HERE + 'src/emoji.css').read())
     css.write('\n' + open(HERE + 'src/club.css').read())
+    css.write('\n' + open(HERE + 'src/home.css').read())
 # the logo's icons and share image, drawn by brand/render.cjs from src/brand.js (drawn again if they're missing)
 if not os.path.exists(HERE + 'brand/out/og.jpg'):
     subprocess.run(['node', HERE + 'brand/render.cjs'], check=True)

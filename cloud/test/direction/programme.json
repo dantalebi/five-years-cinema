@@ -1,0 +1,26 @@
+{
+  "title": "Fellow travellers",
+  "italic": "travellers",
+  "subtitle": "A father and daughter in a convertible. Strangers on a train. Two films about the distance between people sitting side by side.",
+  "introduction": "Find the figure on the beach. It takes a second. After all the chatter on the train in Maine Océan, Rozier lets a person shrink to a speck, barely tall enough to break the line of the horizon.",
+  "article": "Now go back to the car in Out of the Blue. There’s a whole bench seat to spare, but Cebe sits so close to her father that their heads make a single shape. Which of the two pictures feels lonelier?",
+  "films": [
+    {
+      "tm": 39269,
+      "year": 1980,
+      "commentary": "Cebe loves Elvis and punk rock with equal ferocity. Give Linda Manz a drum kit and you can hear what the two have in common.",
+      "alt": "Cebe leans against her father as he drives a red convertible along a tree-lined street.",
+      "position": "46% 41%",
+      "width": 1920,
+      "height": 1038
+    },
+    {
+      "tm": 63663,
+      "commentary": "A Brazilian dancer hasn’t stamped her train ticket. By the time the inspectors get to the coast, one of them has a shot at a career in show business.",
+      "alt": "A solitary figure crosses an expanse of wet sand beneath a pale sky.",
+      "position": "19% 34%",
+      "width": 1796,
+      "height": 1080
+    }
+  ]
+}

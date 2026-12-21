@@ -27,9 +27,9 @@ function fxNews(CS, o) {
     const p = (got || [])[0];
     if (!p || p.at <= seenAt()) return '';
     const plain = String(p.body).replace(/\s+/g, ' ').trim();
-    return `<section class="fx-card nw-card"><div class="nw-eye"><span>What’s new</span><button type="button" class="nw-x" data-nw-done="${p.at}" aria-label="Put it away">×</button></div>`
+    return `<section class="fx-card nw-card"><div class="nw-eye"><span>What’s new</span><button type="button" class="nw-x" data-nw-done="${p.at}" aria-label="Dismiss news">×</button></div>`
       + `<h2 class="nw-t"><a href="/news#n${p.id}" data-app>${esc(p.title)}</a></h2><p class="nw-ex">${esc(plain.slice(0, 220))}${plain.length > 220 ? '…' : ''}</p>`
-      + `<div class="fx-row"><a class="fx-btn" href="/news#n${p.id}" data-app>Read it</a></div></section>`;
+      + `<div class="fx-row"><a class="fx-btn" href="/news#n${p.id}" data-app>Read the news</a></div></section>`;
   }
   const tab = {
     id: 'news', hidden: true, label: {en: 'What’s new', fa: 'What’s new'},
