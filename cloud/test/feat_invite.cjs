@@ -4,6 +4,7 @@
 // takes down comments; and writes the news on everyone's Home (Playwright, test/server.mjs on :8790, owner "boss").
 const {chromium} = require('playwright');
 const path = require('path');
+const signInOwner = require('./owner_login.cjs');
 const B = 'http://localhost:8790', OUT = process.env.OUT || '/tmp';
 let fails = 0; const ok = (c, what, x) => { console.log((c ? 'ok   ' : 'FAIL ') + what + (x !== undefined ? '  ' + JSON.stringify(x).slice(0, 240) : '')); if (!c) fails++; };
 const here = p => p.url().replace(B, '');
@@ -27,7 +28,7 @@ const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
   const finish = async p => { await p.waitForSelector('[data-knext]', {timeout: 15000}); await p.check('[data-kok]'); await p.click('[data-knext]'); await p.waitForSelector('[data-ostart="list"]', {timeout: 15000}); await p.click('[data-ostart="list"]'); await p.waitForSelector('.fx-tabbar'); };
   const admin = async p => { await p.goto(B + '/admin'); await p.waitForSelector('.ad-join', {timeout: 10000}); };
 
-  const boss = await ctx(); await signup(boss, 'boss'); await finish(boss);
+  const boss = await ctx(); await signInOwner(boss, B);
   const jon = await ctx(); await signup(jon, 'jon'); await finish(jon);
   await jon.evaluate(d => { Store.set('log:j1', 't:Close-Up (1990)'); Store.set('v:log:j1', d); Store.set('cfg:share', 'jon'); }, day(1));
   await jon.waitForTimeout(1600); await jon.evaluate(() => CloudSync.run()); await jon.waitForTimeout(800);

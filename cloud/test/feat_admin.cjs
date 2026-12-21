@@ -2,6 +2,7 @@
 // server; the test server's is "boss"), and for nobody else (Playwright, test/server.mjs on :8790).
 const {chromium} = require('playwright');
 const path = require('path');
+const signInOwner = require('./owner_login.cjs');
 const B = 'http://localhost:8790', OUT = process.env.OUT || '/tmp';
 let fails = 0; const ok = (c, what, x) => { console.log((c ? 'ok   ' : 'FAIL ') + what + (x !== undefined ? '  ' + JSON.stringify(x).slice(0, 240) : '')); if (!c) fails++; };
 const here = p => p.url().replace(B, '');
@@ -21,7 +22,7 @@ const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
     await p.waitForSelector('[data-ostart="list"]', {timeout: 15000}); await p.click('[data-ostart="list"]'); await p.waitForSelector('.fx-tabbar');
   };
   const sync = async p => { await p.waitForTimeout(1600); await p.evaluate(() => CloudSync.run()); await p.waitForTimeout(800); };
-  const boss = await ctx(); await signup(boss, 'boss');
+  const boss = await ctx(); await signInOwner(boss, B);
   const jon = await ctx(); await signup(jon, 'jon');
   await jon.evaluate(d => { Store.set('log:j1', 't:Close-Up (1990)'); Store.set('v:log:j1', d); Store.set('rv:log:j1', 'A trial, filmed.'); Store.set('log:j2', 't:Heat (1995)'); Store.set('v:log:j2', d); Store.set('wx:x1', 't:Stalker (1979)'); Store.set('cfg:share', 'jon'); }, day(2));
   await jon.evaluate(() => CloudSync.follow('boss', true)); await sync(jon);
@@ -60,7 +61,8 @@ const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
   ok(/only for the person who runs the site/.test(await jon.$eval('.fx-blank', e => e.innerText)), 'the address says it isn’t for them');
   const anon = await ctx(); await anon.goto(B + '/about');
   ok(await anon.evaluate(async () => (await fetch('/api/admin')).status) === 401, 'nor to visitors');
-  ok(/Whoever runs .+ sees a list of accounts/.test(await anon.$eval('#root', e => e.innerText)), 'About says what the owner can see');
+  await anon.getByText('What can the site owner see?', {exact: true}).click();
+  ok(/site owner can see account details.+usage counts/.test(await anon.locator('details[open] p').innerText()), 'About says what the owner can see');
 
   ok(!errs.length, 'no page errors', errs);
   await b.close();

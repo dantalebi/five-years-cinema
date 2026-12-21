@@ -23,9 +23,11 @@ run() {
   echo "== $name"
   : > "$OUT/$name.server.log"
   local policy=legacy
+  local provision_owner=0
   if [[ "$name" == feat_club_signup.cjs ]]; then policy=invite; local -x SIGNUP_CODE=club-test MAIL=0; fi
   if [[ "$name" == feat_verification.cjs ]]; then policy=email; fi
-  SIGNUP_POLICY=$policy node test/server.mjs 8790 >> "$OUT/$name.server.log" 2>&1 &
+  case "$name" in feat_admin.cjs|feat_editorial.cjs|feat_email.cjs|feat_guest_picks.cjs|feat_invite.cjs) provision_owner=1 ;; esac
+  SIGNUP_POLICY=$policy PROVISION_TEST_OWNER=$provision_owner node test/server.mjs 8790 >> "$OUT/$name.server.log" 2>&1 &
   pid=$!
   for i in {1..100}; do
     if grep -q 'film-diary local' "$OUT/$name.server.log"; then break; fi

@@ -242,6 +242,9 @@ const CloudSync = (() => {
     // the owner's page: the site's numbers and every account
     admin: fresh => api('GET', '/admin' + (fresh ? '?fresh=1' : '')), health: () => api('GET', '/admin/health'), errCode: () => lastCode,
     adminDo: (what, o) => api('POST', '/admin/' + what, o),
+    editorial: (path = '') => api('GET', '/editorial' + path),
+    editorialAdmin: (method, path = '', change) => api(method, '/admin/editorial' + path, change),
+    guestPicks: (method, path = '', change) => api(method, '/guest-picks' + path, change),
     // invite links: yours, a new one, taking one back; who a link is from
     invites: {mine: () => api('GET', '/invites'), make: () => api('POST', '/invites', {}), revoke: c => api('DELETE', '/invites/' + c), who: c => api('GET', '/invite/' + c)},
     // what's new on the site (the owner writes it)

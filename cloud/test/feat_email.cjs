@@ -3,6 +3,7 @@
 // (Playwright, test/server.mjs on :8790, whose stand-in for Resend keeps what it sends at /__mail.)
 const {chromium} = require('playwright');
 const path = require('path');
+const signInOwner = require('./owner_login.cjs');
 const B = 'http://localhost:8790', OUT = process.env.OUT || '/tmp';
 let fails = 0; const ok = (c, what, x) => { console.log((c ? 'ok   ' : 'FAIL ') + what + (x !== undefined ? '  ' + JSON.stringify(x).slice(0, 240) : '')); if (!c) fails++; };
 const mail = async q => (await fetch(B + '/__mail' + (q || ''))).json();
@@ -23,7 +24,7 @@ const linkIn = (m, kind) => (m.text.match(new RegExp('https?://[^\\s]+/' + kind 
   };
   const finish = async p => { await p.waitForSelector('[data-knext]', {timeout: 15000}); await p.check('[data-kok]'); await p.click('[data-knext]'); await p.waitForSelector('[data-ostart="list"]', {timeout: 15000}); await p.click('[data-ostart="list"]'); await p.waitForSelector('.fx-tabbar'); };
 
-  const boss = await ctx(); await signup(boss, 'boss'); await finish(boss);
+  const boss = await ctx(); await signInOwner(boss, B);
 
   // sign-up: the email is optional, said what it's for; a bad one is pointed out under it, nothing else lost
   const ema = await ctx(); await ema.goto(B + '/'); await ema.waitForSelector('form[data-auth]'); await ema.click('[data-amode="up"]'); await ema.waitForSelector('input[name=e]');

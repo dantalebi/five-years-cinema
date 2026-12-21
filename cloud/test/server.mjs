@@ -3,34 +3,31 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import {DatabaseSync} from 'node:sqlite';
+import {pbkdf2Sync} from 'node:crypto';
 import {handle} from '../functions/api/[[path]].js';
+import {testDatabase} from './d1.mjs';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const PUB = path.join(ROOT, 'public'), PORT = +process.argv[2] || 8790;
-const sql = new DatabaseSync(process.env.DB_FILE || ':memory:');
-
-// the parts of D1's binding the function uses
-class Stmt {
-  constructor(q) { this.q = q; this.a = []; }
-  bind(...a) { this.a = a; return this; }
-  exec(kind) { const st = sql.prepare(this.q); return kind === 'first' ? st.get(...this.a) || null : kind === 'all' ? st.all(...this.a) : st.run(...this.a); }
-  async first() { return this.exec('first'); }
-  // like D1, each result says how many rows it read and wrote (here: rows returned, rows changed)
-  async all() { const results = this.exec('all'); return {results, meta: {rows_read: results.length, rows_written: 0}}; }
-  async run() { const r = this.exec('run'); return {success: true, meta: {rows_read: 0, rows_written: +r.changes || 0}}; }
-}
-const DB = {
-  prepare: q => new Stmt(q),
-  async batch(list) {
-    sql.exec('BEGIN');
-    try { const out = list.map(s => { if (/^\s*(SELECT|.*RETURNING)/is.test(s.q)) { const results = s.exec('all'); return {results, meta: {rows_read: results.length, rows_written: 0}}; } const r = s.exec('run'); return {success: true, meta: {rows_read: 0, rows_written: +r.changes || 0}}; }); sql.exec('COMMIT'); return out; }
-    catch (e) { sql.exec('ROLLBACK'); throw e; }
-  },
-};
+const {DB, sql} = testDatabase(process.env.DB_FILE || ':memory:');
 const env = {DB, SIGNUP_POLICY: process.env.SIGNUP_POLICY || 'legacy', TMDB_TOKEN: 'test-token', SIGNUP_CODE: process.env.SIGNUP_CODE || '', POP_TTL: process.env.POP_TTL || '0', OWNER: process.env.OWNER || 'boss',
+  ASSETS: {async fetch(request) {
+    if (new URL(request.url).pathname !== '/catalog/catalog.json') return new Response(null, {status: 404});
+    try { return new Response(fs.readFileSync(path.join(PUB, 'catalog/catalog.json')), {headers: {'content-type': 'application/json'}}); }
+    catch { return new Response(null, {status: 404}); }
+  }},
   // email through a stand-in for Resend: what was sent is at /__mail (MAIL=0: no email set up)
   RESEND_API_KEY: process.env.MAIL === '0' ? '' : 'test-resend', MAIL_FROM: 'TVC15 <hello@tvc15.test>'};
+if (process.env.PROVISION_TEST_OWNER === '1') {
+  if (process.env.DB_FILE || env.OWNER !== 'boss') throw new Error('The owner fixture requires the disposable test database');
+  const key = pbkdf2Sync('pass for boss', 'film-diary/v1/boss', 600000, 32, 'sha256').toString('hex');
+  const signup = new Request(`http://localhost:${PORT}/api/signup`, {method: 'POST', headers: {'content-type': 'application/json'},
+    body: JSON.stringify({username: 'boss', name: 'Boss', key})});
+  // Provision before serving requests with the owner setting enabled.
+  const result = await handle(signup, {...env, OWNER: 'fixture_unassigned', SIGNUP_POLICY: 'legacy', SIGNUP_CODE: ''});
+  if (!result.ok) throw new Error(`Could not provision the test owner (${result.status})`);
+  sql.exec('DELETE FROM sessions; DELETE FROM hits');
+}
 const OUTBOX = []; let mailFails = false;
 
 // outside services, from fixtures

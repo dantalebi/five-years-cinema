@@ -1,0 +1,66 @@
+const assert = require('node:assert/strict');
+const {chromium} = require('playwright');
+const signInOwner = require('./owner_login.cjs');
+const base = process.env.TVC15_TEST_BASE || 'http://localhost:8790';
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const mobile = await browser.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'});
+    const visitor = await browser.newContext({viewport: {width: 360, height: 800}, serviceWorkers: 'block'});
+    for (const context of [mobile, visitor]) await context.route(/image\.tmdb\.org|fonts\.g/, route => route.fulfill({status: 200, body: ''}));
+    const owner = await mobile.newPage();
+    const anonymous = await visitor.newPage();
+    await signInOwner(owner, base);
+    await owner.goto(base + '/admin');
+    await owner.getByRole('link', {name: 'Manage editorial'}).click();
+    await owner.getByRole('link', {name: 'New draft'}).click();
+    await owner.getByLabel('Content type').selectOption('essay');
+    await owner.getByLabel('Title', {exact: true}).fill('A cinema diary');
+    await owner.getByLabel('Approved public attribution').fill('A guest writer');
+    await owner.getByLabel('Essay', {exact: true}).fill('One paragraph.\n\n<b>Literal text</b>');
+    const search = owner.getByLabel('Search the film catalogue');
+    await search.fill('Heat');
+    await owner.locator('#ed-results [data-ed-cover]').first().click();
+    assert.ok(await owner.getByLabel('Cover artwork').inputValue());
+    assert.equal(await owner.locator('.ed-edit-films li').count(), 0);
+    await search.fill('Stalker');
+    await owner.locator('#ed-results button').first().click();
+    await search.fill('Solaris');
+    await owner.locator('#ed-results button').first().click();
+    const first = await owner.locator('.ed-edit-films li bdi').first().textContent();
+    await owner.locator('.ed-edit-films li').nth(1).getByRole('button', {name: /Move .* up/}).focus();
+    await owner.keyboard.press('Enter');
+    assert.equal(await owner.locator('.ed-edit-films li bdi').nth(1).textContent(), first);
+    await owner.getByLabel('I have permission to publish').check();
+    await owner.getByRole('button', {name: 'Preview'}).click();
+    await owner.locator('.ed-prose').getByText('<b>Literal text</b>', {exact: true}).waitFor();
+    assert.equal(await owner.locator('.ed-prose b').count(), 0);
+    await owner.getByRole('button', {name: 'Back to editing'}).click();
+    await owner.getByRole('button', {name: 'Save draft'}).click();
+    await owner.waitForURL(/\/admin\/editorial\/\d+$/);
+    await owner.getByRole('button', {name: 'Publish', exact: true}).waitFor();
+    await anonymous.goto(base + '/editorial');
+    await anonymous.getByText('Nothing has been published here yet.').waitFor();
+
+    await owner.getByRole('button', {name: 'Publish', exact: true}).click();
+    await owner.getByRole('button', {name: 'Confirm publish', exact: true}).click();
+    const publishedLink = owner.getByRole('link', {name: 'Open published feature'});
+    await publishedLink.waitFor();
+    await anonymous.reload();
+    await anonymous.getByRole('link', {name: /A cinema diary/}).click();
+    await anonymous.getByRole('heading', {name: 'A cinema diary'}).waitFor();
+    assert.equal(await anonymous.locator('.ed-prose b').count(), 0);
+    assert.equal(await anonymous.locator('.ed-films li a').count(), 2);
+    assert.ok(await owner.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.ok(await anonymous.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await anonymous.setViewportSize({width: 1280, height: 900});
+    assert.ok(await anonymous.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await owner.getByRole('button', {name: 'Unpublish', exact: true}).click();
+    await owner.getByRole('button', {name: 'Confirm unpublish', exact: true}).click();
+    await owner.getByRole('button', {name: 'Publish', exact: true}).waitFor();
+    await anonymous.reload();
+    await anonymous.getByRole('heading', {name: 'Editorial feature unavailable'}).waitFor();
+    console.log('ALL PASSED');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

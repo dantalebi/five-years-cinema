@@ -194,7 +194,7 @@ function fxDiscover(o) {
   }
   function home() {
     return `<header class="fx-head dx-head"><div class="fx-hrow"><h1 class="fx-h1">Discover</h1></div>
-      <p class="dx-lede">${num(C.films.length)} films, from the silent era to now.</p></header>${search()}<div class="dx-dyn">${homeBody()}</div>`;
+      <p class="dx-lede">${num(C.films.length)} films, from the silent era to now.</p><a class="fx-link" href="/editorial">Browse editorial</a></header>${search()}<div class="dx-dyn">${homeBody()}</div>`;
   }
   const gurl = g => '/discover/' + (g.kind === 'period' ? 'era' : 'movement') + '/' + g.id;
   function homeBody() {

@@ -83,7 +83,7 @@
           <p>Keep a diary of the films you watch, read your friends’ reviews and arrange a screening together.</p>
           <div class="welcome-actions"><button class="fx-btn primary" data-amode="in">Log in</button>
           <button class="fx-btn" data-amode="up">Sign up</button></div>
-          <a class="fx-muted fx-small" href="/about">Help and about</a>
+          <a class="fx-muted fx-small" href="/about">Help and about</a> <a class="fx-muted fx-small" href="/editorial">Editorial</a>
         </section></main>`, 'welcome');
       root.addEventListener('click', e => {
         const mode = e.target.closest('[data-amode]')?.dataset.amode;
@@ -571,6 +571,7 @@
   const HM = typeof fxHome === 'function' ? fxHome({FR, discuss: CT, pop: POP, news: NEWS, redraw: () => FX && FX.render()}) : null;
   // the owner's page: the site's numbers and every account (the server answers only its owner)
   const ADMIN = typeof fxAdmin === 'function' ? fxAdmin(CloudSync, {redraw: () => FX && FX.render(), news: () => NEWS ? NEWS.list() : [], onNews: () => NEWS && NEWS.reload()}) : null;
+  const ED = fxEditorial(CloudSync, () => redrawAll(), url => FX ? fxNav.open(url) : location.assign(url));
   // the top of each main screen: the wordmark, which takes you home
   const brandBar = (corner = null) => `<div class="fx-topbar${corner === null ? '' : ' cinema-nav'}"><a class="fx-brand" href="/" aria-label="${esc(C.siteName || 'TVC15')}, home">${FX_BRAND.word({h: 15})}</a>
     ${corner === null ? '' : `<nav aria-label="Quick actions"><button type="button" data-find-film aria-label="Search films and directors"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><span>Search</span></button><button type="button" data-qlog aria-label="Log a film"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></svg>Log</button></nav>${corner}`}</div>`;
@@ -582,6 +583,9 @@
     const u = new URL(url, location.origin), p = u.pathname.replace(/\/+$/, '') || '/';
     let v;
     if (p === '/') v = 'week';
+    else if (p === '/editorial' || p.startsWith('/editorial/')) { ED.openPublic(p, u.searchParams); v = 'editorial'; }
+    else if (p === '/admin/editorial' || p.startsWith('/admin/editorial/')) { ED.openAdmin(p, u.searchParams); v = 'editorial-admin'; }
+    else if (p === '/guest-picks' || p.startsWith('/guest-picks/')) { ED.openGuest(p, u.searchParams); v = 'guest-picks'; }
     else if (p === '/discuss' || p.startsWith('/discuss/')) { CT.open(p, u.searchParams); v = 'discuss'; }
     else if (p === '/activity' || p.startsWith('/activity/')) { if (FR) FR.fromPath(p); v = 'friends'; }
     else if ((p === '/discover' || p.startsWith('/discover/')) && DX) { DX.fromUrl(p, u.searchParams); v = 'discover'; }
@@ -594,7 +598,7 @@
     if (AC) AC.closeMenu();
     Recommendations.clearUndo();
     FX.go(v);
-    if (v !== 'film' && v !== 'director') document.title = C.siteName || 'TVC15';
+    if (v !== 'film' && v !== 'director' && v !== 'editorial') document.title = C.siteName || 'TVC15';
     // Back and a reload return to the same place; anything else starts at the top
     if (how === 'pop' || how === 'init') fxNav.restore(fxNav.savedY()); else fxNav.top();
   }
@@ -625,7 +629,7 @@
     if (e.target.closest('[data-find-film]')) { fxSearch(); return; }
     const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target) return;
     const href = a.getAttribute('href');
-    if (!/^\/((u|film|director|discover|discuss|popular|activity|week|diary|stats|settings|plan|list|about|admin|invite|news)(\/|\?|#|$)|$)/.test(href)) return;
+    if (!/^\/((u|film|director|discover|discuss|popular|activity|week|diary|stats|settings|plan|list|about|admin|editorial|guest-picks|invite|news)(\/|\?|#|$)|$)/.test(href)) return;
     if (/^\/film\//.test(href)) seqFrom(a, href);
     e.preventDefault(); FX.closeSheet(); fxNav.open(href);
   });
@@ -735,7 +739,7 @@
     if (!DX && typeof fxDiscover === 'function') DX = fxDiscover({wl: FR ? FR.wl : null, top: () => POP ? POP.teaser('everyone') : ''});
     if (!FP && typeof fxFilmPages === 'function') FP = fxFilmPages({discuss: CT, seq: seqNow, step: stepFilm, wl: FR ? FR.wl : null, friendsOn: FR ? FR.friendsOn : null, ratings: keys => CloudSync.filmRatings(keys).then(r => r.ok ? r.j : null), addToList: LISTS ? f => LISTS.addTo(f) : null, planWeek, openEntry: ek => FX && FX.openEntry(ek)});
     FX = mountFocus(root, D, S, {posters: Posters, settings: CloudSync, letterboxd: LBX, list: kind === 'list' ? listAdapter() : null, plan: {reset, own: kind === 'own'},
-      tabs: [FR, PM, DX, CT, FP && FP.film, FP && FP.director, STATS, planner(true), ABOUT, PV, POP, ADMIN, INV, NEWS && NEWS.tab].filter(Boolean), tabsFirst: !!FR, settingsGear: true, noLang: true, quickLog: true, startView: 'week', settingsExtra: planSettings,
+      tabs: [FR, PM, DX, CT, FP && FP.film, FP && FP.director, STATS, planner(true), ABOUT, PV, POP, ADMIN, ED.admin, ED.guest, ED.public, INV, NEWS && NEWS.tab].filter(Boolean), tabsFirst: !!FR, settingsGear: true, noLang: true, quickLog: true, startView: 'week', settingsExtra: planSettings,
       fullView: PM ? 'plan' : '', filmHref: fxNav.film, diaryNav, accountUI: AC ? where => AC.ui(where, () => FX && FX.render()) : null,
       primaryNav: [
         ['week','Home','M3 10 12 3l9 7v11h-6v-7H9v7H3z'],
@@ -1083,6 +1087,12 @@
     // a visitor sees a profile (or a list) on its own; a member, inside the app
     if (um && !CloudSync.me()) { profilePage(um[1], um[2] || ''); return; }
     let me = CloudSync.me();
+    if (!me && /^\/editorial(?:\/|$)/.test(location.pathname)) {
+      fresh();
+      ED.openPublic(location.pathname.replace(/\/+$/, ''), new URLSearchParams(location.search));
+      standalone = () => shell(brandBar() + ED.public.view(), 'fx-about');
+      standalone(); return;
+    }
     if (!me && /^\/about\/?$/.test(location.pathname)) { fresh(); shell(AC.about(), 'fx-about'); root.addEventListener('click', e => { if (e.target.closest('[data-ac-back]')) { if (history.length > 1) history.back(); else location.href = '/'; } }); return; }
     if (!me) { authScreen(); return; }
     if (Store.data['cfg:plan']) start(); else onboard();

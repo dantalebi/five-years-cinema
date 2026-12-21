@@ -9,11 +9,13 @@
 // one on Your site), PEPPER (optional secret), OWNER (the owner's username).
 
 import {discussionSchema, discussionWipe, discussions} from '../../lib/discuss.js';
+import {editorialSchema, editorialRoutes} from '../../lib/editorial.js';
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS signup_codes (address TEXT PRIMARY KEY, digest TEXT NOT NULL, expires INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0)`,
   `CREATE INDEX IF NOT EXISTS signup_expiry ON signup_codes(expires)`,
   ...discussionSchema,
+  ...editorialSchema,
   `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE, name TEXT NOT NULL DEFAULT '', pw TEXT NOT NULL, created INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, uid INTEGER NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS sessions_uid ON sessions(uid)`,
@@ -70,23 +72,34 @@ const COLUMNS = [`ALTER TABLE sessions ADD COLUMN ua TEXT NOT NULL DEFAULT ''`, 
   `ALTER TABLE hroutes ADD COLUMN rr INTEGER NOT NULL DEFAULT 0`, `ALTER TABLE hroutes ADD COLUMN rw INTEGER NOT NULL DEFAULT 0`];
 // indexes on those columns, once they're there
 const AFTER = [`CREATE UNIQUE INDEX IF NOT EXISTS users_email ON users(email) WHERE email != ''`];
-// making sure the tables are there: if the database won't take it (it can refuse writes for the rest of the day once the
-// free plan's limit is reached), the tables are there already, so requests go ahead and it's tried again in a while
 // The tables' shape has a version number, kept in settings: a server instance starting up reads that one row and, if
 // it's current, goes straight to work (one quick query, not fifty), so the first request after a quiet spell isn't slow
-const SCHEMA_V = String(SCHEMA.length + COLUMNS.length + AFTER.length) + ':' + [...SCHEMA, ...COLUMNS, ...AFTER].join('').length;
+// Recheck versions marked complete before column and index failures were handled.
+const SCHEMA_V = '2:' + (SCHEMA.length + COLUMNS.length + AFTER.length) + ':' + [...SCHEMA, ...COLUMNS, ...AFTER].join('').length;
 let ready = null, readyFail = 0;
 async function setup(db) {
   const v = await db.prepare("SELECT v FROM settings WHERE k = 'schema'").first().catch(() => null);
   if (v && v.v === SCHEMA_V) return;
   await db.batch(SCHEMA.map(s => db.prepare(s)));
-  await Promise.all(COLUMNS.map(c => db.prepare(c).run().catch(() => {})));
-  await Promise.all(AFTER.map(c => db.prepare(c).run().catch(() => {})));
-  await db.prepare("INSERT INTO settings (k, v) VALUES ('schema', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(SCHEMA_V).run();
+  for (const column of COLUMNS) {
+    try { await db.prepare(column).run(); }
+    catch (error) {
+      // Another request or an earlier release may have added the same column already.
+      if (!/\bduplicate column name:/i.test(String(error?.message))) throw error;
+    }
+  }
+  await db.batch([
+    ...AFTER.map(index => db.prepare(index)),
+    db.prepare("INSERT INTO settings (k, v) VALUES ('schema', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(SCHEMA_V),
+  ]);
 }
 function init(db) {
-  if (ready && readyFail && Date.now() - readyFail > 5 * 60e3) { ready = null; readyFail = 0; }
-  return ready || (ready = setup(db).then(() => {}, e => { readyFail = Date.now(); console.error('init', e && e.message); }));
+  if (readyFail && Date.now() - readyFail > 5 * 60e3) { ready = null; readyFail = 0; }
+  return ready || (ready = setup(db).then(() => null, error => {
+    readyFail = Date.now();
+    console.error('init', error?.message);
+    return dbLimit(error) ? 'dblimit' : 'server';
+  }));
 }
 // the database's own refusals, said plainly: the free plan's daily limits (reads or writes) reached
 const dbLimit = e => /limit|exceed|quota/i.test(String(e && e.message || '')) && /D1|row|daily|day/i.test(String(e && e.message || ''));
@@ -336,6 +349,7 @@ on('POST', '/api/signup', async (req, env, ctx) => {
   if (!USERNAME.test(username) || RESERVED.has(username)) return fail('username', 400);
   if (!KEY.test(key)) return fail('key', 400);
   if (await limited(env.DB, 'signup:' + ip(req), S.verification ? 25 : 5, 36e5)) return fail('slow', 429);
+  if (owners(env).includes(username)) return fail('taken', 409);
   const taken = await env.DB.prepare('SELECT 1 FROM users WHERE username = ?').bind(username).first();
   if (taken) return fail('taken', 409);
   if (S.verification && !await consumeSignupCode(env,email,b)) return fail('pin',400);
@@ -699,6 +713,7 @@ const okPath = p => typeof p === 'string' && /^\/[A-Za-z0-9._-]{1,80}$/.test(p);
 // a list's description: line breaks kept, other control characters out
 const cleanNote = v => String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 2000);
 discussions({on, json, fail, body, clean1, cleanNote, limited, isOwner, DAY});
+editorialRoutes({on, json, fail, body, isOwner, limited});
 // the films as stored: [{t, y, tm, p, c}] (c: a comment on the film, in this list), at most 2,000
 function listFilms(a) {
   if (!Array.isArray(a)) return null;
@@ -1265,7 +1280,9 @@ async function route(req, env, path, meta) {
   try {
     if (!sameSite(req)) return fail('origin', 403);
     if (!env.DB) return fail('nodb', 500);
-    await init(env.DB);
+    const schemaError = await init(env.DB);
+    if (schemaError) return fail(schemaError, 503);
+    meta.ready = true;
     const hits = routes.filter(r => r.re.test(path));
     if (!hits.length) return fail('notfound', 404);
     const route = hits.find(r => r.method === req.method);
@@ -1325,7 +1342,7 @@ async function record(env, method, path, res, ms, routeLabel, t) {
 export async function handle(req, env, ctx) {
   const path = new URL(req.url).pathname, t0 = Date.now(), meta = {}, t = {rr: 0, rw: 0};
   const res = await route(req, env.DB ? Object.assign({}, env, {DB: metered(env.DB, t)}) : env, path, meta);
-  if (env.DB && ready) { const p = record(env, req.method, path, res, Date.now() - t0, meta.route, t); if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p; }
+  if (meta.ready) { const p = record(env, req.method, path, res, Date.now() - t0, meta.route, t); if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p; }
   const response = new Response(res.body, res);
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
