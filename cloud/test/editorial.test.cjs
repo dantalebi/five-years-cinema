@@ -10,7 +10,7 @@ async function fixture(t) {
   const key = 'a'.repeat(64);
   const env = {DB, SIGNUP_POLICY: 'legacy', OWNER: 'editor', ASSETS: {async fetch(req) {
     assert.equal(new URL(req.url).pathname, '/catalog/catalog.json');
-    return Response.json({fields: ['tmdb'], films: [[10], [11], [-12], [13], [14], [15], [16], [17], [18], [19]], dirs: ['Agnès Varda']});
+    return Response.json({fields: ['tmdb','dirs'], films: [[10,[0]], [11,[0]], [-12], [13], [14], [15], [16], [17], [18], [19]], dirs: ['Agnès Varda']});
   }}};
   const request = async (method, path, body, cookie, origin) => {
     const headers = {};
@@ -244,4 +244,36 @@ test('Home public discovery omits spoilers, private profiles and lists, follows,
   }
   sql.prepare('UPDATE users SET banned=1 WHERE id=?').run(id);
   assert.deepEqual(await read(),empty);
+});
+
+test('In Focus enforces owner, catalogue ties, version and UTC publication window independently of Home', async t=>{
+  const {request,owner,member}=await fixture(t);
+  const path='/admin/editorial/in-focus';
+  const read=async()=> (await request('GET','/editorial/in-focus',undefined,member)).result.programme;
+  const draft={...programme,channel:'director/Agnès Varda',pins:[11]};
+  const post=async(action,version,change={},cookie=owner)=>(await request('POST',path,{action,version,draft:{...draft,...change}},cookie)).status;
+  assert.equal((await request('GET','/editorial/in-focus')).status,401);
+  assert.equal((await request('GET',path,undefined,member)).status,404);
+  assert.equal(await post('save',0,{},member),404);
+  for (const change of [{pins:[13]},{channel:'country/FR'},{pins:[10]},{start:'2026-02-29'},
+    {start:'2026-04-04',end:'2026-04-03'},{image:'/../bad.jpg'},{mobileZoom:251}])
+    assert.equal(await post('save',0,change),400);
+  assert.equal(await post('save',0,{start:'2999-01-01'}),200);
+  assert.equal(await post('publish',0),409);
+  assert.equal(await post('publish',1),200);
+  assert.equal(await read(),null);
+  const day=new Date().toISOString().slice(0,10);
+  assert.equal(await post('save',2,{start:day,end:day}),200);
+  assert.equal(await read(),null);
+  assert.equal(await post('publish',3),200);
+  assert.equal(await post('save',4,{headline:'Private',end:'2000-01-01'}),200);
+  const live=await read();
+  assert.equal(live.headline,draft.headline);
+  assert.deepEqual(live.pins,[11]);
+  assert.equal(live.films,undefined);
+  assert.equal((await request('GET',home,undefined,owner)).result.version,0);
+  assert.equal(await post('publish',5),200);
+  assert.equal(await read(),null);
+  assert.equal(await post('unpublish',6),200);
+  assert.equal((await request('GET',path,undefined,owner)).result.draft.headline,'Private');
 });

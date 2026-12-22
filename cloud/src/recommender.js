@@ -244,6 +244,7 @@ const Repertory = (() => {
     const dirs=new Set(liked.flatMap(s=>s.f.d)), countries=new Set(liked.flatMap(s=>s.f.c));
     const decades=new Set(liked.map(s=>s.f.dec));
     for (const f of C.films) {
+      if (!taste && !C.links?.has(f.tm)) continue;
       if (f.tm<=0 || omit.has(f.tm) || prefs.hidden.has(f.tm) || mk.seen(f)) continue;
       const base=f.rec/45-prefs.penalty(f);
       if (!taste) {

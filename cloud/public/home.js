@@ -171,11 +171,11 @@ function fxHome(o) {
     const context = [f.c.slice(0,2).map(i=>C.cnames[i]).join(' / '), f.g.slice(0,2).map(i=>C.gname[i]).filter(Boolean).join(' · ')].filter(Boolean).join('  ·  ');
     const art = image ? `<picture><source media="(max-width: 600px)" srcset="${small}"><img class="hm-image" src="${src}" alt="${esc(options.alt || 'Still from ' + f.t)}" ${secondary ? 'loading="lazy"' : 'fetchpriority="high"'}></picture>`
       : path === null ? '<span role="status" class="fx-sr">Loading still…</span>'
-      : `<div class="hm-print">${poster && !broken.has(poster) ? `<img src="${poster}" alt="">` : ''}<div><small>${esc(director(f))}</small><p>${esc(f.y || 'TVC15')}</p><small>${esc(context)}</small></div></div>`;
+      : `<div class="hm-print">${poster && !broken.has(poster) ? `<img src="${poster}" alt="" ${secondary ? 'loading="lazy"' : ''}>` : ''}<div><small>${esc(director(f))}</small><p>${esc(f.y || 'TVC15')}</p><small>${esc(context)}</small></div></div>`;
     return `<figure class="hm-plate" data-frame="${f.tm}" style="${crop}">
       <a class="hm-frame" href="${esc(filmHref(f))}" aria-label="View ${esc(f.t)}">${art}</a>
       <figcaption><span><i>${filmLink(f)}</i>${director(f)||f.y ? ' ('+esc([director(f),f.y].filter(Boolean).join(', '))+')' : ''}</span>
-      ${image ? `<button type="button" class="hm-expand" data-enlarge aria-label="View still from ${esc(f.t)}"><span>View still</span><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.4" aria-hidden="true"><path d="M1 6V1h5M10 1h5v5M1 10v5h5m4 0h5v-5"/></svg></button>` : more(filmHref(f),'Film details')}</figcaption>${image?'<small class="hm-source">Image via TMDB'+(options.imageCredit?' · '+esc(options.imageCredit):'')+'</small>':''}</figure>`;
+      ${image ? `<button type="button" class="hm-expand" data-enlarge aria-label="View still from ${esc(f.t)}"><span>View still</span><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.4" aria-hidden="true"><path d="M1 6V1h5M10 1h5v5M1 10v5h5m4 0h5v-5"/></svg></button>` : more(filmHref(f),'Film details')}</figcaption>${image && options.caption ? `<span class="hm-source">${esc(options.caption)}</span>` : ''}${image?'<small class="hm-source">Image via TMDB'+(options.imageCredit?' · '+esc(options.imageCredit):'')+'</small>':''}</figure>`;
   }
   // Leave the title visible until a poster succeeds, including during the
   // catalogue's larger-size retry. A failed request must never show a broken icon.
@@ -358,7 +358,7 @@ function fxHome(o) {
     }
     return !!o.news?.click(button);
   }
-  return {click, refresh, defaults, channels,
+  return {click, frame, refresh, defaults, channels,
     html(week) { load(); return compose(edition,week); },
     welcome() { load(); return compose(edition,'',false,true); },
     preview(programme,items) { return compose({programme,items},'',true); }};

@@ -2446,7 +2446,7 @@ body .fx-osd.on{animation:fx-osd-out 1.7s ease-in both}
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 /* The programme uses the same measure, type scale and pauses as the proof. */
-body:has(.fx:is([data-screen=week],[data-screen=home-editor],.home-intro,.welcome,.auth-access,.auth-recovery)){
+body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-editor],.home-intro,.welcome,.auth-access,.auth-recovery)){
   --bg:#f8f7f2;--ink:#171d1b;--muted:#525d58;--line:#c9ccc5;--osd:#136040;
   --face:var(--platform);
   --text:var(--platform);
@@ -2454,22 +2454,22 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],.home-intro,.welcom
   --pause:clamp(76px,9vw,140px);--beat:clamp(28px,3.2vw,48px);
   background:var(--bg);color:var(--ink)
 }
-:root[data-palette=dark] body:has(.fx:is([data-screen=week],[data-screen=home-editor],.home-intro,.welcome,.auth-access,.auth-recovery)){
+:root[data-palette=dark] body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-editor],.home-intro,.welcome,.auth-access,.auth-recovery)){
   --bg:#141918;--ink:#f4f2e9;--muted:#bac4bd;--line:#46504b;--osd:#8dd9ae
 }
-#root .fx.fx-app:is([data-screen=week],[data-screen=home-editor]),#root .fx.home-intro{
+#root .fx.fx-app:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-editor]),#root .fx.home-intro{
   max-width:calc(1232px + 2 * var(--edge));padding-inline:var(--edge);grid-template-columns:minmax(0,1fr)
 }
 #root .fx.fx-app[data-screen=week]{--section-gap:0px}
 #root .fx.fx-app[data-screen=week]>.fx-hero{margin-bottom:0}
 #root .fx.fx-app[data-screen=week]>.fx-hero:after{display:none}
-#root .fx.fx-app:is([data-screen=week],[data-screen=home-editor])>.cinema-nav,.he-bar{
+#root .fx.fx-app:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-editor])>.cinema-nav,.he-bar{
   min-height:clamp(76px,6.6vw,104px);box-shadow:inset 0 -1px var(--line)
 }
-#root .fx.fx-app:is([data-screen=week],[data-screen=home-editor]) .cinema-nav .fx-word{height:18px;width:auto}
+#root .fx.fx-app:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-editor]) .cinema-nav .fx-word{height:18px;width:auto}
 @media(min-width:1000px){
   #root .fx.fx-app > .cinema-nav{width:min(1232px,89vw);justify-self:center}
-  #root .fx.fx-app:is([data-screen=week],[data-screen=home-editor]) .primary-nav button{font:500 15px/1.3 var(--text)}
+  #root .fx.fx-app:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-editor]) .primary-nav button{font:500 15px/1.3 var(--text)}
   :root:not([data-palette=dark]) .fx .cinema-nav button[data-qlog]{color:#0f7538}
 }
 @media(max-width:999px){
@@ -2484,7 +2484,7 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],.home-intro,.welcom
   font:400 clamp(3rem,5.5vw,5rem)/.97 var(--face);letter-spacing:-.05em
 }
 .fx.auth-access[dir] .auth-panel h1{font-size:clamp(2.2rem,4vw,2.85rem)}
-.fx:is(.auth-access,.home-intro,.welcome,[data-screen=home-editor]) :is(.fx-btn,.ob-opt,input:not([type=checkbox]),textarea,select){border-radius:3px}
+.fx:is(.auth-access,.home-intro,.welcome,[data-screen=home-editor],[data-screen=focus-editor]) :is(.fx-btn,.ob-opt,input:not([type=checkbox]),textarea,select){border-radius:3px}
 .fx.auth-access .auth-panel{background:none;border:0}
 .fx.auth-access .auth-panel input:not([type=checkbox]){border-color:var(--muted)}
 .hm-page{font:400 1rem/1.5 var(--text);text-rendering:optimizeLegibility;letter-spacing:normal;overflow-wrap:anywhere;min-width:0}
@@ -2594,8 +2594,8 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],.home-intro,.welcom
   .hm-lineup p{max-width:56ch;margin-top:7px}
 }
 @media(max-width:600px){
-  #root .fx.fx-app:is([data-screen=week],[data-screen=home-editor])>.cinema-nav,.he-bar{min-height:66px}
-  #root .fx.fx-app:is([data-screen=week],[data-screen=home-editor]) .cinema-nav .fx-word{height:14px}
+  #root .fx.fx-app:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-editor])>.cinema-nav,.he-bar{min-height:66px}
+  #root .fx.fx-app:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-editor]) .cinema-nav .fx-word{height:14px}
   .hm-page>.hm-lead+*{margin-top:124px}
   .hm-lead header{padding:42px 0 28px;gap:20px}
   .hm-kicker{font-size:.6875rem}
@@ -2704,3 +2704,38 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],.home-intro,.welcom
 .daily-film a:hover b{text-decoration:underline}
 .daily-film .dx-pos{flex:none;width:56px}
 .daily-film small{display:block;color:var(--muted);margin-top:4px}
+
+/* Discover keeps the film typography even when an owner supplies the copy. */
+.dx-layer{margin-block:clamp(28px,4vw,48px);overflow-wrap:anywhere}
+.dx-layer+.dx-layer{border-block-start:1px solid var(--line);padding-block-start:clamp(28px,4vw,56px)}
+.dx-pair,.dx-focus{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 6%}
+.fx .dx-layer h2,.fx .dx-focus h3{margin:10px 0 16px;font:var(--section);letter-spacing:-.025em}
+.fx .dx-layer h2 a,.fx .dx-focus h3 a,.fx .dx-companion{color:inherit;text-decoration:none}
+.fx .dx-layer a:hover,.fx .dx-focus a:hover,.fx .dx-cross a:hover{text-decoration:underline;text-underline-offset:.2em;color:var(--osd)}
+.dx-pair p,.dx-focus>div>p{margin:0 0 18px;font:var(--reading);color:var(--muted)}
+/* Two headings/description tracks and up to three shared film tracks. */
+@media(min-width:561px){
+  .dx-pair{row-gap:0}
+  .dx-pair>section{display:grid;grid-row:span 5;grid-template-rows:subgrid}
+}
+.dx-companion{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:first baseline;gap:12px;min-height:44px;padding-block:.7rem;border-top:1px solid var(--line);font:var(--navigation);line-height:1.35}
+.dx-companion small{white-space:nowrap;overflow-wrap:normal;font:var(--metadata);color:var(--muted)}
+.dx-focus{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:center;margin:10px 0 24px}
+.dx-focus .hm-plate,.dx-focus>.hm-lead+div{margin:0}
+.dx-cross,.dx-related{display:flex;flex-wrap:wrap;gap:0 24px;border-top:1px solid var(--line);margin-top:24px}
+.fx :is(.dx-cross,.dx-related) a{display:inline-flex;align-items:center;min-height:44px;color:var(--osd);font:var(--navigation)}
+.fx .dx-layer .dx-index{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.fx .dx-layer .dx-index :is(button,a){font:var(--navigation);border-radius:2px;line-height:1.2;padding:6px}
+.fx .dx-layer .dx-sh{flex-wrap:wrap}
+.fx .dx-dyn :focus-visible{outline:2px solid var(--osd);outline-offset:3px}
+@media(max-width:780px){
+  .dx-focus{grid-template-columns:minmax(0,1fr);gap:20px}
+  .fx .dx-layer .dx-index{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){.dx-pair{grid-template-columns:minmax(0,1fr)}}
+.dx-related{align-items:center;margin-bottom:20px}
+.dx-start{font:var(--reading);margin-block:28px}
+.dx-start small{display:block;color:var(--muted);font:var(--metadata)}
+.dx-layer .dx-index{scroll-margin-block-start:78px}
+.dx-focus .hm-print p{color:inherit}
+.fx .dx-focus .hm-plate figcaption{margin-inline:0}

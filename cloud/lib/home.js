@@ -32,8 +32,8 @@ async function checkImage(env, film, path) {
   if (!images.some(image => image.file_path === path)) invalid('image');
 }
 
-async function load(db) {
-  const row = await db.prepare('SELECT v FROM settings WHERE k = ?').bind(key).first();
+async function load(db, setting = key) {
+  const row = await db.prepare('SELECT v FROM settings WHERE k = ?').bind(setting).first();
   return row ? JSON.parse(row.v) : {version:0, draft:null, live:null};
 }
 
@@ -63,7 +63,7 @@ async function community(db, uid) {
 }
 
 export function homeRoutes({on, admin, auth, json, fail, body, throttled, text, catalogue, filmSelection, columns, stored}) {
-  const path = '/api/admin/editorial/home';
+  const focusKey = 'discover-in-focus';
   async function publications(db, ids) {
     const {results} = await db.prepare(`SELECT ${columns} FROM editorial WHERE status='published'
       ${ids.length ? 'AND id IN (' + ids.map(() => '?').join(',') + ')' : ''}
@@ -93,35 +93,70 @@ export function homeRoutes({on, admin, auth, json, fail, body, throttled, text, 
     return fields;
   }
 
-  on('GET', path, admin(async (req, env) => json(await load(env.DB))), auth);
-  on('POST', path, admin(async (req, env, user) => {
-    const input = await body(req, 12000);
-    if (await throttled(env.DB, user)) return fail('slow',429);
-    const state = await load(env.DB);
-    if (input.version !== state.version) return fail('version',409);
-    switch (input.action) {
-      case 'save': state.draft = await validate(input.draft, env, req.url); break;
-      case 'publish': {
-        if (!state.draft) return fail('state',409);
-        const live = await validate(state.draft, env, req.url);
-        if (!live.order.includes('films')) { live.films = []; live.title = ''; }
-        if (!live.order.includes('editorial')) live.articles = [];
-        if (!live.order.includes('channel')) { live.channel = ''; live.pins = []; }
-        state.live = live;
-        break;
-      }
-      case 'unpublish':
-        if (!state.live) return fail('state',409);
-        state.live = null;
-        break;
-      default: return fail('state',409);
+  async function validateFocus(input, env, url) {
+    if (!input || !input.film) invalid('feature');
+    const {film} = input;
+    const channel = text(input.channel, 200);
+    const pins = ordered(input.pins, 4, tm => Number.isSafeInteger(tm) && tm !== film);
+    const {archive, ids} = await catalogue(env.ASSETS, url);
+    if (![film,...pins].every(tm => ids.has(tm) && archive(tm).includes(channel))) invalid('channel');
+    const start = text(input.start,10), end = text(input.end,10);
+    for (const date of [start,end]) {
+      if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) ||
+          new Date(date).toISOString().slice(0,10)!==date)) invalid('schedule');
     }
-    state.version++;
-    const saved = await env.DB.prepare(`INSERT INTO settings (k,v) VALUES (?,?)
-      ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE json_extract(settings.v, '$.version')=?
-      RETURNING k`).bind(key, JSON.stringify(state), input.version).first();
-    return saved ? json(state) : fail('version',409);
-  }), auth);
+    if (start && end && end < start) invalid('schedule');
+    const image = text(input.image,110);
+    await checkImage(env,film,image);
+    return {film,channel,pins,start,end,image,headline:text(input.headline,100),intro:text(input.intro,320),
+      alt:image ? text(input.alt,200) : '', caption:image ? text(input.caption,180) : '',
+      imageCredit:image ? text(input.imageCredit,160) : '',
+      x:point(input.x),y:point(input.y),mobileX:point(input.mobileX),mobileY:point(input.mobileY),
+      zoom:zoom(input.zoom),mobileZoom:zoom(input.mobileZoom)};
+  }
+
+  for (const focus of [false,true]) {
+    const path = '/api/admin/editorial/' + (focus ? 'in-focus' : 'home');
+    const setting = focus ? focusKey : key;
+    const check = focus ? validateFocus : validate;
+    on('GET', path, admin(async (req, env) => json(await load(env.DB, setting))), auth);
+    on('POST', path, admin(async (req, env, user) => {
+      const input = await body(req, 12000);
+      if (await throttled(env.DB, user)) return fail('slow',429);
+      const state = await load(env.DB, setting);
+      if (input.version !== state.version) return fail('version',409);
+      switch (input.action) {
+        case 'save': state.draft = await check(input.draft, env, req.url); break;
+        case 'publish': {
+          if (!state.draft) return fail('state',409);
+          const live = await check(state.draft, env, req.url);
+          if (!focus && !live.order.includes('films')) { live.films = []; live.title = ''; }
+          if (!focus && !live.order.includes('editorial')) live.articles = [];
+          if (!focus && !live.order.includes('channel')) { live.channel = ''; live.pins = []; }
+          state.live = live;
+          break;
+        }
+        case 'unpublish':
+          if (!state.live) return fail('state',409);
+          state.live = null;
+          break;
+        default: return fail('state',409);
+      }
+      state.version++;
+      const saved = await env.DB.prepare(`INSERT INTO settings (k,v) VALUES (?,?)
+        ON CONFLICT(k) DO UPDATE SET v=excluded.v WHERE json_extract(settings.v, '$.version')=?
+        RETURNING k`).bind(setting, JSON.stringify(state), input.version).first();
+      return saved ? json(state) : fail('version',409);
+    }), auth);
+
+  }
+
+  on('GET','/api/editorial/in-focus',async (req,env) => {
+    const {live} = await load(env.DB,focusKey);
+    const day = new Date().toISOString().slice(0,10);
+    const active = live && (!live.start || day>=live.start) && (!live.end || day<=live.end);
+    return json({programme:active ? live : null});
+  },auth);
 
   on('GET','/api/editorial/home',async (req, env, user) => {
     const {live} = await load(env.DB);

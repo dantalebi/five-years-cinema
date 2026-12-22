@@ -32,7 +32,7 @@ const Recommendations = (() => {
     const heading=esc(title)+(ref ? (title==='Related Films'?' · ':' ')+
       `<a data-app href="${esc(fxNav.film(ref))}"><i>${esc(ref.t)}</i></a>`+(title==='Because you rated'?' highly':'') : '');
     return `<section class="fx-card dx-sec rc-shelf"><h2>${heading}</h2>
-      <ul class="dx-row">${rows.map(({film,thread,note})=>{
+      <ul class="dx-row film-gallery" tabindex="0" aria-label="${esc(title)}">${rows.map(({film,thread,note})=>{
         const why = note || 'A connection with '+(ref?.t || 'this film')+' — '+thread+'.';
         const active=expanded.has(String(film.tm));
         if (active) details=explanation(film.tm,why);
@@ -64,9 +64,22 @@ const Recommendations = (() => {
       <button type="button" class="fx-link" data-rec="restore" data-id="${pending.id}">Undo</button></div>`;
   }
   function clearUndo() { pending = null; expanded.clear(); }
+  function selections(C,mk,prefs) {
+    const sections=Repertory.programme(C,Repertory.history(),mk,prefs);
+    if (!sections.length) {
+      const rows=[];
+      for (const film of [...C.films].sort((a,b)=>b.rec-a.rec)) {
+        if (film.tm<=0 || prefs.hidden.has(film.tm) || mk.seen(film)) continue;
+        rows.push({film,thread:'From the archive',note:'Selected by catalogue ranking, which combines ratings, reach, votes and poll results.'});
+        if (rows.length===6) break;
+      }
+      if (rows.length) sections.push({title:'From the archive',rows});
+    }
+    return sections;
+  }
   function forYou(C,mk) {
     const prefs=Repertory.feedback(C);
-    const sections=Repertory.programme(C,Repertory.history(),mk,prefs);
+    const sections=selections(C,mk,prefs);
     const rows=sections.map(s=>shelf(s.title,s.rows,mk,s.ref));
     if (pending) rows.splice(pending.index,0,undo(pending.index));
     const content=rows.join('');
@@ -75,7 +88,7 @@ const Recommendations = (() => {
       return `<li><span>${esc(f?.t || 'Film #'+tm)} <small>${mode==='less'?'Show me less like this':'Not interested'}</small></span>
         <button type="button" class="fx-link" data-rec="restore" data-id="${tm}">Restore</button></li>`;
     }).join('');
-    const intro = sections.some(s=>s.title==='Staff Picks') || !sections.length ?
+    const intro = sections.some(s=>['Staff Picks','From the archive'].includes(s.title)) || !sections.length ?
       '<p class="fx-muted">Like a film or give it four stars to get personal recommendations.</p>' : '';
     const guide='<details class="rc-tags rc-guide"><summary>How these picks work</summary><p>Select a reason beneath a poster to see what connects the films. Likes and high ratings guide your picks. An unrated viewing only suggests related films.</p><p>“Not interested” hides that film. “Show me less like this” also lowers the chances of similar picks. You can restore either choice below.</p></details>';
     return intro + content + guide + (manage ? `<details class="rc-tags rc-manage"><summary>Manage hidden films</summary><ul>${manage}</ul></details>` : '');
@@ -116,5 +129,5 @@ const Recommendations = (() => {
     if (pending) document.querySelector('.rc-undo button')?.focus();
     return true;
   }
-  return {tags,shelf,tonight,forYou,click,doubleFeature,undo,clearUndo};
+  return {tags,shelf,tonight,forYou,selections,click,doubleFeature,undo,clearUndo};
 })();

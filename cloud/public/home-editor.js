@@ -1,9 +1,11 @@
 // Home is an owner workspace within Editorial. The API only accepts publication
 // of a saved version. Local preview and edits never write to the reader endpoint.
-function fxHomeEditor(CS, home, redraw) {
+function fxHomeEditor(CS, home, redraw, focus=false) {
+  const path = focus ? '/in-focus' : '/home';
+  const subject = focus ? 'In Focus' : 'Home';
   const {esc, norm, find, img} = fxCat;
   const labels = {films:'Film selection', editorial:'Editorial', channel:'Today’s Channel'};
-  const messages = {version:'Another editor saved a change. Reload Home curation before trying again.',
+  const messages = {schedule:'Check the dates. The last day must not precede the first.',version:'Another editor saved a change. Reload curation before trying again.',
     image:'Choose a backdrop from this film.', 'image-service':'The backdrop could not be verified. Try again or choose automatic artwork.',
     'film-unavailable':'Remove or replace films missing from the catalogue.', publication:'A publication is unavailable. Remove it, then save again.',
     feature:'Choose a featured film before adding a headline or introduction.', channel:'Choose a current catalogue channel.',
@@ -21,13 +23,13 @@ function fxHomeEditor(CS, home, redraw) {
   }
   async function open() {
     const current = state = {message:'', busy:false, dirty:false, items:[], confirm:'', preview:false, pictures:[]};
-    const result = await CS.editorialAdmin('GET','/home');
+    const result = await CS.editorialAdmin('GET',path);
     if (state !== current) return;
-    if (!result.ok) { current.error = 'Home curation is unavailable. Check your access and try again.'; redraw(); return; }
+    if (!result.ok) { current.error = subject+' curation is unavailable. Check your access and try again.'; redraw(); return; }
     try {
       current.catalogue = await fxCat.load();
       // Same public pages and ordering as Editorial. No unpublished choices.
-      for (let offset=0; offset<=10000 && current===state; offset+=20) {
+      for (let offset=0; !focus && offset<=10000 && current===state; offset+=20) {
         const page = await CS.editorial('?offset=' + offset);
         if (!page.ok) throw new Error();
         current.items.push(...page.j.items);
@@ -37,8 +39,8 @@ function fxHomeEditor(CS, home, redraw) {
     if (state !== current) return;
     current.saved = result.j;
     current.form = structuredClone(result.j.draft || result.j.live || home.defaults());
-    current.order = [...current.form.order, ...Object.keys(labels).filter(k=>!current.form.order.includes(k))];
-    current.previewItems = () => current.form.articles.length ? current.form.articles.map(id=>current.items.find(i=>i.id===id)).filter(Boolean) : current.items.slice(0,3);
+    if (!focus) current.order = [...current.form.order, ...Object.keys(labels).filter(k=>!current.form.order.includes(k))];
+    if (!focus) current.previewItems = () => current.form.articles.length ? current.form.articles.map(id=>current.items.find(i=>i.id===id)).filter(Boolean) : current.items.slice(0,3);
     redraw();
     pictures();
   }
@@ -71,7 +73,7 @@ function fxHomeEditor(CS, home, redraw) {
         ${slider(i?'mobileZoom':'zoom',size+' zoom (%)',true)}
         ${slider(i?'mobileX':'x',size+' horizontal')}${slider(i?'mobileY':'y',size+' vertical')}</div>`).join('')}</div>
         ${button('reset-frame','Reset framing')}
-        ${form.image ? field('alt','Describe the selected still',200)+field('imageCredit','Rights or image credit (optional)',160) : ''}` : '<p>No backdrop available. Home will use the poster or film credits.</p>'}`;
+        ${form.image ? field('alt','Describe the selected still',200)+(focus ? field('caption','Still caption (optional)',180) : '')+field('imageCredit','Rights or image credit (optional)',160) : ''}` : '<p>No backdrop available. We’ll use the poster or film credits.</p>'}`;
   }
   function search(key, label) {
     return `<label class="fx-field"><span>${label}</span><input type="search" autocomplete="off" maxlength="120" data-search="${key}" aria-controls="he-${key}"></label>
@@ -82,6 +84,7 @@ function fxHomeEditor(CS, home, redraw) {
     if (q.trim().length<2 || !tokens.length) return '';
     const chosen = state.form;
     const found = state.catalogue.films.filter(f=>f.tm && tokens.every(t=>f.s.includes(t))
+      && (!focus || key!=='pins' || (chosen.film!==f.tm && archiveKeys(state.catalogue,f).includes(chosen.channel)))
       && !(key==='films' && chosen.films.some(r=>r.tm===f.tm)) && !(key==='pins' && chosen.pins.includes(f.tm))).slice(0,8);
     return found.map(f=>button('add',f.t+' ('+f.y+')',false,`data-key="${key}" data-id="${f.tm}"`)).join('') || 'No matching films.';
   }
@@ -99,32 +102,43 @@ function fxHomeEditor(CS, home, redraw) {
         ${key==='films'?`<label class="fx-field"><span>Film note</span><textarea rows="2" maxlength="1200" data-note="${i}" dir="auto">${esc(entry.commentary)}</textarea></label>`:''}</li>`;
     }).join('')}</ol>`;
   }
+  function focusFields(form) {
+    const options=InFocus.choices(state.catalogue,item(form.film));
+    const date=(key,label)=>`<label class="fx-field">${label}<input type="date" name="${key}" value="${esc(form[key]||'')}"></label>`;
+    return `<section><h2>Archive connection</h2>
+      <label class="fx-field">Destination<select name="channel"><option value="">Choose a connection</option>
+      ${options.map(c=>`<option value="${esc(c.key)}" ${form.channel===c.key?'selected':''}>${esc(c.kind+' · '+c.name)}</option>`).join('')}</select></label>
+      <p>Choose up to four more films from this destination. Changing the lead or destination clears this list.</p>
+      ${list('pins')}${form.channel && form.pins.length<4 ? search('pins','Add a related film') : ''}</section>
+      <section><h2>Publication dates</h2><p>Both dates are inclusive, in UTC. Leave either open. Publishing replaces the previous selection immediately. The automatic programme runs outside these dates.</p>
+      ${date('start','First day')}${date('end','Last day')}</section>`;
+  }
   function view() {
     if (!state) return '';
     const {error,form,preview,busy,confirm,message,saved,items,order,dirty} = state;
     const back = '<a class="fx-link fx-bk" href="/admin/editorial">Editorial management</a>';
-    if (error || !form) return back + '<p role="status">' + (error || 'Loading Home curation…') + '</p>';
+    if (error || !form) return back + '<p role="status">' + (error || 'Loading curation…') + '</p>';
     if (preview) return `<div class="he-bar">${button('preview','Back to editing')}<span>Draft preview · Shared sections</span></div>
-      <div class="hm-page">${home.preview(form, form.order.includes('editorial') ? state.previewItems() : [])}</div>`;
-    return `<div class="he-wrap">${back}<h1 class="fx-h1">Home curation</h1>
-      <p>${saved.live ? 'A Home selection is published.' : 'Home is using the catalogue and recent publications.'} Changes stay private until you publish.</p>
+      ${focus ? InFocus.render(InFocus.resolve(state.catalogue,form),home) : `<div class="hm-page">${home.preview(form, form.order.includes('editorial') ? state.previewItems() : [])}</div>`}`;
+    return `<div class="he-wrap">${back}<h1 class="fx-h1">${subject} curation</h1>
+      <p>${saved.live ? 'A selection is published or scheduled.' : 'Automatic selection is active.'} Changes stay private until you publish.</p>
       <form data-home-form><fieldset ${busy?'disabled':''}>
       <section><h2>Featured film</h2>
-        ${form.film ? `<p><bdi>${esc(name(form.film))}</bdi> ${button('clear','Use daily film')}</p>` : '<p>The daily film comes from the catalogue. Choose a film to give it a headline and a still.</p>'}
+        ${form.film ? `<p><bdi>${esc(name(form.film))}</bdi> ${button('clear',focus?'Clear film':'Use daily film')}</p>` : focus ? '<p>Choose a film to see its archive connections.</p>' : '<p>The daily film comes from the catalogue. Choose a film to give it a headline and a still.</p>'}
         ${search('film',form.film?'Replace featured film':'Choose featured film')}
         ${form.film ? field('headline','Headline',100)+field('intro','Introduction',320,3)+'<div class="he-art">'+art()+'</div>' : ''}
       </section>
-      <section><h2>Film selection</h2>${field('title','Section title',80)}${list('films')}${form.films.length<6 ? search('films','Add a film to the selection') : ''}</section>
+      ${focus ? focusFields(form) : `<section><h2>Film selection</h2>${field('title','Section title',80)}${list('films')}${form.films.length<6 ? search('films','Add a film to the selection') : ''}</section>
       <section><h2>Editorial</h2><p>Choose up to three published pieces. Leave the list empty to show the most recent.</p>
         ${list('articles')}${form.articles.length<3 ? `<label class="fx-field">Add a publication<select data-publication><option value="">Choose a publication</option>${items.filter(r=>!form.articles.includes(r.id)).map(r=>`<option value="${r.id}">${esc(r.title)} · ${esc(r.attribution)}</option>`).join('')}</select></label>` : ''}</section>
       <section><h2>Today’s Channel</h2><label class="fx-field">Channel<select name="channel"><option value="">Automatic · seasonal rotation</option>
         ${home.channels(state.catalogue).map(c=>`<option value="${esc(c.key)}" ${c.key===form.channel?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
         <p>Choose up to ten films to replace the automatic row. Films featured above are skipped. A mix from other channels appears as “Selected films”.</p>
         ${list('pins')}${form.pins.length<10 ? search('pins','Add a film to the channel') : ''}</section>
-      <section><h2>Order and visibility</h2>${order.map((key,i)=>`<div><label><input type="checkbox" data-section="${key}" ${form.order.includes(key)?'checked':''}> ${labels[key]}</label>${tools('order',i,order.length,labels[key])}</div>`).join('')}</section>
+      <section><h2>Order and visibility</h2>${order.map((key,i)=>`<div><label><input type="checkbox" data-section="${key}" ${form.order.includes(key)?'checked':''}> ${labels[key]}</label>${tools('order',i,order.length,labels[key])}</div>`).join('')}</section>`}
       <div class="he-actions">${button('save','Save draft')}${button('preview','Preview')}${button('publish','Publish',dirty||!saved.draft)}
         ${saved.live?button('unpublish','Unpublish',dirty):''}</div>
-      ${confirm ? `<div class="he-confirm"><p>${confirm==='publish'?'Replace the current Home with this saved draft?':'Return Home to automatic selection? Your saved draft will remain private.'}</p>
+      ${confirm ? `<div class="he-confirm"><p>${confirm==='publish'?'Replace the current '+subject+' selection with this saved draft?':'Return '+subject+' to automatic selection? Your saved draft will remain private.'}</p>
         ${button('confirm','Confirm '+confirm)} ${button('cancel','Cancel')}</div>` : ''}
       </fieldset><p role="status" class="he-status">${esc(busy ? 'Saving…' : message || (dirty ? 'Unsaved changes' : ''))}</p></form></div>`;
   }
@@ -147,7 +161,8 @@ function fxHomeEditor(CS, home, redraw) {
       const key = t.dataset.search;
       if (key) { el.querySelector('#he-'+key).innerHTML = results(key,t.value); return; }
       dirty();
-      if (t.dataset.section) {
+      if (focus && t.name==='channel') { form.channel=t.value; form.pins=[]; state.focus='[name=channel]'; redraw(); }
+      else if (t.dataset.section) {
         const visible = new Set(form.order);
         if (t.checked) visible.add(t.dataset.section); else visible.delete(t.dataset.section);
         form.order = state.order.filter(k=>visible.has(k));
@@ -167,15 +182,15 @@ function fxHomeEditor(CS, home, redraw) {
   async function send(action) {
     const current = state;
     current.busy = true; current.confirm = ''; redraw();
-    const result = await CS.editorialAdmin('POST','/home',{action,version:current.saved.version,draft:action==='save'?current.form:undefined});
+    const result = await CS.editorialAdmin('POST',path,{action,version:current.saved.version,draft:action==='save'?current.form:undefined});
     if (state !== current) return;
     current.busy = false;
     current.focus = '[data-he="save"]';
     if (result.ok) {
       current.saved = result.j; current.dirty = false;
-      current.message = {save:'Draft saved.',publish:'Home published.',unpublish:'Home unpublished.'}[action];
-      if (action !== 'save') home.refresh();
-    } else current.message = messages[result.code] || 'Home could not be saved. Check your connection and try again.';
+      current.message = {save:'Draft saved.',publish:subject+' published.',unpublish:subject+' unpublished.'}[action];
+      if (!focus && action !== 'save') home.refresh();
+    } else current.message = messages[result.code] || 'Curation could not be saved. Check your connection and try again.';
     redraw();
   }
   function click(b) {
@@ -195,10 +210,11 @@ function fxHomeEditor(CS, home, redraw) {
     else {
       dirty();
       if (he==='add' && key==='film' || he==='clear') {
+        if (focus) {form.channel='';form.pins=[];form.caption='';}
         Object.assign(form,{film:+id||null,image:'',alt:'',headline:'',intro:'',imageCredit:'',...framing});
         pictures();
       } else if (he==='add') form[key].push(key==='films'?{tm:+id,commentary:''}:+id);
-      else if (he==='image' || he==='auto') {form.image=he==='auto'?'':state.pictures[i];form.alt=''; form.imageCredit=''; Object.assign(form,framing);}
+      else if (he==='image' || he==='auto') {form.image=he==='auto'?'':state.pictures[i];form.alt=''; form.imageCredit=''; if (focus) form.caption=''; Object.assign(form,framing);}
       else if (he==='reset-frame') {Object.assign(form,framing); state.focus='[data-he=reset-frame]';}
       else if (he==='remove') form[key].splice(i,1);
       else {
@@ -221,5 +237,5 @@ function fxHomeEditor(CS, home, redraw) {
     if (he==='preview' && !state.preview) window.scrollTo(0,state.editScroll||0);
     return true;
   }
-  return {id:'home-editor',hidden:true,label:{en:'Home curation'},open,view,click,after,submit:()=>true,left(){state=null;}};
+  return {id:focus?'focus-editor':'home-editor',hidden:true,label:{en:subject+' curation'},open,view,click,after,submit:()=>true,left(){state=null;}};
 }

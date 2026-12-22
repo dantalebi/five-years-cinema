@@ -186,10 +186,24 @@ const fxCat = (() => {
   // a film in a poster grid, linking to its page
   function cell(f, mk) {
     const s = mk.seen(f), w = mk.wl(f);
-    return `<li><a class="dx-cell" href="${esc(fxNav.film(f))}" data-app title="${esc(f.t + (f.y ? ' (' + f.y + ')' : ''))}">${poster(f, 'w185')}${s ? '<i class="dx-mk dx-mseen" aria-label="Watched"></i>' : w ? '<i class="dx-mk dx-mwl" aria-label="On your watchlist"></i>' : ''}</a>`
+    const accessible=[f.t,f.y||'',s?'Watched':w?'On your watchlist':''].filter(Boolean).join(', ');
+    return `<li><a class="dx-cell" aria-label="${esc(accessible)}"  href="${esc(fxNav.film(f))}" data-app title="${esc(f.t + (f.y ? ' (' + f.y + ')' : ''))}">${poster(f, 'w185')}${s ? '<i class="dx-mk dx-mseen" aria-label="Watched"></i>' : w ? '<i class="dx-mk dx-mwl" aria-label="On your watchlist"></i>' : ''}</a>`
       + `<span class="dx-ct">${esc(f.t)}</span><span class="dx-cy">${f.y || ''}</span></li>`;
   }
   const attr = () => `<p class="fx-muted dx-attr">Film data and posters from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>`;
   return {load, get: () => C, status: () => status, retry: () => { if (status !== 'ready' && status !== 'loading') status = 'idle'; }, find, credit, artwork, illustrated, dirIndex, marks, poster, cell, attr, inSeason,
     esc, num, norm, bare, okPath, okSlug, img, hm, longDay, cname, GENRES, POLLS};
 })();
+
+// Stable references from one catalogue film. The browser build uses this
+// same function for the picker, reader links and automatic rotation.
+function archiveKeys(C, f) {
+  return [
+    ...f.m.map(i => (C.groups[i].kind === 'period' ? 'era/' : 'movement/') + C.groups[i].id),
+    ...f.th.map(i => 'theme/' + C.themes[i].id),
+    ...f.d.map(i => 'director/' + C.dirs[i]),
+    ...f.c.map(i => 'country/' + C.countries[i]),
+    ...f.g.filter(i => C.gname[i]).map(i => 'genre/' + i),
+    ...f.tags.map(i => C.tags[i].axis + '/' + C.tags[i].id)
+  ];
+}

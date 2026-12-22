@@ -84,8 +84,8 @@ CAT.fields.push('themes');
   ok(/Popular with Friends of all time/.test(tease) && /Close-Up/.test(tease), 'Home: Popular with Friends', tease.slice(0, 120));
   ok(await bob.$eval('.pp-tease .hm-more', a => a.getAttribute('href')) === '/popular/friends/all-time', 'More: the same, on its page');
   await (await bob.$('.pp-tease')).screenshot({path: path.join(OUT, 'home-popular.png')});
-  await bob.click('[data-nav="discover"]'); await bob.waitForSelector('.dx-doors', {timeout: 10000}); await bob.waitForSelector('.pp-tease', {timeout: 8000});
-  ok(/Popular on TVC15/.test(await bob.$eval('.pp-tease', e => e.innerText)), 'Discover opens with Popular on TVC15');
+  await bob.click('[data-nav="discover"]'); await bob.waitForSelector('.dx-doors', {timeout: 10000});
+  ok(await bob.innerText('.dx-cross [href="/popular"]') === 'Popular on TVC15' && !await bob.$('.pp-tease'), 'Discover links to member popularity without a duplicate row');
   // Themes: what the films are about; the one in season first
   await bob.click('[data-channel="themes"]');
   const chips = await bob.$$eval('.dx-sec .dx-chip[href^="/discover/theme/"]', as => as.map(a => [a.textContent.replace(/\s+/g, ' ').trim(), a.classList.contains('dx-season')]));
@@ -100,7 +100,7 @@ CAT.fields.push('themes');
   await bob.goto(B + '/'); await bob.waitForSelector('.fx-tabbar');
   await bob.click('[data-ac-menu]'); await bob.waitForSelector('.av-menu');
   const items = await bob.$$eval('.av-menu [role=menuitem]', es => es.map(e => e.textContent));
-  ok(items.join('|') === 'Activity|Profile|Watchlist|Lists|Stats|Build a plan|Invite friends|Settings|Help and about|Sign out', 'account shortcuts', items);
+  ok(items.join('|') === 'Profile|Diary|Activity|Watchlist|Lists|Stats|Build a plan|Invite friends|Settings|Help and about|Sign out', 'account shortcuts', items);
   ok(await bob.$eval('.fx-tabbar [aria-current="page"]', e => e.textContent) === 'Home', 'the screen you’re on is marked');
   await bob.waitForTimeout(300); await bob.screenshot({path: path.join(OUT, 'av-menu-full.png')});
   // Bob keeps his profile private
@@ -126,7 +126,7 @@ CAT.fields.push('themes');
   await ana.click('[data-ac-menu]'); await ana.getByRole('menuitem',{name:'Profile',exact:true}).click(); await ana.click('[data-tab=reviews]'); await ana.waitForSelector('[data-tab="reviews"][aria-selected="true"]');
   ok(/Kiarostami films a real trial/.test(await ana.$eval('.fx-app', e => e.innerText)), 'Reviews');
   await ana.click('[data-ac-menu]'); await ana.getByRole('menuitem',{name:'Diary',exact:true}).click(); await ana.waitForTimeout(400);
-  ok(here(ana) === '/diary' && await ana.$eval('.fx-tabbar button[aria-current="page"]', e => e.textContent) === 'Diary', 'Diary: the app’s own, to edit');
+  ok(here(ana) === '/diary' && await ana.$eval('.av-menu a[href="/diary"][aria-current="page"]', e => e.textContent) === 'Diary', 'Diary: the app’s own, to edit');
   // a film logged since: her profile has it the next time she opens it
   await log(ana, [['log:a3', 'Through the Olive Trees', 1994, day(0), 9, 30018]]);
   await ana.click('[data-ac-menu]'); await ana.getByRole('menuitem',{name:'Profile',exact:true}).click(); await ana.click('[data-tab=films]'); await ana.waitForSelector('.fx-pgrid li');

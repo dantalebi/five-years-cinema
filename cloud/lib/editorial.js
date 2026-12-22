@@ -1,3 +1,4 @@
+import {archiveKeys} from './archive.js';
 import {homeRoutes} from './home.js';
 
 const TYPES = ['guest-picks', 'editors-picks', 'programme', 'retrospective', 'essay'];
@@ -32,20 +33,34 @@ const slug = (title, type) => title.normalize('NFKD').replace(/\p{M}/gu, '').toL
 const filmId = value => Number.isSafeInteger(value) && value !== 0 && Math.abs(value) <= 1e9;
 const maxFilms = type => type === 'guest-picks' ? 10 : MAX_FILMS;
 
+function archiveLookup(raw) {
+  const C = {...raw, gname:raw.genres, tags:raw.facets?.tags};
+  const position=raw.fields.indexOf('tmdb');
+  const rows = new Map(raw.films.map(row => [row[position],row]));
+  return tm => {
+    const row = rows.get(tm);
+    const get = name => row?.[raw.fields.indexOf(name)] || [];
+    return archiveKeys(C, {m:get('groups'), th:get('themes'), d:get('dirs'),
+      c:get('countries'), g:get('genres'), tags:get('facets').map(code=>code>>2)});
+  };
+}
+
 const catalogues = new WeakMap();
 async function catalogue(assets, url) {
   if (!assets) throw Object.assign(new Error('catalogue'), {status: 503});
   if (!catalogues.has(assets)) {
     const loading = assets.fetch(new Request(new URL('/catalog/catalog.json', url))).then(async response => {
       if (!response.ok) throw new Error('catalogue');
-      const {fields, films, dirs, groups = [], themes = [], lenses = []} = await response.json();
+      const raw = await response.json();
+      const {fields, films, dirs, groups = [], themes = [], lenses = []} = raw;
       const position = fields.indexOf('tmdb');
       if (position < 0 || !Array.isArray(films) || !Array.isArray(dirs)) throw new Error('catalogue');
       const channels = new Set([
         ...groups.map(g => (g.kind === 'period' ? 'era/' : 'movement/') + g.id),
         ...themes.map(t => 'theme/' + t.id), ...lenses.map(l => 'collection/' + l.id),
       ]);
-      return {ids: new Set(films.map(row => row[position]).filter(filmId)), directors: new Set(dirs), channels};
+      let lookup;
+      return {archive:tm => (lookup ??= archiveLookup(raw))(tm), ids: new Set(films.map(row => row[position]).filter(filmId)), directors: new Set(dirs), channels};
     }).catch(() => {
       catalogues.delete(assets);
       throw Object.assign(new Error('catalogue'), {status: 503});
