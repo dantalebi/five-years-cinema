@@ -340,7 +340,8 @@ function fxHome(o) {
     const {next,trending} = o.discuss.home();
     const popular = o.pop?.teaser('friends') || '';
     const extra = onThisDay(dayHits()) + (o.news?.card() || '');
-    const left = tail + (data ? daily(data) : '') + (!wide() ? feed : '') + popular;
+    const shelf = `<a data-app class="hm-shelf" href="/discover/shelf"><span>THE SHELF</span><strong>After <em>dark</em></strong><span>Explore the collection →</span></a>`;
+    const left = tail + shelf + (data ? daily(data) : '') + (!wide() ? feed : '') + popular;
     const right = (feed ? (wide() ? feed : '') : discovery) + personal + next + trending + extra;
     const lower = wide() && left ? `<div class="hm">${left}</div><aside class="hm-side" aria-label="Your week and the club">${right}</aside>`
       : `<div class="hm">${left}${right}</div>`;

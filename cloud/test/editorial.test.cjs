@@ -28,7 +28,7 @@ async function fixture(t) {
   const contributor = await request('POST', '/signup', {username: 'member', key, name: 'Private profile label'});
   assert.equal(contributor.status, 200);
   const member = contributor.headers.get('set-cookie').split(';', 1)[0];
-  return {request, owner, member, sql};
+  return {request, owner, member, sql, enableImages(){env.TMDB_TOKEN='fixture'}};
 }
 
 const admin = '/admin/editorial';
@@ -314,4 +314,44 @@ test('Channel enforces owner, catalogue IDs, version and UTC publication window 
   assert.equal(await read(),null,'Home can hide the entire channel');
   assert.equal(await post('unpublish',8),200);
   assert.equal((await request('GET',path,undefined,owner)).result.draft.headline,'Replacement');
+});
+
+test('Shelf jackets require owner, film-matched artwork, permission, and versioned scope', async t => {
+  const {request,owner,member,enableImages}=await fixture(t);
+  const post=admin+'/shelf-art';
+  const get='/editorial/shelf-art?scope=after&films=10';
+  const edition={ink:'#000000',paper:'#ffffff',type:'Wide',stock:'Matte',ratio:.667,thick:.11,
+    credit:'Test credit',poster:'/one.jpg',back:'/two.jpg',zoom:100,x:50,y:50};
+  const action={tm:10,scope:'global',action:'publish',version:0,cleared:true,edition};
+  const send=change=>request('POST',post,{...action,...change},owner);
+  const read=async()=> (await request('GET',get,undefined,member)).result.bindings;
+  assert.equal((await request('GET',get)).status,401);
+  assert.equal((await request('POST',post,action,member)).status,404);
+  assert.equal((await request('POST',post,action,owner,'https://other.test')).status,403);
+  assert.equal((await send({cleared:false})).status,400);
+  assert.equal((await send({scope:'1-private'})).status,404);
+  assert.equal((await send({tm:100})).status,400);
+  for(const field of [{credit:' '},{ink:'url(bad)'},{zoom:999},{poster:'//evil.test/p.jpg'},{back:'../two.jpg'}]){
+    assert.equal((await send({edition:{...edition,...field}})).status,400);
+  }
+  assert.equal((await send({})).status,503);
+  assert.deepEqual(await read(),[]);
+  const before=globalThis.fetch;
+  t.after(()=>{globalThis.fetch=before});
+  globalThis.fetch=async url=>{
+    assert.equal(String(url),'https://api.themoviedb.org/3/movie/10/images');
+    return Response.json({posters:[{file_path:'/one.jpg'},{file_path:'/two.jpg'}]});
+  };
+  // Only this disposable harness gets an image service.
+  enableImages();
+  assert.equal((await send({edition:{...edition,poster:'/other.jpg'}})).status,400);
+  assert.equal((await send({edition:{...edition,back:'/other.jpg'}})).status,400);
+  assert.equal((await send({version:1})).status,409);
+  assert.equal((await send({})).status,200);
+  assert.equal((await send({})).status,409);
+  assert.equal((await send({scope:'after',edition:{...edition,poster:'/two.jpg'}})).status,200);
+  assert.deepEqual((await read()).map(row=>row.edition.poster),['/one.jpg','/two.jpg']);
+  assert.equal((await send({scope:'after',action:'remove',version:1})).status,200);
+  assert.deepEqual((await read()).map(row=>row.edition?.poster),['/one.jpg',undefined]);
+  assert.equal((await send({scope:'after',action:'remove',version:1})).status,409);
 });

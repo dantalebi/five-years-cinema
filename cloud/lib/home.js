@@ -1,3 +1,4 @@
+import {shelfRoutes} from './shelf.js';
 // Home is one versioned setting. Keep the last published projection separate from the
 // editable draft, including during replacement. Never return the setting to readers.
 const key = 'home-programme';
@@ -16,7 +17,7 @@ function ordered(values, max, accepts) {
   return values;
 }
 
-async function checkImage(env, film, path) {
+async function checkImage(env, film, path, kind='backdrops', second='') {
   if (!path) return;
   if (!(film > 0) || !/^\/[A-Za-z0-9_-]{1,100}\.(?:jpg|png|webp)$/.test(path)) invalid('image');
   if (!env.TMDB_TOKEN) invalid('image-service', 503);
@@ -26,10 +27,10 @@ async function checkImage(env, film, path) {
     const response = await fetch('https://api.themoviedb.org/3/movie/' + film + '/images', {
       headers: {Authorization:'Bearer ' + env.TMDB_TOKEN, accept:'application/json'}, redirect:'error',
     });
-    if (response.ok) images = (await response.json()).backdrops;
+    if (response.ok) images = (await response.json())[kind];
   } catch {}
   if (!Array.isArray(images)) invalid('image-service', 503);
-  if (!images.some(image => image.file_path === path)) invalid('image');
+  if (![path,second].filter(Boolean).every(p=>images.some(image => image.file_path === p))) invalid('image');
 }
 
 async function load(db, setting = key) {
@@ -63,6 +64,7 @@ async function community(db, uid) {
 }
 
 export function homeRoutes({on, admin, auth, json, fail, body, throttled, text, catalogue, filmSelection, columns, stored}) {
+  shelfRoutes({on,admin,auth,json,fail,body,throttled,text,catalogue,checkImage});
   const channelKey = 'today-channel';
   async function active(db, setting) {
     const {live} = await load(db,setting);

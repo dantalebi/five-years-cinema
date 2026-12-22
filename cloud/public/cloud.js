@@ -586,11 +586,65 @@
   // ---- addresses: each screen has one (nav.js), so Back steps through the app and any screen can be reloaded or shared ----
   const VIEWS = {'/plan/new': 'build', '/about': 'about', '/admin': 'admin', '/invite': 'invite', '/news': 'news', '/week': 'week', '/diary': 'diary', '/stats': 'stats', '/settings': 'settings', '/plan': 'plan', '/list': 'list'};
   const pathOf = v => v === 'channel-editor' ? '/admin/editorial/channel' : v === 'focus-editor' ? '/admin/editorial/in-focus' : v === 'home-editor' ? '/admin/editorial/home' : v === 'profile' ? PV.url() : v === 'week' && HM ? '/' : v === 'settings' ? '/settings' + (FX && FX.section() ? '/' + FX.section() : '') : v === 'build' ? '/plan/new' : v === 'friends' ? (FR ? FR.path() : '/activity') : v === 'discover' && DX ? DX.url() : v === 'popular' && POP ? POP.url() : v === 'film' && FP ? FP.url() : v === 'director' && FP ? FP.dirUrl() : '/' + v;
+  // Only the route adapter belongs to the shell. Load art and the viewer on entry.
+  let shelfGeneration=0, closeShelf, shelfError='';
+  const shelfTab={
+    id:'shelf',hidden:true,label:{en:'The Shelf'},
+    view:()=>'<p role="status">'+(shelfError||'Loading The Shelf…')+'</p><a href="/discover">Discover</a>',
+    left(){
+      shelfGeneration++;
+      closeShelf?.();closeShelf=null;
+    }
+  };
+  async function showShelf(slug,how){
+    shelfTab.left();shelfError='';
+    const current=shelfGeneration;
+    try{
+      if(slug&&!/^[0-9]{1,12}-[a-z0-9-]{1,60}$/.test(slug))throw Error();
+      const [viewer,catalogue,article]=await Promise.all([
+        import('/shelf.js'),fxCat.load(),slug?CloudSync.editorial('/'+slug):null
+      ]);
+      if(current!==shelfGeneration||FX?.view()!=='shelf')return;
+      const item=slug?(article?.ok&&article.j.item):viewer.programme;
+      if(!item?.films?.length)throw Error();
+      const library={};
+      const films=item.films.filter(({tm})=>{
+        const f=fxCat.find({tm});
+        if(!f||f.tm!==tm||library[tm])return false;
+        library[tm]={tm,slug:f.slug,title:f.t,year:f.y,minutes:f.rt,poster:fxCat.artwork(f),
+          director:f.d.map(i=>catalogue.dirs[i]).join(', '),country:f.c.map(i=>catalogue.cnames[i]).join(' · ')};
+        return true;
+      });
+      if(!films.length)throw Error();
+      const collection={title:item.title,introduction:item.introduction||'',coverFilm:item.coverFilm,
+        attribution:item.type==='guest-picks'?item.attribution:'',films};
+      const key=slug||'after';
+      const art=await CloudSync.editorial('/shelf-art?scope='+key+'&films='+films.map(f=>f.tm).join(','));
+      if(current!==shelfGeneration||FX?.view()!=='shelf')return;
+      closeShelf=viewer.mount({
+        bindings:art.ok?art.j.bindings:null,
+        publish:data=>CloudSync.editorialAdmin('POST','/shelf-art',data),
+        library,collection,key,owner:!!CloudSync.me()?.owner,wl:FR?.wl,
+        images:tm=>Posters.images(tm),
+        returnY:how==='pop'?history.state?.shelfY:undefined,
+        exit:()=>fxNav.back(slug?'/editorial/'+slug:'/discover'),
+        visit(f,y){
+          history.replaceState({...history.state,shelfY:y},'');
+          fxNav.open(fxNav.film(f));
+        }
+      });
+    }catch{
+      if(current!==shelfGeneration)return;
+      shelfError='This selection could not be opened. Please try again later.';
+      FX?.render();
+    }
+  }
   function route(url, how) {
     if (!FX) return;
     const u = new URL(url, location.origin), p = u.pathname.replace(/\/+$/, '') || '/';
     let v;
-    if (p === '/') v = 'week';
+    if (p === '/discover/shelf') { showShelf(u.searchParams.get('selection'),how); v = 'shelf'; }
+    else if (p === '/') v = 'week';
     else if (p === '/editorial' || p.startsWith('/editorial/')) { ED.openPublic(p, u.searchParams); v = 'editorial'; }
     else if (p === '/admin/editorial/channel') { CE.open(); v = 'channel-editor'; }
     else if (p === '/admin/editorial/in-focus') { FE.open(); v = 'focus-editor'; }
@@ -749,8 +803,11 @@
     // Keep the catalog and the last Discover filters across screens.
     if (!DX && typeof fxDiscover === 'function') DX = fxDiscover({wl: FR ? FR.wl : null, home: HM});
     if (!FP && typeof fxFilmPages === 'function') FP = fxFilmPages({discuss: CT, seq: seqNow, step: stepFilm, wl: FR ? FR.wl : null, friendsOn: FR ? FR.friendsOn : null, ratings: keys => CloudSync.filmRatings(keys).then(r => r.ok ? r.j : null), addToList: LISTS ? f => LISTS.addTo(f) : null, planWeek, openEntry: ek => FX && FX.openEntry(ek)});
+    // mountFocus paints the initial week synchronously before route() opens the URL.
+    // Avoid starting Home's editorial and social requests on unrelated deep links.
+    let mounting=/^\/(?:film|discover)(?:\/|$)/.test(location.pathname);
     FX = mountFocus(root, D, S, {posters: Posters, settings: CloudSync, letterboxd: LBX, list: kind === 'list' ? listAdapter() : null, plan: {reset, own: kind === 'own'},
-      tabs: [FR, PM, DX, CT, FP && FP.film, FP && FP.director, STATS, planner(true), ABOUT, PV, POP, ADMIN, ED.admin, HE, FE, CE, ED.guest, ED.public, INV, NEWS && NEWS.tab].filter(Boolean), tabsFirst: !!FR, settingsGear: true, noLang: true, quickLog: true, startView: 'week', settingsExtra: planSettings,
+      tabs: [FR, PM, DX, shelfTab, CT, FP && FP.film, FP && FP.director, STATS, planner(true), ABOUT, PV, POP, ADMIN, ED.admin, HE, FE, CE, ED.guest, ED.public, INV, NEWS && NEWS.tab].filter(Boolean), tabsFirst: !!FR, settingsGear: true, noLang: true, quickLog: true, startView: 'week', settingsExtra: planSettings,
       fullView: PM ? 'plan' : '', filmHref: fxNav.film, diaryNav, accountUI: AC ? where => AC.ui(where, () => FX && FX.render()) : null,
       primaryNav: [
         ['week','Home','M3 10 12 3l9 7v11h-6v-7H9v7H3z'],
@@ -766,7 +823,7 @@
         return true;
       },
       afterDelete: view => { if (view === 'profile' && location.hash) fxNav.replace(location.pathname); },
-      theme: TvTheme, topButton: AC ? on => AC.corner(on) : null, brand: (v, corner) => brandBar(corner), homeLabel: HM ? 'Home' : '', homeLeave: HM?.refresh, homeExtra: HM ? week => HM.html(week) : null, weekFold: HM ? 4 : 0, profileMore: true, onView: v => fxNav.note(pathOf(v)), onSettings: x => fxNav.note('/settings' + (x ? '/' + x : ''), x ? {fromIdx: 1} : {}),
+      theme: TvTheme, topButton: AC ? on => AC.corner(on) : null, brand: (v, corner) => brandBar(corner), homeLabel: HM ? 'Home' : '', homeLeave: HM?.refresh, homeExtra: HM ? week => mounting ? '' : HM.html(week) : null, weekFold: HM ? 4 : 0, profileMore: true, onView: v => fxNav.note(pathOf(v)), onSettings: x => fxNav.note('/settings' + (x ? '/' + x : ''), x ? {fromIdx: 1} : {}),
       // a section's back link: to the list it was opened from, or to Settings when it was opened some other way
       settingsBack: () => { if (fxNav.state().fromIdx) history.back(); else fxNav.open('/settings', 'replace'); }, modal: {open: fxNav.modal, close: fxNav.unmodal}});
     const logTo = (t, y, md) => FX && FX.logFilm(t, y, md);
@@ -782,6 +839,7 @@
       root.addEventListener('submit', e => { const f = e.target.closest('form'); if (f && isAc(f)) { e.preventDefault(); AC.submit(f, () => FX && FX.render()); } });
       root.addEventListener('change', e => { if (e.target.matches && e.target.matches('input[data-ac-avfile]')) { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) AC.file(f, () => FX && FX.render()); } });
     }
+    mounting=false;
     route(location.pathname + location.search, 'init');
     root.addEventListener('input', e => { if (FR) FR.input(e.target); if (LISTS) LISTS.input(e.target); });
     root.addEventListener('change', e => { if (LISTS && e.target.matches && e.target.matches('input[type=checkbox][data-ls-f]')) LISTS.input(e.target); });

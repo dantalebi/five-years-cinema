@@ -1,0 +1,46 @@
+{
+  "title": "After dark",
+  "introduction": "A cinema about to close. A train about to leave. Ten films for the hours in between.",
+  "films": [
+    {
+      "tm": 56616,
+      "commentary": "It’s raining in Taipei. At a cinema’s final screening, listen for a pair of footsteps between the sword fights on screen."
+    },
+    {
+      "tm": 10843,
+      "commentary": "Paul loses a twenty-dollar bill on the way downtown. The price of a subway ride home starts to seem like a fortune."
+    },
+    {
+      "tm": 11553,
+      "commentary": "Vicky walks down a blue passageway, her hair catching the light. The voice telling us about her life in Taipei is looking back from ten years away."
+    },
+    {
+      "tm": 5511,
+      "commentary": "A man lies perfectly still in a grey room. A bird stirs in its cage. Before Jef Costello goes to work, we already know how quiet he likes it."
+    },
+    {
+      "tm": 11305,
+      "commentary": "Three stories check in to the same Memphis hotel. Listen for a song on the radio, then for a sound that carries through the walls."
+    },
+    {
+      "tm": 1092,
+      "commentary": "A writer arrives in Vienna to find his friend Harry Lime dead. A cat in a doorway gives him reason to look again."
+    },
+    {
+      "tm": 45706,
+      "commentary": "A yakuza trying to go straight leaves Tokyo. A tune keeps following him, even as the sets seem to change colour around him."
+    },
+    {
+      "tm": 11220,
+      "commentary": "A killer and his partner share a room at different hours. Look at how close the camera gets to people who can barely reach one another."
+    },
+    {
+      "tm": 339,
+      "commentary": "Five taxis, five cities, one stretch of night. In New York, a passenger has to show his driver how to get to Brooklyn."
+    },
+    {
+      "tm": 76,
+      "commentary": "Two strangers get off a train in Vienna. In a record shop they step into a listening booth. Watch how often each looks up just as the other looks away."
+    }
+  ]
+}

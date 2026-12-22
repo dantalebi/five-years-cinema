@@ -1,0 +1,80 @@
+function resize(){
+  if(!items.length)return;
+  const h=height=$('.camera').offsetHeight, w=width=innerWidth, mobile=compact.matches;
+  origin=$('.reader').offsetTop;
+  const stack=view==='stack',cascade=view==='cascade';
+  step=stack?(mobile?Math.max(98,Math.min(w*.33,h*.165),w*.24):Math.max(h*.221,Math.min(w*.55,h*.95,840)*.228,108)):
+    cascade?Math.min(h*.29,w*.36):Math.max(76,h*.16,Math.min(620,w*.44)*.17);
+  if(mobile && !stack && !cascade)step=Math.max(80,h*.12);
+  start = stack ? .30*h/step : cascade ? (mobile ? 0 : .9) : mobile ? .62 : .28*h/step;
+  travel=count-1;
+  if(view==='cinema'){
+    const a=$('.still>.upright'),z=$('.stand');
+    a.style.transform='';
+    const from=a.getBoundingClientRect();
+    const to=z.getBoundingClientRect();
+    bridge={a,z,dx:to.left+to.width/2-from.left-from.width/2,dy:h*(h<=600 ? .36:.43)-scrollY-from.top-from.height/2,r:Math.min(w*.24,h*.33)/from.width};
+  }
+  $('.reader').style.height=h+step*travel+'px';
+  update();
+}
+function update(){
+  queued=false;
+  if(!items.length)return;
+  const position=clamp((scrollY-origin)/step,0,travel);
+  // Leave neighbouring covers in the frame even at the endpoints.
+  const p=start+position*(1-2*start/travel);
+  const mobile=compact.matches,b=view==='cascade',c=view==='cinema';
+  const h=height;
+  const horizontal=mobile && width>h && h<=550;
+  const rail=c&&mobile&&!horizontal?h*.71:h*(b?(mobile ? .443:.5):.50);
+  // A native vertical scroll drives one continuous projection. No wheel/touch listeners.
+  const idx=Math.round(position);
+  if(c){
+    $('#restart').hidden=scrollY<origin*.77;
+    // Keep the opening case in view as its new resting place rises into frame.
+    const t=clamp(scrollY/origin,0,1);
+    const {a,z,dx,dy,r}=bridge;
+    const link=!reduce.matches&&!mobile;
+    a.style.transform=link&&t<1?'translate('+dx*t+'px,'+(dy+origin)*t+'px) scale('+(1+(r-1)*t)+')':'';
+    a.style.visibility=link&&t===1?'hidden':'';
+    z.style.visibility=link&&t<1?'hidden':'';
+    if(scrollY>=origin*.85 && !main.dataset.seen){stored('entered','1');main.dataset.seen='1'}
+  }
+  items.forEach((item,i)=>{
+    const d=i-p,range=b?4:h/step*.65+1;
+    const visible=Math.abs(d)<range;
+    if(!visible){if(!item.hidden)item.hidden=true;return}
+    if(item.hidden)item.hidden=false;
+    const focus=Math.max(0,1-Math.abs(i-position));
+    const offset=d*step;
+    const x=b ? -d*Math.min(width*(mobile ? .382 : width<=h ? .206 : .185),h*.303)
+      : c&&!reduce.matches ? -focus*Math.min(width*(mobile ? .019 : .015),24) : 0;
+    const y=b?offset*(mobile ? .98:.78):offset;
+    item.style.transform='translate3d(calc(-50% + '+x+'px),calc(-50% + '+(rail+y)+'px),0)';
+    item.style.zIndex=b?i+1:count-i;
+    if(b){
+      const tilt=reduce.matches?0:clamp(d,-2,2);
+      item.style.setProperty('--angle',(-19+tilt*4)+'deg');
+      item.style.setProperty('--roll',(1.7-tilt*1.35)+'deg');
+      item.style.setProperty('--zoom',reduce.matches?1:.94+.08*focus);
+    }else{
+      const angle=reduce.matches?5:clamp((c?4:5)+offset/h*(mobile?18:15),.75,c?8:12);
+      item.angle=angle;
+      const zoom=reduce.matches?1:(c ? .96+.06*focus:.976+.024*focus);
+      item.firstChild.style.transform='perspective(4.5em) rotateX(-'+angle+'deg) scale('+zoom+')';
+    }
+  });
+  const a=$('.hint');if(a&&a.hidden!==(scrollY>24))a.hidden=scrollY>24;
+  if(idx===active)return;
+  active=idx;
+  const f=films[idx],number=`<span class="counter">${num(idx)} <span>/ 18</span></span>`;
+  if(c){
+    const stand=$('.stand');
+    stand.innerHTML=button(idx,false,'featured');
+    stand.firstChild.tabIndex=-1;
+    stand.firstChild.animate([{opacity:.55,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:duration(225),easing:ease});
+  }
+  if(!b&&!c)document.querySelectorAll('.measure i').forEach((el,i)=>el.classList.toggle('on',i===idx));
+  $('.caption').innerHTML=number+(b||c?`<span class="ctitle">${f.title}</span><span class="by">${f.director} &nbsp;·&nbsp; ${f.year}</span>`:'');
+}

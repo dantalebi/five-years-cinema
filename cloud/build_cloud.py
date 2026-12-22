@@ -15,6 +15,8 @@ for f in (*scripts[1:], 'theme.js', 'app.css', 'focus.css', 'sample-plan.json'):
 with open(OUT + 'catalog.js', 'a') as catalog:
     keys = open(HERE + 'lib/archive.js').read()
     catalog.write('\n' + keys.replace('export function', 'function').rstrip() + '\n')
+# Lazy route. Omit from the entry scripts and the service worker install list.
+subprocess.run(['node', HERE + 'src/shelf/build.cjs', OUT + 'shelf.js'], check=True)
 shutil.copytree(HERE + 'src/fonts', OUT + 'fonts')
 shutil.copytree(HERE + 'src/emoji', OUT + 'emoji')
 with open(OUT + 'focus.css', 'a') as css:

@@ -74,7 +74,7 @@ function fxDiscover(o) {
     const c = U.get();
     if (c) { C = c; if (pending) { const pd = pending; pending = null; fromUrl(...pd); } return true; }
     // fetched once; after a failure, only "Try again" fetches it again
-    if (U.status() === 'idle' && !asked) { asked = true; U.load().then(() => { asked = false; if (redraw) redraw(); }, () => { asked = false; if (redraw) redraw(); }); }
+    if (['idle','loading'].includes(U.status()) && !asked) { asked = true; U.load().then(() => { asked = false; if (redraw) redraw(); }, () => { asked = false; if (redraw) redraw(); }); }
     return false;
   }
 
@@ -230,6 +230,7 @@ function fxDiscover(o) {
     }
     feature=edition===undefined ? null : InFocus.resolve(C,edition) || InFocus.resolve(C,InFocus.automatic(C));
     return `<section class="dx-layer"><small class="hm-kicker">Curated discovery</small>
+      <p><a class="fx-link" href="/discover/shelf">The Shelf · After dark →</a></p>
       <div class="dx-sh"><h2>In Focus</h2>${CloudSync.me()?.owner ? link('/admin/editorial/in-focus','Curate In Focus','fx-link') : ''}</div>
       <div data-focus-slot>${feature ? InFocus.render(feature,o.home) : '<p role="status">Loading In Focus…</p>'}</div>
       ${Programmes.available() ? link('/discover?section=series','Four in Focus · Browse the programmes →','fx-link') : ''}</section>`;

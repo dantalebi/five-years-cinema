@@ -1,0 +1,18 @@
+<header>
+ <button id="home" aria-label="The Shelf entrance"><!-- logo --></button>
+ <button id="collections" aria-haspopup="dialog"><span></span><svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1l5 5 5-5"/></svg></button>
+ <nav aria-label="Review">
+  <button id="listToggle">Film list</button>
+  <button id="edit">Curate</button>
+  <button id="theme" aria-label="Change theme"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg></button>
+ </nav>
+</header>
+<main tabindex="-1"></main>
+<dialog id="menu" aria-label="Collections"></dialog>
+<dialog id="inspect" aria-labelledby="selected">
+ <button id="close" autofocus>← &nbsp; Put back</button>
+ <article><div id="showcase"><div id="object"></div><button id="flip">Turn over</button></div>
+ <section><div id="info" aria-live="polite" aria-atomic="true"></div>
+ <div id="paging"><button id="prev" aria-label="Previous film">←</button><button id="next" aria-label="Next film">→</button></div></section></article>
+</dialog>
+<dialog id="workshop" aria-label="Local curation preview"></dialog>

@@ -361,3 +361,10 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
   .hm-page .hm-programme{display:block}
   .hm-programme header{margin-bottom:24px}
 }
+
+.hm-shelf{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px 18px;padding:24px 0;color:inherit;text-decoration:none}
+.hm-shelf strong{font:500 clamp(40px,4vw,70px)/.95 'Cormorant Garamond',Georgia,serif;letter-spacing:-.05em}
+.hm-shelf span{font-size:14px}
+.hm-shelf span:first-child{grid-column:1/-1;font-size:11px;letter-spacing:.14em}
+.hm-shelf:hover span:last-child{text-decoration:underline}
+@media(max-width:540px){.hm-shelf{grid-template-columns:1fr}}
