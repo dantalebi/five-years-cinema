@@ -111,7 +111,7 @@ const Personal = (() => {
     return tag!=null?'From our “'+C.tags[tag].name+'” collection.':'From the TVC15 catalogue.';
   }
 
-  function select(C,mk,data,account,date,feature,another=false) {
+  function select(C,mk,data,account,date,feature,another=false,channelFilms=new Set()) {
     const old=record(data,date);
     const current=old.tm && fxCat.find({tm:old.tm});
     const valid=current && eligible(current,mk,data,feature);
@@ -138,8 +138,11 @@ const Personal = (() => {
         (match.note ? 2+editorial/4 : editorial) - (match.familiar ? 1.5 : 0);
       rows.push({film:f,score,thread:match.thread,saved,gem,repeat:f.d.some(d=>usedDirectors.has(d))});
     }
-    let pool=rows.filter(x=>!x.repeat);
-    if (!pool.length) pool=rows;
+    // Keep an existing Tonight choice stable. Prefer other films for new draws.
+    const distinct=rows.filter(x=>!channelFilms.has(x.film.tm));
+    const available=distinct.length ? distinct : rows;
+    let pool=available.filter(x=>!x.repeat);
+    if (!pool.length) pool=available;
     const lane=pool.filter(x=>x.saved===watch);
     const both=lane.length && lane.length<pool.length;
     if (lane.length) pool=lane;

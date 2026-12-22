@@ -344,3 +344,20 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
 .dx-layer .dx-index{scroll-margin-block-start:78px}
 .dx-focus .hm-print p{color:inherit}
 .fx .dx-focus .hm-plate figcaption{margin-inline:0}
+
+.hm-page .hm-programme{display:grid;grid-template-columns:2fr 3fr;gap:6%;align-items:center;margin-block:var(--beat)}
+.hm-programme header,.hm-programme figcaption span{min-width:0;overflow-wrap:anywhere}
+.fx[dir] .hm-page .hm-programme h3{margin:0;font:400 clamp(2rem,4vw,4rem)/1.04 var(--editorial);letter-spacing:-.04em}
+.hm-programme header p{max-width:38ch;font:400 1.125rem/1.5 var(--platform)}
+.hm-programme header small{color:var(--muted)}
+.hm-page .hm-programme a.hm-frame{text-decoration:none}
+.hm-page .hm-programme .hm-frame{aspect-ratio:2.28}
+.hm-programme .hm-plate figcaption{flex-wrap:wrap;gap:4px 12px}
+.hm-programme .hm-plate figcaption>span{flex:1 1 12rem}
+.hm-programme .hm-print small{color:inherit}
+@media(max-width:600px){.hm-page .hm-programme .hm-frame{aspect-ratio:1.35}}
+.hm-ch .dx-cy,.hm-ch .hm-print p{white-space:nowrap}
+@media(max-width:720px){
+  .hm-page .hm-programme{display:block}
+  .hm-programme header{margin-bottom:24px}
+}

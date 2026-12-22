@@ -1,5 +1,29 @@
 # TVC15 · Project handoff
 
+## Phase 3C · Today’s Channel · owner approved for staging
+
+The separate staging checkout matches GitHub at `00ef118d04987d9a860f3d109b792f0b466cd90d` before local edits. The [Phase 3B Pages check](https://github.com/dantalebi/five-years-cinema/runs/157727678408) reported success for tvc15 deployment `5ba25b70-7e45-425a-abdb-1615d6e65243` at that SHA. Static HEAD on the staging alias at / and /sw.js redirected to Cloudflare Access. The effective deployment binding was unavailable for independent verification. Recheck it before any release. The staging handoff and direction guide were available locally. The separately mentioned attachment was unavailable for comparison.
+
+**Staging release preflight.** The owner authorized the Phase 3C staging commit, push and Preview deployment. The approved implementation is unchanged. The remote staging tip matched the local base and both repository push workflows target main only. New static HEAD checks of / and /sw.js redirected to Cloudflare Access. The dashboard was unreachable from the workspace. The owner confirmed staging-only Preview, DB bound to tvc15-staging (8f5a2f3d-12c4-4af2-87a9-bf2c75c7f7a6), production and legacy automatic deployments disabled, no active legacy deploy hooks, and Access protecting both preview hostnames including API paths. Confirm the new Pages result against this release commit. The project configuration alone cannot verify the effective binding of the resulting deployment. No remote database operation, migration or production change. Phase 3D has not started.
+
+### Programme and owner workflow
+
+- Open Editorial management → Curate Today’s Channel at `/admin/editorial/channel`. Select an opening film and one to nine other distinct catalogue films. Reorder or remove companions, replace the opener, set a title and introduction, choose a verified still or automatic art, adjust both crops and add image details. Changing the opener retains the companions and copy but resets artwork. Check the programme in Preview, save privately and confirm publication.
+- First and last days are optional and inclusive in UTC. One publication replaces the prior one immediately, even for a future start. Unpublishing retains the draft. Home’s order and visibility apply throughout. Outside the window, Home pins or its chosen subject take precedence. Clear pins and choose automatic seasonal rotation in Curate Home for the fully automatic fallback. Home preview shows the fallback. Channel preview shows the programme in isolation.
+- The existing gallery and catalogue supply film links, watched and Watchlist marks. These marks do not affect programme membership. The automatic programme targets eight films per three-day UTC window, with a seasonal opportunity every third window. Catalogue rankings, votes, country and decade variety guide the mix. It avoids shared director credits within a row, discounts recent films and directors, and reserves Home features, selections and the first publication cover. Fixed subjects with enough films alternate even and odd ranked entries. Small pools can yield shorter rows. Automatic choices assume unchanged catalogue and Home references.
+- New Tonight draws prefer films outside the channel. Existing valid choices stay put. Owner-selected films can deliberately overlap other placements. Discover’s independent selections can still overlap. No history table or global exclusion list. Open Home checks UTC rollover alongside local Tonight rollover. Reload for an immediate publication check.
+- The existing Home editor, scheduled validation and optimistic settings writes serve `/api/admin/editorial/channel` with key `today-channel`. Signed-in Home readers receive the active projection only in `channel` from `/api/editorial/home`. Missing catalogue references fall back locally. No upload, queue or revision history.
+
+### Local evidence
+
+Node 24 passed all 34 tests with `cd cloud && node --test test/*.test.cjs`. Local API and Chromium suites passed for Channel, Home, Archive, Foundation, Discover, Editorial, Personal and Tonight. Use fresh disposable SQLite servers. For Channel run `PROVISION_TEST_OWNER=1 node test/server.mjs 8790` and `OUT=/tmp node test/feat_channel.cjs` in another shell from cloud. The walkthrough exercises draft preview, ordering, publication, unpublication, automatic restoration, reduced motion, gallery keys, page width and a single-line 1964 for Dr. Strangelove at 320, 390, 768 and 1440 px. The sample Behind the lines exists only in the local test. Screenshots in /workspace/review use credits and title fallbacks with external images blocked.
+
+All 91 public files matched an isolated build with `python3 cloud/build_cloud.py`. Catalogue SHA-256 remains `dac2ab52811ef30b951486799852a03d5887d450981d06a121b0cf06ef025e66`. No full browser sweep, physical touch or trackpad testing, screen reader review, live TMDB imagery or signed-in remote verification.
+
+## Phase 5 — Unified Art Direction & Final Craftsmanship
+
+The owner identified a substantial gap between Home and Discover and other existing pages. Plan comprehensive site-wide visual refinement and redesign using Home as the reference. Revisit composition, imagery, typography, spacing, hierarchy, navigation and responsive interaction across complete journeys. Allow for structural design changes beyond cosmetic polish.
+
 ## Phase 3B · Discover and the cinematic archive · staging release
 
 Owner approved the two final corrections and staging release. Current owner verification confirms Preview restricted to staging, Preview DB bound to tvc15-staging (8f5a2f3d-12c4-4af2-87a9-bf2c75c7f7a6), production and legacy automatic deployments disabled and Access protecting both projects. Static HEAD requests to / and /sw.js redirected to Access. Check the Pages result and effective binding against this release commit before treating it as live.

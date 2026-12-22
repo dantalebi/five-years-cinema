@@ -134,3 +134,11 @@ test('invalid synced state and exhausted candidates never reintroduce a seen fil
   assert.equal(one.tm,592);
   assert.equal(P.select(C,only,{[P.DAILY]:one},'lee',day,0,true),one);
 });
+
+test('Tonight avoids programme films on new draws and keeps an existing choice',async()=>{
+  const C=await ready;
+  const old=P.select(C,nobody,{},'jo',day);
+  const channel=new Set([old.tm]);
+  assert.notEqual(P.select(C,nobody,{},'jo',day,null,false,channel).tm,old.tm);
+  assert.equal(P.select(C,nobody,{[P.DAILY]:old},'jo',day,null,false,channel),old);
+});

@@ -98,52 +98,80 @@ function fxHome(o) {
     });
   }
 
-  function channels(C) {
+  function channels(C, date = today()) {
     return C.groups.map(g => ({key:(g.kind === 'period' ? 'era/' : 'movement/') + g.id, name:g.name, kind:g.kind === 'period' ? 'An era' : 'A movement', has:f=>f.m.includes(g.i)}))
       .concat(C.lenses.map(l => ({key:'collection/' + l.id, name:l.name, kind:'A collection', has:f=>!!(f.l & (1 << l.i))})))
-      .concat(C.themes.map(t => ({key:'theme/' + t.id, name:t.name, kind:U.inSeason(t,today()) ? 'In season' : 'A theme', has:f=>f.th.includes(t.i)})));
+      .concat(C.themes.map(t => ({key:'theme/' + t.id, name:t.name, kind:U.inSeason(t,date) ? 'In season' : 'A theme', has:f=>f.th.includes(t.i)})));
   }
 
-  function select(C, programme, preview, coverFilm) {
-    const date = today();
-    if (!preview && selection?.date === date && selection.C === C) return selection;
-    const day = Math.floor(Date.parse(date) / 864e5);
-    const mk = preview ? {seen:()=>false,wl:()=>false} : U.marks(FR?.wl);
-    const prefs = preview ? Repertory.feedback(C,{}) : Repertory.feedback(C);
-    const choices = channels(C);
-    const fixed = choices.find(c => c.key === programme.channel);
-    const seasonal = choices.find(c => c.kind === 'In season');
-    const start = choices.length ? day % choices.length : 0;
-    const ordered = [fixed, seasonal, ...choices.slice(start), ...choices.slice(0,start)].filter(Boolean);
-    let channel, pool = [];
-    for (const candidate of new Set(ordered)) {
-      const match = C.films.filter(f => f.tm && candidate.has(f));
-      if (match.length && (candidate === fixed || match.length >= 6)) {
-        channel = candidate;
-        pool = match.sort((a,b) => b.rec - a.rec);
-        break;
+  // Window membership depends only on UTC, published references and the catalogue.
+  const windowDays = 3, count = 8;
+  const utcDay = () => new Date().toISOString().slice(0,10);
+  function rotation(C, key, slot, blocked, previous) {
+    const choices = channels(C,new Date(slot*windowDays*864e5).toISOString().slice(0,10));
+    const fixed = choices.find(c=>c.key===key);
+    const seasonal = slot%3===0 && choices.find(c=>c.kind==='In season');
+    const start = slot*17 % (choices.length || 1);
+    const order = [fixed,seasonal,...choices.slice(start),...choices.slice(0,start)];
+    const prior = previous?.picks || [];
+    const recent = new Set(prior.map(f=>f.tm));
+    const recentDirectors = new Set(prior.flatMap(f=>f.d));
+    let pool, channel;
+    for (const c of order) {
+      if (!c || (!fixed && [previous?.channel?.key,'collection/gems','collection/canon'].includes(c.key))) continue;
+      const matches = C.films.filter(f=>f.tm && !blocked.has(f.tm) && c.has(f));
+      if (matches.length >= (c===fixed ? 1 : count+1)) {
+        channel=c; pool=matches; break;
       }
     }
-    if (!pool.length) pool = C.films.filter(f => f.tm).sort((a,b) => b.rec - a.rec);
-    const films = programme.order.includes('films') ? programme.films.filter(row => film(row.tm)) : [];
-    const curated = new Set(films.map(row=>row.tm));
-    const pinned = programme.order.includes('channel') ? programme.pins.map(film).filter(Boolean) : [];
-    const reserved = new Set([...curated, coverFilm, ...pinned.map(f=>f.tm)]);
-    // Rotate the opening film within the day's catalogue programme, independently
-    // of personal history. Never borrow copy or an image from a missing film.
-    const available = pool.filter(f => f.tm > 0 && !reserved.has(f.tm));
-    const feature = film(programme.film) || (available.length ? available[day % Math.min(available.length, 12)] : pool[0]);
-    const used = new Set([...curated, feature?.tm]);
-    const picks = pinned.filter(f => !used.has(f.tm));
-    const eligible = f => !used.has(f.tm) && !reserved.has(f.tm) && !prefs.hidden.has(f.tm) && !mk.seen(f);
-    const automatic = pool.filter(eligible).sort((a,b) => (b.rec - 6*prefs.penalty(b)) - (a.rec - 6*prefs.penalty(a)));
-    // A fully watched season should still offer a way into the catalogue.
-    if (!picks.length && !automatic.length) {
-      channel = null;
-      automatic.push(...C.films.filter(eligible).slice(0,10));
+    pool ??= C.films.filter(f=>f.tm && !blocked.has(f.tm));
+    pool.sort((a,b)=>b.rec-a.rec || a.tm-b.tm);
+    // A fixed Home subject can run for months. Alternate its ranked halves
+    // (even and odd positions) so consecutive windows have distinct pools.
+    const candidates = fixed && pool.length>=count*2 ? pool.filter((_,i)=>i%2===slot%2) : pool;
+    const directors = new Set(), decades = new Set(), countries = new Set();
+    const picks = [];
+    // Alternate audience reach, favouring new countries and decades among close scores.
+    while (picks.length<count) {
+      let best, score=-Infinity;
+      for (const f of candidates) {
+        if (picks.includes(f) || f.d.some(d=>directors.has(d))) continue;
+        const value = f.rec + (f.c.some(c=>!countries.has(c)) ? 6 : 0)
+          + (f.dec && !decades.has(f.dec) ? 5 : 0)
+          + ((f.v<1500) === !!(picks.length%2) ? 25 : 0)
+          - (recent.has(f.tm) ? 500 : 0)
+          - (f.d.some(d=>recentDirectors.has(d)) ? 12 : 0);
+        if (value>score) { best=f; score=value; }
+      }
+      if (!best) break;
+      picks.push(best);
+      best.d.forEach(d=>directors.add(d));
+      best.c.forEach(c=>countries.add(c));
+      decades.add(best.dec);
     }
-    const manual = picks.length && (!fixed || picks.some(f=>!fixed.has(f)));
-    const result = {date,C,feature,films,channel,manual,mk,picks:picks.length ? picks : automatic.slice(0,10)};
+    return {channel,picks,pool};
+  }
+
+  function select(C, programme, preview, coverFilm, run) {
+    const date = today(), utc = utcDay();
+    if (!preview && selection?.date === date && selection.utc===utc && selection.C === C) return selection;
+    const day = Math.floor(Date.parse(utc)/864e5), slot = Math.floor(day/windowDays);
+    const mk = preview ? {seen:()=>false,wl:()=>false} : U.marks(FR?.wl);
+    const films = programme.order.includes('films') ? programme.films.filter(row=>film(row.tm)) : [];
+    const blocked = new Set([programme.film,coverFilm,...films.map(row=>row.tm)]);
+    if (run && ![run.film,...run.pins].every(film)) run=null;
+    const key = run ? '' : programme.channel;
+    const previous = !key && !run ? rotation(C,key,slot-1,blocked) : null;
+    const {channel,picks:auto,pool} = rotation(C,key,slot,blocked,previous);
+    const pinned = programme.order.includes('channel') ? programme.pins.map(film).filter(f=>f && !blocked.has(f.tm)) : [];
+    const picks = !programme.order.includes('channel') ? [] : run ? run.pins.map(film) : pinned.length ? pinned : auto;
+    const manual = !!run || pinned.length && (!key || picks.some(f=>!channel?.has(f)));
+    const reserved = new Set([run?.film,...picks.map(f=>f.tm)]);
+    const available = pool.filter(f=>!reserved.has(f.tm));
+    const feature = film(programme.film) || (available.length && available[day % Math.min(available.length,12)])
+      || C.films.find(f=>f.tm && !blocked.has(f.tm) && !reserved.has(f.tm));
+    const until = (slot+1)*windowDays*864e5-1;
+    const result = {date,utc,C,feature,films,channel,manual,mk,picks,run,until,pinned:pinned.length>0};
     if (!preview) selection = result;
     return result;
   }
@@ -231,9 +259,15 @@ function fxHome(o) {
     </section>`;
   }
   function channel(data) {
-    const {channel:ch,picks,mk} = data;
+    const {channel:ch,picks,mk,run} = data;
     if (!picks.length) return '';
-    const heading = data.manual ? cover('Selected films','Explore the catalogue','/discover') : ch ? cover(ch.kind,ch.name,'/discover/' + ch.key) : cover('Catalogue','Explore films','/discover');
+    const through = stamp => 'Through '+new Date(stamp).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'})+' UTC';
+    const label = ch && !data.pinned ? ch.kind+' · '+through(data.until) : ch?.kind;
+    const heading = run ? `<div class="hm-programme"><header>
+      <h3 dir="auto">${esc(run.headline || film(run.film).t)}</h3>
+      ${run.intro ? `<p dir="auto">${esc(run.intro)}</p>` : ''}
+      ${run.end ? `<small>${esc(through(run.end))}</small>` : ''}
+      </header>${frame(film(run.film),run,true)}</div>` : data.manual ? cover('Selected films','Explore the catalogue','/discover') : ch ? cover(label,ch.name,'/discover/' + ch.key) : cover('Catalogue','Explore films','/discover');
     return `<section class="hm-sec hm-ch" aria-label="Today’s Channel"><div class="hm-sh"><h2>Today’s Channel</h2></div>${heading}
       <ul class="dx-row film-gallery" tabindex="0" aria-label="Channel films, scroll horizontally">${picks.map(f => U.cell(f,mk)).join('')}</ul></section>`;
   }
@@ -254,6 +288,7 @@ function fxHome(o) {
   let rollover;
   function checkDay() {
     if (!document.querySelector('[data-daily]')) return;
+    if (selection && selection.utc!==utcDay()) { refresh(); o.redraw(); return; }
     if (selection?.date!==today()) o.redraw();
     else scheduleDay();
   }
@@ -261,7 +296,7 @@ function fxHome(o) {
     clearTimeout(rollover);
     const now=new Date(), next=new Date(now);
     next.setHours(24,0,0,0);
-    rollover=setTimeout(checkDay,next-now+50);
+    rollover=setTimeout(checkDay,Math.min(next-now,864e5-now.getTime()%864e5)+50);
   }
   window.addEventListener('focus',checkDay);
   document.addEventListener('visibilitychange',()=>{ if (!document.hidden) checkDay(); });
@@ -269,7 +304,8 @@ function fxHome(o) {
   function daily(data,another=false) {
     const me=CloudSync.me();
     if (!me) return '';
-    const r=Personal.select(data.C,data.mk,Store.data,me.username,today(),data.feature?.tm,another);
+    const channelFilms = new Set([data.run?.film,...data.picks.map(f=>f.tm)]);
+    const r=Personal.select(data.C,data.mk,Store.data,me.username,today(),data.feature?.tm,another,channelFilms);
     if (r!==Store.data[Personal.DAILY]) Store.set(Personal.DAILY,r);
     scheduleDay();
     const f=r.tm && film(r.tm);
@@ -283,7 +319,7 @@ function fxHome(o) {
   function compose(source, week, preview = false, first = false) {
     const programme = source?.programme || defaults();
     const C = U.get();
-    const data = C && source ? select(C,programme,preview,source.items?.[0]?.coverFilm) : null;
+    const data = C && source ? select(C,programme,preview,source.items?.[0]?.coverFilm,source.channel) : null;
     const loading = !source || !C && ['idle','loading'].includes(U.status());
     const opening = data?.feature ? lead(data,programme) : loading
       ? '<div class="hm-loading" role="status">Loading the programme…</div>'
@@ -359,6 +395,10 @@ function fxHome(o) {
     return !!o.news?.click(button);
   }
   return {click, frame, refresh, defaults, channels,
+    channelPreview(run) {
+      if (!film(run.film) || !run.pins.length || !run.pins.every(film)) return '<p>Choose an opening film and at least one other film.</p>';
+      return `<div class="hm-page">${channel({run,picks:run.pins.map(film),mk:{seen:()=>false,wl:()=>false}})}</div>`;
+    },
     html(week) { load(); return compose(edition,week); },
     welcome() { load(); return compose(edition,'',false,true); },
     preview(programme,items) { return compose({programme,items},'',true); }};

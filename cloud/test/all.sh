@@ -26,7 +26,7 @@ run() {
   local provision_owner=0
   if [[ "$name" == feat_club_signup.cjs ]]; then policy=invite; local -x SIGNUP_CODE=club-test MAIL=0; fi
   if [[ "$name" == feat_verification.cjs ]]; then policy=email; fi
-  case "$name" in feat_archive.cjs|feat_home.cjs|feat_admin.cjs|feat_editorial.cjs|feat_email.cjs|feat_guest_picks.cjs|feat_invite.cjs) provision_owner=1 ;; esac
+  case "$name" in feat_channel.cjs|feat_archive.cjs|feat_home.cjs|feat_admin.cjs|feat_editorial.cjs|feat_email.cjs|feat_guest_picks.cjs|feat_invite.cjs) provision_owner=1 ;; esac
   SIGNUP_POLICY=$policy PROVISION_TEST_OWNER=$provision_owner node test/server.mjs 8790 >> "$OUT/$name.server.log" 2>&1 &
   pid=$!
   for i in {1..100}; do

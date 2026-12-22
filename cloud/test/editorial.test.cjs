@@ -277,3 +277,41 @@ test('In Focus enforces owner, catalogue ties, version and UTC publication windo
   assert.equal(await post('unpublish',6),200);
   assert.equal((await request('GET',path,undefined,owner)).result.draft.headline,'Private');
 });
+test('Channel enforces owner, catalogue IDs, version and UTC publication window independently of Home', async t=>{
+  const {request,owner,member}=await fixture(t);
+  const path='/admin/editorial/channel';
+  const read=async()=> (await request('GET','/editorial/home',undefined,member)).result.channel;
+  const draft={...programme,pins:[11]};
+  const post=async(action,version,change={},cookie=owner)=>(await request('POST',path,{action,version,draft:{...draft,...change}},cookie)).status;
+  assert.equal((await request('GET','/editorial/home')).status,401);
+  assert.equal((await request('GET',path,undefined,member)).status,404);
+  assert.equal(await post('save',0,{},member),404);
+  for (const change of [{pins:[]},{pins:[11,11]},{pins:[9999]},{pins:[10]},{start:'2026-02-29'},
+    {start:'2026-04-04',end:'2026-04-03'},{image:'/../bad.jpg'},{mobileZoom:251}])
+    assert.equal(await post('save',0,change),400);
+  assert.equal(await post('save',0,{start:'2999-01-01'}),200);
+  assert.equal(await post('publish',0),409);
+  assert.equal(await post('publish',1),200);
+  assert.equal(await read(),null);
+  const day=new Date().toISOString().slice(0,10);
+  assert.equal(await post('save',2,{start:day,end:day}),200);
+  assert.equal(await read(),null);
+  assert.equal(await post('publish',3),200);
+  assert.equal(await post('save',4,{headline:'Private',end:'2000-01-01'}),200);
+  const live=await read();
+  assert.equal(live.headline,draft.headline);
+  assert.deepEqual(live.pins,[11]);
+  assert.equal(live.films,undefined);
+  assert.equal((await request('GET',home,undefined,owner)).result.version,0);
+  assert.equal(await post('publish',5),200);
+  assert.equal(await read(),null);
+  assert.equal(await post('save',6,{headline:'Replacement',pins:[13]}),200);
+  assert.equal(await post('publish',7),200);
+  assert.equal((await read()).headline,'Replacement');
+  assert.equal((await request('GET','/editorial/in-focus',undefined,member)).result.programme,null);
+  assert.equal((await request('POST',home,{action:'save',version:0,draft:programme},owner)).status,200);
+  assert.equal((await request('POST',home,{action:'publish',version:1},owner)).status,200);
+  assert.equal(await read(),null,'Home can hide the entire channel');
+  assert.equal(await post('unpublish',8),200);
+  assert.equal((await request('GET',path,undefined,owner)).result.draft.headline,'Replacement');
+});

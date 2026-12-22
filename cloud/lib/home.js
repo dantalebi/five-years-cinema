@@ -63,6 +63,12 @@ async function community(db, uid) {
 }
 
 export function homeRoutes({on, admin, auth, json, fail, body, throttled, text, catalogue, filmSelection, columns, stored}) {
+  const channelKey = 'today-channel';
+  async function active(db, setting) {
+    const {live} = await load(db,setting);
+    const day = new Date().toISOString().slice(0,10);
+    return live && (!live.start || day>=live.start) && (!live.end || day<=live.end) ? live : null;
+  }
   const focusKey = 'discover-in-focus';
   async function publications(db, ids) {
     const {results} = await db.prepare(`SELECT ${columns} FROM editorial WHERE status='published'
@@ -93,13 +99,14 @@ export function homeRoutes({on, admin, auth, json, fail, body, throttled, text, 
     return fields;
   }
 
-  async function validateFocus(input, env, url) {
+  async function validateScheduled(input, env, url, isChannel) {
     if (!input || !input.film) invalid('feature');
     const {film} = input;
-    const channel = text(input.channel, 200);
-    const pins = ordered(input.pins, 4, tm => Number.isSafeInteger(tm) && tm !== film);
+    const channel = isChannel ? '' : text(input.channel, 200);
+    const pins = ordered(input.pins, isChannel ? 9 : 4, tm => Number.isSafeInteger(tm) && tm !== film);
     const {archive, ids} = await catalogue(env.ASSETS, url);
-    if (![film,...pins].every(tm => ids.has(tm) && archive(tm).includes(channel))) invalid('channel');
+    if (isChannel && !pins.length) invalid('selection');
+    if (![film,...pins].every(tm => ids.has(tm) && (isChannel || archive(tm).includes(channel)))) invalid('channel');
     const start = text(input.start,10), end = text(input.end,10);
     for (const date of [start,end]) {
       if (date && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(date)) ||
@@ -115,10 +122,10 @@ export function homeRoutes({on, admin, auth, json, fail, body, throttled, text, 
       zoom:zoom(input.zoom),mobileZoom:zoom(input.mobileZoom)};
   }
 
-  for (const focus of [false,true]) {
-    const path = '/api/admin/editorial/' + (focus ? 'in-focus' : 'home');
-    const setting = focus ? focusKey : key;
-    const check = focus ? validateFocus : validate;
+  for (const [slug,setting] of [['home',key],['in-focus',focusKey],['channel',channelKey]]) {
+    const path = '/api/admin/editorial/' + slug;
+    const check = setting === key ? validate :
+      (input,env,url) => validateScheduled(input,env,url,setting===channelKey);
     on('GET', path, admin(async (req, env) => json(await load(env.DB, setting))), auth);
     on('POST', path, admin(async (req, env, user) => {
       const input = await body(req, 12000);
@@ -130,9 +137,9 @@ export function homeRoutes({on, admin, auth, json, fail, body, throttled, text, 
         case 'publish': {
           if (!state.draft) return fail('state',409);
           const live = await check(state.draft, env, req.url);
-          if (!focus && !live.order.includes('films')) { live.films = []; live.title = ''; }
-          if (!focus && !live.order.includes('editorial')) live.articles = [];
-          if (!focus && !live.order.includes('channel')) { live.channel = ''; live.pins = []; }
+          if (setting === key && !live.order.includes('films')) { live.films = []; live.title = ''; }
+          if (setting === key && !live.order.includes('editorial')) live.articles = [];
+          if (setting === key && !live.order.includes('channel')) { live.channel = ''; live.pins = []; }
           state.live = live;
           break;
         }
@@ -152,21 +159,19 @@ export function homeRoutes({on, admin, auth, json, fail, body, throttled, text, 
   }
 
   on('GET','/api/editorial/in-focus',async (req,env) => {
-    const {live} = await load(env.DB,focusKey);
-    const day = new Date().toISOString().slice(0,10);
-    const active = live && (!live.start || day>=live.start) && (!live.end || day<=live.end);
-    return json({programme:active ? live : null});
+    return json({programme:await active(env.DB,focusKey)});
   },auth);
 
   on('GET','/api/editorial/home',async (req, env, user) => {
     const {live} = await load(env.DB);
-    const [items, club] = await Promise.all([
+    const [items, club, channel] = await Promise.all([
       !live || live.order.includes('editorial') ? publications(env.DB, live?.articles || []) : [],
       community(env.DB, user.id),
+      !live || live.order.includes('channel') ? active(env.DB,channelKey) : null,
     ]);
     // Resolve publication references afresh. A withdrawn feature must disappear even
     // when an old Home edition still points at it.
     if (live) delete live.articles;
-    return json({programme:live, items, club});
+    return json({programme:live, items, club, channel});
   },auth);
 }
