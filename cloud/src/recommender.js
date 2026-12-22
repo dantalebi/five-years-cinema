@@ -140,7 +140,7 @@ const Repertory = (() => {
     }
     for (const {f,weight} of seeds) for (const k of features(f)) {
       sums.set(k,(sums.get(k)||0)+weight*strength(f,k));
-      if (weight>0 && !refs.has(k)) refs.set(k,f.t);
+      if (weight>0 && !refs.has(k)) refs.set(k,f);
     }
     const weights = new Map();
     for (const [k,sum] of sums) {
@@ -163,9 +163,9 @@ const Repertory = (() => {
       const learned=model ? Math.tanh(model.predict(f)-model.mean) : 0;
       const score = sum/Math.sqrt(ks.length)+learned;
       return {score, category:score>=1?'familiar':score<0?'unlikely':'explore',
-        thread:key && label(key), source:refs.get(key), key};
+        thread:key && label(key), source:refs.get(key)?.t, sourceId:refs.get(key)?.tm, key};
     }
-    return {classify,count:seeds.length,interests:leading.map(([k])=>label(k)),anchor:leading.length ? refs.get(leading[0][0]) : ''};
+    return {classify,count:seeds.length,interests:leading.map(([k])=>label(k)),anchor:leading.length ? refs.get(leading[0][0])?.t : ''};
   }
 
   // Limit each director to one slot and avoid repeating a reason while there
@@ -271,6 +271,6 @@ const Repertory = (() => {
     append('Staff Picks',diverse(staff,6,omit,6));
     return sections;
   }
-  return {train,picks,profile,pairings,feedback,history,programme,heading};
+  return {train,picks,profile,seedsOf,modelFor,diverse,pairings,feedback,history,programme,heading};
 })();
 if (typeof module !== 'undefined') module.exports = Repertory;

@@ -1,6 +1,39 @@
 # TVC15 · Project handoff
 
-**Phases One and Two approved locally. Staging preflight passed. Release awaits explicit approval.** Repository `dantalebi/five-years-cinema`, branch `staging`, reviewed base `9020db280e8e078a0da2e34ae9bce8f9964288da`. Phase Three has not started.
+**Phase 3A · owner approved for staging only.** Staging preflight passed. The owner visually approved Phase 2.1B and approved the following Phase 3A behavior for local implementation. Defer visual, typography, spacing and terminology refinements to Phase 5.
+
+## Phase 3A · First Take and Tonight
+
+### Phase 3A staging release
+
+The approved cloud tree matched the isolated patch rebuild byte for byte. All six personal selection tests passed again. The matching Chromium results confirm private First Take answers, three manual replacements, reset integrity and group Tonight voting. Static HEAD requests to both protected paths still redirected to Cloudflare Access. The two repository push workflows target main only. No server, schema or deployment settings changed. The owner verified staging-only Preview, DB → tvc15-staging (8f5a2f3d-12c4-4af2-87a9-bf2c75c7f7a6), and disabled production and legacy automatic deployments for this release.
+
+**Phase 5 follow-up.** Test simultaneous offline changes and travel across device-local dates. Last-write-wins sync can replace another device’s daily selection, exclusions and remaining allowance. Reconcile these conflicts without keeping recommendation history. Retain the deferred visual and typography review.
+
+### Verified starting point
+
+The checkout on `work` was stale. The separate `staging` worktree matches GitHub's `refs/heads/staging` at `de893ad8b6acfcf54db844bb5b16afe72ff648a2`. The [Cloudflare Pages check](https://github.com/dantalebi/five-years-cinema/runs/157528459186) reported a successful `tvc15` deployment `8c1ce41f-e21d-4d62-8fb1-95949a91c0cc` for that SHA and the staging alias. Static HEAD checks on `/` and `/sw.js` both returned 302 to Access. No remote API calls to the app. The implementation required no schema change or remote database operation. Older release approvals and binding evidence below apply only to their stated revisions.
+
+### Member experience
+
+- After recovery, start First Take or skip straight to Home. Choose one of four responses on each of eight cards, use the keyboard or swipe left to dislike and right to like. Back, Next and Clear answer allow corrections. Only Save choices writes answers. Profile → First Take reopens the same selection for its owner.
+- One film per curated pool varies the starting point by username across eras and traditions. Liked and Disliked count as seen only in personal Tonight. Interested is a weaker positive and remains eligible. Haven’t seen it is neutral. Real viewings take precedence. No Diary, Watchlist or public profile entries are created from these choices. Reset requires confirmation, clears First Take and replaces today’s choice while preserving the library, hidden films and replacement limit.
+- Home keeps the editorial lead and programme. The member sees one Tonight entry following the programme. Open its film page for the reason and the existing feedback controls. Activity → Tonight retains its independent solo options, shared Watchlists and group ballot.
+- Tonight follows the device calendar through local midnight, including DST. Home checks again on focus and visibility changes. Refreshes, ordinary taste edits and later synced sessions retain an eligible pick. Another film replaces one title at a time, up to three times that day. A watched, dismissed, unavailable or newly featured film is replaced without using a turn. No history screen, streak or quota countdown.
+
+### Selection and data
+
+- `cloud/src/personal.js` reuses catalogue marks, Repertory seeds, model, feedback and director diversity. Alternate eligible Watchlist and discovery opportunities, falling back to the available set. Exclude watched, hidden, previously offered and featured films. Prefer different directors when available. Rank with catalogue merit, taste, editorial links, theme evidence and negative feedback. Interleave the regular and Underseen shortlists with a stable account and local-day offset. A shared decade, country or single genre alone cannot justify a personal explanation.
+- With no history, Four in Focus notes and Double Feature connections lead into the catalogue. For example, a viewer who likes Edward Yang’s *Yi Yi* can discover Tsai Ming-liang’s *Goodbye, Dragon Inn* through the Static Frames collection. Film evidence is used only for cinema connections. No sensitive personal traits, other members’ private signals, external AI or acceptance tracking.
+- Existing account-scoped sync stores `cfg:first:<TMDB id>` and one rolling `cfg:tonight` record with a local date, title ID, number of manual replacements and same-day exclusions. No archived recommendations. A later selection overwrites the previous day. Public profile projection excludes these keys. A member’s private backup may include them. Accounts on different local dates or editing offline concurrently can overwrite the rolling record under existing last-write-wins sync. The daily limit is a client experience rule. Unmatched Watchlist titles are ineligible until resolved to a catalogue film.
+- Letterboxd signup CSV builds a plan. Settings → Letterboxd imports a Watchlist CSV or full ZIP. The existing helper references `https://letterboxd.com/settings/data/`. Both read-only checks were blocked by the workspace proxy (403), so the new flow gives manual export steps and leaves the direct link pending live verification.
+
+### Local verification
+
+- Node 24 passed all 28 tests with `cd cloud && node --test test/*.test.cjs`. The six new cases cover starter variety, timezone boundaries, cold-start rotation, evidence, replacements, exclusions and invalid state. The existing safety test intentionally exercises a duplicate email failure.
+- The disposable local API suite and 14 targeted Chromium suites passed during development. These were `feat_personal`, `feat_repertory`, `feat_offline`, `feat_verification`, `feat_forms`, `feat_foundation`, `feat_home`, `feat_menu`, `feat_editorial`, `feat_recommendations`, `feat_tonight`, `feat_profile`, `feat_club_signup` and `feat_recovery`. Use a fresh in-memory `test/server.mjs` per suite with the signup policies in `test/all.sh`. Foundation uses port 8791 with the provisioned test owner. The new suite defaults to 8790 and supports `PERSONAL_PORT`.
+- At 320 px the new walkthrough checks escape without saving, keyboard and touch, three replacements, dismissal, a second signed-in session, another member’s access, reset integrity and a sleeping tab crossing New York midnight. An immediate ZIP upload exposed a sync redraw detaching the file input. Settings now keeps that panel attached, covered by a file chooser regression. A separate synthetic ZIP imported twice preserved one rated and liked Diary entry, one undated viewing and one Watchlist film without duplication.
+- Rebuild from the repository root with `python3 cloud/build_cloud.py`. The offline shell includes `personal.js` and `first-take.js`. All 90 public files matched an isolated rebuild of the review patch. No full browser sweep, physical devices, screen readers, live images, live Letterboxd export or authenticated staging run. Phase 3B remains out of scope.
 
 ## Phase 2.1B · owner approved · staging only
 

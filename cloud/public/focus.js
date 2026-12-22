@@ -41,7 +41,7 @@ const FX_STR = {
     importBad: 'That doesn’t look like a Letterboxd export (a .csv with Name and Year).', importNoDates: 'This file has no watch dates. To bring in your history, use diary.csv from the export.',
     importHelp: 'On letterboxd.com, go to Settings → Data → Export your data. Use watchlist.csv (or any list) for your list, and diary.csv (or reviews.csv) for your history.',
     inList: 'In your list', addedL: t => 'Added: ' + t, listPh: 'Search any film', planH: 'Plan', planList: n => 'Your own list of ' + Number(n).toLocaleString('en-US') + ' films', planSample: 'Five Years of Cinema, the plan the site started with', planOwn: n => 'Your own plan of ' + Number(n).toLocaleString('en-US') + ' films', planReset: 'Start over with another plan', planReset2: 'Tap again to start over. Your diary stays.',
-    lbH: 'Letterboxd', lbP: 'Bring in your whole Letterboxd history in one go. On letterboxd.com, go to Settings → Data → Export your data, then choose the .zip here. Your diary, ratings, likes and watchlist all come over.', lbPick: 'Import Letterboxd export', lbfL: 'Friends on Letterboxd', lbfP: 'Their usernames, separated by commas. Their public Letterboxd logs are checked every few hours, so your page can show how close your tastes are.',
+    lbH: 'Letterboxd', lbP: 'On Letterboxd, open Settings → Data → Export your data. Choose the downloaded ZIP here to import your diary, ratings, likes and watchlist. For just your watchlist, unzip it and select watchlist.csv.', lbPick: 'Import Letterboxd export', lbfL: 'Friends on Letterboxd', lbfP: 'Their usernames, separated by commas. Their public Letterboxd logs are checked every few hours, so your page can show how close your tastes are.',
     lbWorking: (d, n) => 'Reading your history… ' + d + ' / ' + n, lbDone: (a, k, m, lk, u, w) => { const wl = !w ? '' : w === '0' ? 'Your watchlist already had all of these.' : w + (w === '1' ? ' film' : ' films') + ' added to your watchlist.'; return [+a || +k || +m || lk || u || !wl ? a + ' diary entries added, ' + k + ' plan films checked off, ' + m + ' updated' + (lk ? ', ' + lk + ' likes' : '') + (u ? ', and ' + u + ' films without a date (they count in your stats)' : '') + '.' : '', wl].filter(Boolean).join(' '); }, lbBad: 'That’s not a Letterboxd export. Choose the .zip from Settings → Data → Export your data (or diary.csv from inside it).',
     lbAuto: (ago, n) => 'Anything you log on Letterboxd shows up here within a few hours. Last checked ' + ago + (n ? ', ' + n + ' new' : '') + '.', lbAutoOff: 'Anything you log on Letterboxd will show up here within a few hours.',
     changePoster: 'Change poster', posterH: 'Choose a poster', posterDefault: 'Default', imgsLoading: 'Loading from TMDB…', imgsNone: 'TMDB has no other posters for this film.', imgsFail: 'Couldn’t reach TMDB. Try again in a moment.',
@@ -958,7 +958,7 @@ function mountFocus(root, D, S, opts) {
       h += `<section class="fx-card"><h2>Current plan</h2><p>${esc(planName)}</p><div class="fx-row"><button type="button" class="fx-link${note.planReset ? ' fx-warn' : ''}" data-plan-reset>${note.planReset ? t.planReset2 : t.planReset}</button></div></section>`;
       if (opts.settingsExtra) h += opts.settingsExtra(L());
     } else if (sec === 'letterboxd' && opts.letterboxd) {
-      h += `<section class="fx-card"><h2>Import</h2><p class="fx-muted">${t.lbP}</p>
+      h += `<section class="fx-card" data-lb-panel><h2>Import</h2><p class="fx-muted">${t.lbP}</p>
         <div class="fx-row"><label class="fx-btn fx-file">${t.lbPick}<input type="file" accept=".zip,.csv,application/zip,text/csv" multiple data-lbimport></label></div>
         ${lbBusy ? `<p class="fx-note busy" data-lbprog>${esc(lbBusy)}</p>` : msg('lb')}</section>
         <section class="fx-card"><h2>Staying in sync</h2><label class="fx-field"><span>Your Letterboxd username</span><input type="text" data-cfg="cfg:lb" dir="ltr" autocapitalize="off" spellcheck="false" placeholder="username" value="${esc(seen()['cfg:lb'] || '')}"></label>
@@ -1074,7 +1074,8 @@ function mountFocus(root, D, S, opts) {
       // A late Home update can replace the still button just after Escape.
       const focusedFrame = app.querySelector('[data-enlarge]:focus')?.closest('[data-frame]')?.dataset.frame;
       const keep = new Set();
-      for (const selector of [':scope > .cinema-nav', ':scope > .primary-nav', ':scope > .hm-page', ':scope > .he-wrap']) {
+      // Keep the native file chooser attached while account sync redraws Settings.
+      for (const selector of [':scope > .cinema-nav', ':scope > .primary-nav', ':scope > .hm-page', ':scope > .he-wrap', ':scope > [data-lb-panel]']) {
         const old = app.querySelector(selector), fresh = next.querySelector(selector);
         if (old && fresh && old.isEqualNode(fresh)) keep.add(old);
       }

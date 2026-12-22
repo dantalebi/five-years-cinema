@@ -6,7 +6,7 @@ function fxHome(o) {
   const stars = r => r ? '★'.repeat(Math.floor(r / 2)) + (r % 2 ? '½' : '') : '';
   const okPoster = p => typeof p === 'string' && /^https:\/\/image\.tmdb\.org\/t\/p\/w\d+\/[A-Za-z0-9._-]+$/.test(p);
   const small = p => p.replace(/\/w\d+\//, '/w154/');
-  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const today = Personal.localDay;
   const filmHref = f => fxNav.film({slug: f.slug || (typeof f.l === 'string' ? f.l : ''), tm: +f.tm || 0, t: U.bare(String(f.t || '')), y: +f.y || 0});
   const ago = w => {
     if (!/^\d{4}-\d\d-\d\d$/.test(w || '')) return '';
@@ -249,6 +249,37 @@ function fxHome(o) {
       + `<div class="hm-club-links">${more('/discuss','Discussions')}${more('/discuss?screenings=1','Screenings')}${more('/activity','Activity')}</div>`);
   }
 
+  // Recheck local midnight after sleep or a timezone change. Calendar
+  // arithmetic keeps 23- and 25-hour days aligned with the device clock.
+  let rollover;
+  function checkDay() {
+    if (!document.querySelector('[data-daily]')) return;
+    if (selection?.date!==today()) o.redraw();
+    else scheduleDay();
+  }
+  function scheduleDay() {
+    clearTimeout(rollover);
+    const now=new Date(), next=new Date(now);
+    next.setHours(24,0,0,0);
+    rollover=setTimeout(checkDay,next-now+50);
+  }
+  window.addEventListener('focus',checkDay);
+  document.addEventListener('visibilitychange',()=>{ if (!document.hidden) checkDay(); });
+
+  function daily(data,another=false) {
+    const me=CloudSync.me();
+    if (!me) return '';
+    const r=Personal.select(data.C,data.mk,Store.data,me.username,today(),data.feature?.tm,another);
+    if (r!==Store.data[Personal.DAILY]) Store.set(Personal.DAILY,r);
+    scheduleDay();
+    const f=r.tm && film(r.tm);
+    if (!f) return '<p data-daily class="fx-muted">No more films for tonight.</p>';
+    return sec('hm-daily','Tonight','',`<div class="daily-film" data-daily="${f.tm}">
+      <a data-app href="${esc(filmHref(f))}">${U.poster(f,'w185')}
+        <span><b dir="auto">${esc(f.t)}</b><small>${esc(data.C.dirs[f.d[0]] || '')} · ${f.y}</small></span></a>
+      ${r.used<Personal.LIMIT?'<button type="button" class="fx-link" data-another>Another film</button>':''}</div>`);
+  }
+
   function compose(source, week, preview = false, first = false) {
     const programme = source?.programme || defaults();
     const C = U.get();
@@ -273,7 +304,7 @@ function fxHome(o) {
     const {next,trending} = o.discuss.home();
     const popular = o.pop?.teaser('friends') || '';
     const extra = onThisDay(dayHits()) + (o.news?.card() || '');
-    const left = tail + (!wide() ? feed : '') + popular;
+    const left = tail + (data ? daily(data) : '') + (!wide() ? feed : '') + popular;
     const right = (feed ? (wide() ? feed : '') : discovery) + personal + next + trending + extra;
     const lower = wide() && left ? `<div class="hm">${left}</div><aside class="hm-side" aria-label="Your week and the club">${right}</aside>`
       : `<div class="hm">${left}${right}</div>`;
@@ -283,6 +314,15 @@ function fxHome(o) {
   }
 
   function click(button) {
+    if (button.hasAttribute('data-another')) {
+      const current=Personal.record(Store.data,today());
+      const shown=+button.closest('[data-daily]').dataset.daily;
+      const data=select(U.get(),edition?.programme || defaults(),false,edition?.items?.[0]?.coverFilm);
+      daily(data,shown===current.tm);
+      o.redraw();
+      requestAnimationFrame(()=>document.querySelector('[data-daily] a')?.focus({preventScroll:true}));
+      return true;
+    }
     if (button.hasAttribute('data-home-retry')) {
       U.retry(); catalogueRequested = false; refresh(); o.redraw(); return true;
     }

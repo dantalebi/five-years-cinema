@@ -827,6 +827,8 @@
     const opening = firstSetup && intro !== 'retired' && HM;
     const welcome = opening ? `<header class="he-bar">${FX_BRAND.word({h:18})}
       <button class="fx-btn primary" data-ostart="list">Explore TVC15</button></header>
+      <div class="take-invite"><button class="fx-btn" data-first-take>First Take</button>
+        <span>Pick a few films to guide Tonight, or <button class="fx-link" data-skip-take>skip for now</button>.</span></div>
       <div class="hm-page" data-home-welcome>${HM.welcome()}</div>
       <h2>Other ways to begin</h2><p>You can also find these options in Settings.</p>` : '';
     shell(opening ? welcome + options() : `<header class="fx-head"><div class="fx-hrow"><div class="fx-eye">${esc(t.hi(me ? me.username : ''))}</div></div><h1 class="fx-h1">${intro === 'retired' ? 'Your diary is all here' : 'You’re in'}</h1>
@@ -836,7 +838,7 @@
     function options() { return `<div class="ob-opts">
         <button type="button" class="ob-opt" ${opening ? 'data-diary-start' : 'data-ostart="list"'}><b>Just keep a diary</b><span>Keep notes on the films you see.</span></button>
         ${typeof fxPlanner === 'function' ? `<button type="button" class="ob-opt" data-obuild><b>Make me a plan</b><span>Choose your pace and interests, then preview your first few weeks.</span></button>` : ''}
-        <label class="ob-opt fx-file"><b>Start from my Letterboxd watchlist</b><span>Upload watchlist.csv from your Letterboxd export. Your whole history can come in later, from Settings.</span><input type="file" accept=".csv,text/csv" data-oimport multiple></label>
+        <label class="ob-opt fx-file"><b>Start from my Letterboxd watchlist</b><span>On Letterboxd, open Settings → Data → Export your data. Unzip it and choose watchlist.csv here to start a plan. To import into your TVC15 Watchlist instead, choose that CSV in Settings → Letterboxd. Use the ZIP there for your full history.</span><input type="file" accept=".csv,text/csv" data-oimport multiple></label>
       </div>
       <p class="fx-note" data-oprog ${busy ? '' : 'hidden'}></p>
       ${note ? `<p class="fx-note ${cls || 'bad'}">${esc(note)}</p>` : ''}
@@ -844,6 +846,8 @@
       <div class="fx-row"><button type="button" class="fx-link" data-osignout>${t.signOut}</button></div>`; }
     root.addEventListener('click', async e => {
       if (opening) {
+        if (e.target.closest('[data-first-take]')) { firstTake(()=>choose('list')); return; }
+        if (e.target.closest('[data-skip-take]')) { choose('list'); return; }
         const link = e.target.closest('[data-home-welcome] a');
         if (link || e.target.closest('[data-diary-start]')) {
           e.preventDefault();
@@ -938,10 +942,12 @@
     const metaHtml = L => {
       const t = GT[L === 'fa' ? 'fa' : 'en'], fa = n => L === 'fa' ? Number(n).toLocaleString('fa-IR') : String(n);
       const note = own && privNote() ? `<p class="pf-priv"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none"/></svg><span>${esc(privNote())} <a href="/settings/privacy">Privacy settings</a></span></p>` : '';
-      if (!meta) return own ? `<div class="fx-pmeta"><a class="fx-btn" href="/settings/profile">Edit profile</a></div>${note}` : '';
+      const edit = '<a class="fx-btn" href="/settings/profile">Edit profile</a>' +
+        (own ? '<button type="button" class="fx-btn" data-first-take>First Take</button>' : '');
+      if (!meta) return own ? `<div class="fx-pmeta">${edit}</div>${note}` : '';
       let btn = '';
       if (!me) btn = `<a class="fx-btn" href="/">${t.join}</a>`;
-      else if (meta.self) btn = `<a class="fx-btn" href="/settings/profile">Edit profile</a>`;
+      else if (meta.self) btn = edit;
       else btn = `<button type="button" class="fx-btn${meta.follows ? '' : ' primary'}" data-pfollow aria-pressed="${!!meta.follows}">${meta.follows ? t.unfollow : t.follow}</button>`
         + `<button type="button" class="fx-link" data-pmore aria-expanded="${pmore}">More</button>`;
       let more = '';
@@ -986,6 +992,7 @@
       extraTabs: LISTS ? [{id: 'lists', label: 'Lists', view: () => LISTS.profileTab(name, !!me && me.username === name)}] : [],
       headerExtra: metaHtml,
       onButton: (b, render) => {
+        if (own && b.hasAttribute('data-first-take')) { firstTake(); return true; }
         if (LISTS && LISTS.click(b)) return true;
         if (!meta) return false;
         if (b.hasAttribute('data-pmore')) { pmore = !pmore; pblock = false; pnote = ''; render(); return true; }

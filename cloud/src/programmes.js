@@ -92,5 +92,6 @@ const Programmes = (() => {
         <span><small>0${i+1} / ${f.y} · ${esc(C.dirs[f.d[0]] || '')}${mk.seen(f)?' · Seen':dest.has(f)?' · In your plan':''}</small>
         <b>${esc(f.t)}</b>${esc(note)}</span></a>`).join('')}</section>`;
   }
-  return {html,add,get,available:()=>series.some(p=>films(p).length)};
+  const notes = new Map(series.flatMap(p=>p.stops));
+  return {html,add,get,notes,available:()=>series.some(p=>films(p).length)};
 })();

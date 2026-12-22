@@ -169,6 +169,7 @@ function fxFilmPages(o) {
       + (logger ? `<button type="button" class="fx-btn" data-fp-log>${seen ? 'Log again' : 'Log'}</button>` : '')
       + (o.addToList ? `<button type="button" class="fx-btn" data-fp-addlist>Add to a list</button>` : '')
       + `<a class="fx-btn" href="${esc(lb)}" target="_blank" rel="noopener noreferrer">Letterboxd ↗</a></div>`;
+    if (C && F.f) h += Recommendations.tonight(C,F.f,mk);
     // you and this film
     const pw = fp.pl && o.planWeek ? o.planWeek(fp.pl.row[8]) : null;
     if (entries.length) {

@@ -285,3 +285,27 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],.home-intro,.welcom
 }
 .fx .film-gallery{grid-auto-columns:min(42%,clamp(108px,13vw,160px))}
 .film-gallery a:focus-visible{outline:2px solid var(--osd);outline-offset:2px}
+
+/* Personal discovery uses the same controls and text as the surrounding page. */
+.take-invite,.take-bar,.daily-film,.daily-film a{display:flex;align-items:center;gap:12px}
+.take-invite,.daily-film,.take-bar{flex-wrap:wrap}
+.take-invite{margin-top:18px;font-size:15px}
+.first-take{width:min(440px,94vw);max-height:94dvh;padding:0;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.first-take::backdrop{background:rgb(0 0 0/.55)}
+:root:has(.first-take[open]){overflow:hidden}
+.first-take .fx{gap:16px;padding:20px}
+.take-bar,.daily-film{justify-content:space-between}
+.take-body{display:grid;gap:12px}
+.first-take :is(p,h2,h3){margin:0;line-height:1.35;overflow-wrap:anywhere}
+.take-film{display:grid;grid-template-columns:30% 1fr;gap:16px;align-items:center;touch-action:pan-y pinch-zoom;user-select:none}
+.take-film img{pointer-events:none}
+.take-answers{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.first-take button,.take-invite button,.daily-film button{min-height:44px}
+.take-answers button{white-space:normal;padding:6px}
+.take-answers [aria-pressed=true]{color:var(--bg);background:var(--ink)}
+.first-take button:focus-visible,.daily-film :focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.first-take button:disabled{opacity:.5;cursor:default}
+.daily-film a{min-width:0;color:inherit;text-decoration:none;overflow-wrap:anywhere}
+.daily-film a:hover b{text-decoration:underline}
+.daily-film .dx-pos{flex:none;width:56px}
+.daily-film small{display:block;color:var(--muted);margin-top:4px}

@@ -15,10 +15,16 @@ const Recommendations = (() => {
   }
   // Keep the open explanation across an unrelated sync redraw.
   const expanded = new Set();
-  function explanation(why,reason) {
-    return `<h3>${esc(fxCat.find({tm:+why}).t)}</h3><p>${esc(reason)}</p>
+  function explanation(why,reason,title=fxCat.find({tm:+why}).t) {
+    return `<h3>${esc(title)}</h3><p>${esc(reason)}</p>
           <div class="rc-actions"><button type="button" data-rec="hide" data-id="${+why}">Not interested</button>
           <button type="button" data-rec="less" data-id="${+why}">Show me less like this</button></div>`;
+  }
+  function tonight(C,f,mk) {
+    if (!f || Personal.record(Store.data,Personal.localDay()).tm!==f.tm ||
+        !Personal.eligible(f,mk,Store.data)) return '';
+    const why=Personal.detail(C,f,mk,Store.data,Repertory.history(),Programmes.notes);
+    return `<section class="fx-card rc-tonight">${explanation(f.tm,why,'Tonight')}</section>`;
   }
   function shelf(title,rows,mk,ref) {
     let details = '';
@@ -110,5 +116,5 @@ const Recommendations = (() => {
     if (pending) document.querySelector('.rc-undo button')?.focus();
     return true;
   }
-  return {tags,shelf,forYou,click,doubleFeature,undo,clearUndo};
+  return {tags,shelf,tonight,forYou,click,doubleFeature,undo,clearUndo};
 })();
