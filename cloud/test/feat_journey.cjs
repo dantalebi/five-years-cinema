@@ -71,7 +71,7 @@ const base='http://localhost:'+(process.env.JOURNEY_PORT||8790);
         Store.set('r:'+k,i<4?10:3);
       }
     });
-    await p.click('[data-nav="diary"]');
+    await p.click('[data-ac-menu]'); await p.getByRole('menuitem',{name:'Diary',exact:true}).click();
     await p.waitForSelector('.fx-de img[src]',{state:'attached'});
     await p.waitForFunction(url=>Array.from(document.querySelectorAll('.fx-de img')).some(im=>im.src===url && im.naturalWidth===20),poster);
     await p.click('.fx-brand');

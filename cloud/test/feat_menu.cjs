@@ -18,7 +18,7 @@ const B='http://localhost:8790';
   await p.click('[data-ostart="list"]');await p.waitForSelector('.cinema-nav');
   for(const width of [1280,768,375]){
    await p.setViewportSize({width,height:780});
-   await p.click('[data-nav=profile]');
+   await p.click('[data-ac-menu]'); await p.getByRole('menuitem',{name:'Profile',exact:true}).click();
    await p.waitForSelector('.pf-host [data-tab=films]');
    const a=p.locator('[data-ac-menu]');
    const box=await a.boundingBox();
@@ -28,7 +28,7 @@ const B='http://localhost:8790';
    await p.mouse.up();
    await p.waitForSelector('.av-menu.on',{timeout:1500});
    await p.keyboard.press('ArrowDown');
-   assert.equal(await p.locator('.av-menu :focus').innerText(),'Activity');
+   assert.equal(await p.locator('.av-menu :focus').innerText(),'Profile');
    await p.keyboard.press('Escape');
    assert.ok(await a.evaluate(el=>el === document.activeElement));
    assert.equal(await a.getAttribute('aria-expanded'),'false');

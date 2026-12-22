@@ -58,6 +58,12 @@ const proof=require('./direction/programme.json');
     await action('image');
     for (const [k,v] of Object.entries({headline:proof.title,intro:proof.subtitle,alt:proof.films[0].alt,title:'The double bill'}))
       await owner.fill('[name='+k+']',v);
+    await owner.locator('[name=zoom]').press('ArrowRight');
+    await owner.locator('[name=mobileZoom]').press('End');
+    await owner.click('[data-he=reset-frame]');
+    assert.equal(await owner.inputValue('[name=mobileZoom]'),'100');
+    await owner.locator('[name=zoom]').press('ArrowRight');
+    await owner.fill('[name=imageCredit]','Fixture credit');
     await owner.locator('[name=mobileX]').press('ArrowLeft');
     await owner.locator('[name=y]').press('ArrowLeft');
     for (const [i,f] of proof.films.entries()) {
@@ -69,6 +75,7 @@ const proof=require('./direction/programme.json');
     await action('save');
     await owner.waitForSelector('.he-status:text("Draft saved.")');
     const saved=await (await owner.request.get(base+'/api/admin/editorial/home')).json();
+    assert.equal(saved.draft.zoom,101); assert.equal(saved.draft.mobileZoom,100); assert.equal(saved.draft.imageCredit,'Fixture credit');
     assert.equal(saved.draft.mobileX,49);
     assert.equal(saved.draft.y,41);
     const wrong=await owner.request.post(base+'/api/admin/editorial/home',{data:{version:saved.version,action:'save',draft:{...saved.draft,image:'/wrong-film.jpg'}}});
@@ -105,6 +112,9 @@ const proof=require('./direction/programme.json');
     await member.waitForSelector('.hm-ch .dx-row');
     if (art) {
       await member.waitForSelector('.hm-lead .hm-image');
+      assert.equal(await member.textContent('.hm-lead figcaption span'),'Out of the Blue (Dennis Hopper, 1981)');
+      assert.equal(await member.textContent('.hm-lead .hm-source'),'Image via TMDB · Fixture credit');
+      assert.equal(await member.locator('.hm-page [href="/admin/editorial/home"]').count(),0);
       await member.locator('.hm-reading').scrollIntoViewIfNeeded();
       await member.waitForFunction(()=>[...document.querySelectorAll('.hm-image')].filter(i=>i.naturalWidth).length===2);
       await member.evaluate(()=>scrollTo(0,0));
@@ -131,6 +141,7 @@ const proof=require('./direction/programme.json');
     for(const [width,height,name] of [[1440,960,'Desktop'],[768,1024,'Tablet'],[390,844,'Mobile'],[320,660,'Small']]){
       await member.setViewportSize({width,height});
       await member.waitForFunction(w=>!!document.querySelector('.hm-side')===(w>=900),width);
+      if (art) assert.equal(await member.locator('.hm-lead .hm-image').evaluate(img=>new DOMMatrix(getComputedStyle(img).transform).a),width<=600?1:1.01);
       await shot(member,name);
       if (width===390) await shot(member,'Mobile-opening',false);
     }

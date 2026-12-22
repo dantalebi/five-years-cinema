@@ -55,7 +55,7 @@ const here = p => p.url().replace(B, '');
   await p.click('[data-fp-log]'); await p.waitForSelector('.fx-sheet'); await p.click('.fx-sheet [data-srate="8"]'); await p.click('.fx-sheet [data-ssave]'); await p.waitForTimeout(400);
   ok(here(p) === href, 'saving the entry leaves you on the film', here(p));
   await p.waitForSelector('.fp-you'); ok(/★★★★/.test(await p.$eval('.fp-you', e => e.textContent)), 'the entry shows on the film’s page');
-  await p.click('[data-nav="diary"]'); await p.waitForSelector('.fx-de');
+  await p.click('[data-ac-menu]'); await p.getByRole('menuitem',{name:'Diary',exact:true}).click(); await p.waitForSelector('.fx-de');
   ok(here(p) === '/diary', 'the diary', here(p));
   ok((await p.$eval('.fx-de .fx-film', a => a.getAttribute('href'))) === href, 'the diary links to the same film page');
 

@@ -2,6 +2,26 @@
 
 **Phases One and Two approved locally. Staging preflight passed. Release awaits explicit approval.** Repository `dantalebi/five-years-cinema`, branch `staging`, reviewed base `9020db280e8e078a0da2e34ae9bce8f9964288da`. Phase Three has not started.
 
+## Phase 2.1B · owner approved · staging only
+
+Isolated staging base `debf68f`. AGENTS.md was absent. The owner explicitly approved proceeding with this handoff, the Phase 2.1A blueprint and existing restrictions. This section supersedes earlier navigation and type choices for the local candidate. Earlier release evidence applies only to its original revision.
+
+- Option C is provisional through Phase 5. Archivo carries upright film headlines, controls, captions, metadata and reading text. Cormorant Garamond marks Editorial headlines. Latin and extended Latin variable fonts and OFL notices ship locally. The existing Persian fallback remains. Six WOFF2 assets add about 440 KiB to the offline shell. Keep `src/fonts`, the build script and generated public assets together.
+- Home, Discover, Editorial and Community are primary. Community retains /discuss, with Activity and Members links. Profile, Diary, Watchlist and Lists are in the account menu. Home conditionally removes a duplicate Members link. Underseen retains the gems identifier and ranking. Today’s Channel uses a focusable native scrolling gallery with arrow keys, Home, End and ordinary Tab navigation.
+- Fresh login previously omitted the owner flag until /api/me completed. Login now supplies the server-derived role. Cached roles are discarded on startup, so a returning session waits for server verification. Owners can open Curate Home directly from Home or through Your site. Existing authorization, draft projection and version checks remain authoritative.
+- The existing editor supports independent 100–250% zoom, focal positions and reset. The original source is unchanged. Older programmes default to 100%. The title alone is italic in film captions, followed by director and year. TMDB provenance and optional selected-image rights credit sit separately. Changing artwork clears old credit and framing.
+- Manual uploads are deferred. Preserve the proposal in /workspace/Review-2.1B/Preflight.md. Future work would require private storage, image validation, rights tracking and controlled draft and publication access. No provisioning or migration occurred.
+
+### Local evidence
+
+Rebuild with `python3 cloud/build_cloud.py`. Node 24 passed all 22 tests including invalid zoom rejection. Local Chromium passed feat_foundation (port 8791, delayed owner check, gallery, four destinations and Diary), feat_menu (profile and sync), feat_editorial and feat_home (fallback and test imagery). Use disposable test/server.mjs with PROVISION_TEST_OWNER=1 for owner cases. For image tests set HOME_ART=1 on the fixture server and HOME_STILLS to the test card directory for the runner. Home covers 320, 390, 768 and 1440 px, dark mode, keyboard focus, draft isolation, publishing, replacement, section changes and unpublishing. Screenshot evidence uses synthetic framing guides and poster fallbacks. The full browser suite, live artwork, real devices, assistive technology and network performance remain unverified. No commit, push or remote release. The owner approved the candidate including removal of Double Bill numbering.
+
+### Phase 2.1B final release check · staging authorized
+
+GitHub staging remained at debf68febce35196327faabf98471c2344a41e13. All 88 public files matched an isolated rebuild. All 22 Node tests and Chromium foundation, editorial, Home with framing cards and menu passed again. No schema change or migration. Manual uploads and Phase 5 typography refinement remain deferred.
+
+Static HEAD on / and /sw.js redirected to Cloudflare Access. The owner verified in Cloudflare that tvc15 production automatic deployments are disabled, staging previews are enabled, Preview DB points to tvc15-staging and legacy film-diary automatic deployments remain disabled. This clears the isolation hold for the approved staging push only. Confirm the preview deployment against the new commit before treating it as live. Phase 3A remains pending.
+
 ## Creative direction
 
 Lead with one film. Keep stills unobstructed, with credits close below and generous space between subjects. Pair a regular serif headline and italic ending with plain sans-serif controls. Use warm paper, dark ink, restrained green and the existing TVC15 wordmark. Compose phone and desktop crops separately. Keep motion optional, prose specific and inviting, and account messages direct. The [Phase One guide](../cloud/test/direction/README.md) records the tokens and voice. The sample double bill belongs to the test fixtures.

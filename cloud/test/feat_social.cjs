@@ -55,7 +55,7 @@ let fails = 0; const ok = (c, what, x) => { console.log((c ? 'ok   ' : 'FAIL ') 
   await z.press('.fx-actv:has-text("Close-Up") form[data-rcf] input', 'Enter'); await z.waitForTimeout(800);
   ok(/great pick <b>!<\/b>/.test(await z.$eval('.fx-actv:has-text("Close-Up") .fx-cm', e => e.innerText)), 'comment shows, as text', await z.$eval('.fx-actv:has-text("Close-Up") .fx-cm', e => e.innerText));
   // Ana sees them: a dot on Friends, then the inbox
-  await a.click('[data-nav="diary"]'); await a.evaluate(() => { CloudSync.inbox(); }); await a.reload(); await a.waitForSelector('.fx-tabbar'); await a.click('[data-nav="diary"]'); await a.waitForTimeout(1500);
+  await a.click('[data-ac-menu]'); await a.getByRole('menuitem',{name:'Diary',exact:true}).click(); await a.evaluate(() => { CloudSync.inbox(); }); await a.reload(); await a.waitForSelector('.fx-tabbar'); await a.click('[data-ac-menu]'); await a.getByRole('menuitem',{name:'Diary',exact:true}).click(); await a.waitForTimeout(1500);
   ok(await a.$('.fx-tabbar [data-nav="week"] .fx-ndot') !== null, 'a dot on Home for something new');
   await a.click('[data-ac-menu]'); await a.click('.av-menu [href="/activity"]'); await a.waitForSelector('.fx-ncount');
   ok(await a.$eval('.fx-ncount', e => e.innerText) === '4', 'Notifications (4): heart, want, comment, follow', await a.$eval('.fx-ncount', e => e.innerText));
@@ -67,7 +67,7 @@ let fails = 0; const ok = (c, what, x) => { console.log((c ? 'ok   ' : 'FAIL ') 
   ok(/thanks!/.test(await a.$eval('.fx-notes', e => e.innerText)), 'she replies from the notification');
   await a.click('.fx-note-i.nf [data-fr-follow="zed"]'); await a.waitForTimeout(600);
   ok(await a.$('.fx-note-i.nf [data-fr-follow]') === null, 'follow back from the notification');
-  await a.click('[data-nav="diary"]'); await a.waitForTimeout(300);
+  await a.click('[data-ac-menu]'); await a.getByRole('menuitem',{name:'Diary',exact:true}).click(); await a.waitForTimeout(300);
   ok(await a.$('.fx-tabbar [data-nav="week"] .fx-ndot') === null, 'dot gone once seen');
   // he sees her reply; she deletes his comment (her film)
   await z.reload(); await z.waitForSelector('.fx-actv');

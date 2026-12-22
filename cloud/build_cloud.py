@@ -12,6 +12,7 @@ scripts = ('config.js', 'brand.js', 'store.js', 'posters.js', 'fxcal.js', 'focus
 for f in (*scripts[1:], 'theme.js', 'app.css', 'focus.css', 'sample-plan.json'):
     shared = SRC + f
     shutil.copy(shared if os.path.isfile(shared) else HERE + 'src/' + f, OUT + f)
+shutil.copytree(HERE + 'src/fonts', OUT + 'fonts')
 shutil.copytree(HERE + 'src/emoji', OUT + 'emoji')
 with open(OUT + 'focus.css', 'a') as css:
     css.write('\n' + open(HERE + 'src/emoji.css').read())
@@ -40,9 +41,9 @@ DESC = 'A film diary and a cineclub. Follow friends, find films and join the con
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
        # connect-src: the offline worker fetches posters and fonts itself, and the worker obeys the policy sent with sw.js
        "img-src 'self' data: blob: https://image.tmdb.org; connect-src 'self' https://image.tmdb.org https://fonts.googleapis.com https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; frame-ancestors 'none'")
-# Archivo at every width and weight (the look's one typeface); Vazirmatn for anything written in Persian
+# Local Archivo and Cormorant Garamond. Vazirmatn for anything written in Persian
 fonts = ('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
-         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Vazirmatn:wght@400;500;700;800&display=swap">')
+         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap">')
 BOOT = subprocess.run(['node', '-e', "process.stdout.write(require(process.argv[1]).mark({h: 77, id: 'boot'}))", HERE + 'src/brand.js'], capture_output=True, text=True, check=True).stdout
 # absolute paths throughout: the same page also answers at /u/<name>
 index = f'''<!doctype html>
@@ -110,6 +111,7 @@ open(OUT + '_headers', 'w').write(f'''/*
 # ---- offline shell: the app's files from the cache; pages (/, /u/<name>) are the same index.html; /api never cached ----
 # no /index.html in the list: Pages answers it with a redirect to /, and a page served from a stored redirect fails to open
 shell = ['/'] + ['/' + s for s in scripts] + ['/theme.js', '/focus.css', '/app.css', '/sample-plan.json', '/manifest.webmanifest', '/icon.svg', '/icon32.png', '/apple-touch-icon.png', '/icon192.png', '/icon512.png', '/maskable512.png']
+shell += ['/fonts/' + f for f in sorted(os.listdir(OUT + 'fonts')) if f.endswith('.woff2')]
 h = hashlib.sha256()
 for f in ['/index.html'] + shell[1:]:
     h.update(open(OUT + f.lstrip('/'), 'rb').read())

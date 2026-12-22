@@ -7,6 +7,7 @@ const CloudSync = (() => {
   const enc = new TextEncoder();
   let me = null, state = 'ok', msg = '', errCode = '', busy = false, again = false, timer = null, payloadFn = null;
   try { me = JSON.parse(ls('fd-me') || 'null'); } catch (e) { me = null; }
+  if (me) delete me.owner; // Never use a persisted role to show admin controls.
   const subs = [], outs = [];
   const tell = () => subs.forEach(f => { try { f(); } catch (e) {} });
   let langFn = () => (typeof fxLang === 'function' ? fxLang(Store.data) : 'en');

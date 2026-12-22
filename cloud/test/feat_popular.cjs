@@ -116,20 +116,20 @@ CAT.fields.push('themes');
   // Ana's diary goes private; her own profile still shows everything, and says what only she can see
   await ana.evaluate(() => Store.set('cfg:pubdiary', '0')); await ana.waitForTimeout(1700); await ana.evaluate(() => CloudSync.run()); await ana.waitForTimeout(900);
   await ana.goto(B + '/'); await ana.waitForSelector('.fx-tabbar');
-  await ana.click('[data-nav=profile]'); await ana.click('[data-tab=films]'); await ana.waitForSelector('.fx-pgrid li', {timeout: 10000});
+  await ana.click('[data-ac-menu]'); await ana.getByRole('menuitem',{name:'Profile',exact:true}).click(); await ana.click('[data-tab=films]'); await ana.waitForSelector('.fx-pgrid li', {timeout: 10000});
   ok(here(ana) === '/u/ana/films' && await ana.$eval('[data-tab="films"]', e => e.getAttribute('aria-selected')) === 'true', 'Films: her profile, on Films', here(ana));
   ok((await ana.$$('.fx-pgrid li')).length === 3, 'all three of her films, though her diary is private');
   ok(/Only you can see your films, diary, reviews, stats and watchlist\./.test(await ana.$eval('.pf-priv', e => e.innerText)) && await ana.$('.pf-priv a[href="/settings/privacy"]') !== null, 'with a note saying what only she sees, and where to change it');
   await ana.screenshot({path: path.join(OUT, 'own-profile.png'), fullPage: true});
   await ana.click('[data-ac-menu]'); await ana.click('.av-menu a[href="/u/ana/watchlist"]'); await ana.waitForSelector('[data-tab="wl"][aria-selected="true"]');
   ok((await ana.$$eval('.fx-pgrid .fx-pg', as => as.map(a => a.getAttribute('aria-label')))).join() === 'Heat (1995)', 'Watchlist', here(ana));
-  await ana.click('[data-nav=profile]'); await ana.click('[data-tab=reviews]'); await ana.waitForSelector('[data-tab="reviews"][aria-selected="true"]');
+  await ana.click('[data-ac-menu]'); await ana.getByRole('menuitem',{name:'Profile',exact:true}).click(); await ana.click('[data-tab=reviews]'); await ana.waitForSelector('[data-tab="reviews"][aria-selected="true"]');
   ok(/Kiarostami films a real trial/.test(await ana.$eval('.fx-app', e => e.innerText)), 'Reviews');
-  await ana.click('[data-nav=diary]'); await ana.waitForTimeout(400);
+  await ana.click('[data-ac-menu]'); await ana.getByRole('menuitem',{name:'Diary',exact:true}).click(); await ana.waitForTimeout(400);
   ok(here(ana) === '/diary' && await ana.$eval('.fx-tabbar button[aria-current="page"]', e => e.textContent) === 'Diary', 'Diary: the app’s own, to edit');
   // a film logged since: her profile has it the next time she opens it
   await log(ana, [['log:a3', 'Through the Olive Trees', 1994, day(0), 9, 30018]]);
-  await ana.click('[data-nav=profile]'); await ana.click('[data-tab=films]'); await ana.waitForSelector('.fx-pgrid li');
+  await ana.click('[data-ac-menu]'); await ana.getByRole('menuitem',{name:'Profile',exact:true}).click(); await ana.click('[data-tab=films]'); await ana.waitForSelector('.fx-pgrid li');
   ok((await ana.$$('.fx-pgrid li')).length === 4, 'a film logged since is there');
 
   // ---- each tab has an address ----

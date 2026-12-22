@@ -53,18 +53,25 @@ function fxHomeEditor(CS, home, redraw) {
     const panel = document.querySelector('.he-art');
     if (panel) panel.innerHTML = art();
   }
+  const framing = {x:50,y:42,mobileX:50,mobileY:45,zoom:100,mobileZoom:100};
+  function cropStyle(form, mobile) {
+    const pos = (mobile ? form.mobileX : form.x)+'% '+(mobile ? form.mobileY : form.y)+'%';
+    return 'object-position:'+pos+';transform-origin:'+pos+';transform:scale('+((mobile ? form.mobileZoom : form.zoom) || 100)/100+')';
+  }
   function art() {
     const {pictures,form} = state;
     if (!pictures) return '<p role="status">Loading backdrops…</p>';
     const path = form.image || pictures[0];
-    const slider = (key,title) => `<label>${title}<input type="range" min="0" max="100" name="${key}" value="${form[key]}"></label>`;
+    const slider = (key,title,scale=false) => `<label>${title}<input type="range" min="${scale?100:0}" max="${scale?250:100}" name="${key}" value="${form[key]??100}"></label>`;
     return `<p>Backdrops from TMDB. Automatic uses the first available still.</p>
       <div class="he-thumbs">${button('auto','Automatic',false,`aria-pressed="${!form.image}"`)}
         ${pictures.map((p,i)=>`<button type="button" data-he="image" data-index="${i}" aria-label="Backdrop ${i+1}" aria-pressed="${p===form.image}"><img src="${img(p,'w300')}" loading="lazy" alt=""></button>`).join('')}</div>
       ${path ? `<div class="he-crops">${['Desktop','Mobile'].map((size,i)=>`<div>
-        <img src="${img(path,'w780')}" alt="${size} crop" style="object-position:${i?form.mobileX:form.x}% ${i?form.mobileY:form.y}%">
+        <div class="he-frame"><img src="${img(path,'w780')}" alt="${size} crop" style="${cropStyle(form,i)}"></div>
+        ${slider(i?'mobileZoom':'zoom',size+' zoom (%)',true)}
         ${slider(i?'mobileX':'x',size+' horizontal')}${slider(i?'mobileY':'y',size+' vertical')}</div>`).join('')}</div>
-        ${form.image ? field('alt','Describe the selected still',200) : ''}` : '<p>No backdrop available. Home will use the poster or film credits.</p>'}`;
+        ${button('reset-frame','Reset framing')}
+        ${form.image ? field('alt','Describe the selected still',200)+field('imageCredit','Rights or image credit (optional)',160) : ''}` : '<p>No backdrop available. Home will use the poster or film credits.</p>'}`;
   }
   function search(key, label) {
     return `<label class="fx-field"><span>${label}</span><input type="search" autocomplete="off" maxlength="120" data-search="${key}" aria-controls="he-${key}"></label>
@@ -148,8 +155,7 @@ function fxHomeEditor(CS, home, redraw) {
       else if (t.hasAttribute('data-publication') && t.value) { form.articles.push(+t.value); redraw(); }
       else if (t.type==='range') {
         form[t.name] = +t.value;
-        el.querySelectorAll('.he-crops img').forEach((image,i)=>image.style.objectPosition =
-          (i?form.mobileX:form.x)+'% '+(i?form.mobileY:form.y)+'%');
+        el.querySelectorAll('.he-crops img').forEach((image,i)=>image.style.cssText = cropStyle(form,i));
       } else if (t.name) form[t.name] = t.value;
     };
     el.onkeydown = e => {
@@ -189,10 +195,11 @@ function fxHomeEditor(CS, home, redraw) {
     else {
       dirty();
       if (he==='add' && key==='film' || he==='clear') {
-        Object.assign(form,{film:+id||null,image:'',alt:'',headline:'',intro:'',x:50,y:42,mobileX:50,mobileY:45});
+        Object.assign(form,{film:+id||null,image:'',alt:'',headline:'',intro:'',imageCredit:'',...framing});
         pictures();
       } else if (he==='add') form[key].push(key==='films'?{tm:+id,commentary:''}:+id);
-      else if (he==='image' || he==='auto') {form.image=he==='auto'?'':state.pictures[i];form.alt='';}
+      else if (he==='image' || he==='auto') {form.image=he==='auto'?'':state.pictures[i];form.alt=''; form.imageCredit=''; Object.assign(form,framing);}
+      else if (he==='reset-frame') {Object.assign(form,framing); state.focus='[data-he=reset-frame]';}
       else if (he==='remove') form[key].splice(i,1);
       else {
         const rows = key==='order'?state.order:form[key], j = i + (he==='up'?-1:1);

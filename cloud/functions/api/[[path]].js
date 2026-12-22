@@ -373,7 +373,7 @@ on('POST', '/api/login', async (req, env) => {
   const u = await env.DB.prepare('SELECT id, username, name, pw, banned FROM users WHERE username = ?').bind(username).first();
   if (!u || !await keyOk(key, u.pw, env)) return fail('wrong', 401);
   if (u.banned) return fail('suspended', 403);
-  return json({me: me(u)}, 200, {'set-cookie': await startSession(env, u.id, req)});
+  return json({me: isOwner(env,u) ? {...me(u), owner:true} : me(u)}, 200, {'set-cookie': await startSession(env, u.id, req)});
 });
 // sign out of this device, or (all: true) of every device
 on('POST', '/api/logout', async (req, env, u) => {

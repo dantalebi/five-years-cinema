@@ -80,7 +80,7 @@ const OUT = process.env.OUT || '/tmp';
     await b.click('.ct-tabs a:has-text("Following")');
     await b.waitForSelector('.ct-title');
     assert.equal(await b.innerText('.ct-title'),title);
-    await b.click('[data-nav=profile]');
+    await b.click('[data-ac-menu]'); await b.getByRole('menuitem',{name:'Profile',exact:true}).click();
     await b.waitForURL(B+'/u/marcel');
     await a.click('[data-nav=discuss]');
     await a.click('.ct-new summary');

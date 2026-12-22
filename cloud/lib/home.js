@@ -7,6 +7,10 @@ const point = value => {
   if (!Number.isInteger(value) || value < 0 || value > 100) invalid('crop');
   return value;
 };
+function zoom(value = 100) {
+  if (!Number.isInteger(value) || value < 100 || value > 250) invalid('crop');
+  return value;
+}
 function ordered(values, max, accepts) {
   if (!Array.isArray(values) || values.length > max || new Set(values).size !== values.length || !values.every(accepts)) invalid('selection');
   return values;
@@ -81,9 +85,9 @@ export function homeRoutes({on, admin, auth, json, fail, body, throttled, text, 
     if ((film !== null && !ids.has(film)) || films.some(f => !ids.has(f.tm)) || pins.some(id => !ids.has(id))) invalid('film-unavailable');
     if (channel && !channels.has(channel)) invalid('channel');
     if (articles.length && (await publications(env.DB, articles)).length !== articles.length) invalid('publication');
-    const crop = {x:point(input.x), y:point(input.y), mobileX:point(input.mobileX), mobileY:point(input.mobileY)};
+    const crop = {zoom:zoom(input.zoom), mobileZoom:zoom(input.mobileZoom), x:point(input.x), y:point(input.y), mobileX:point(input.mobileX), mobileY:point(input.mobileY)};
     const fields = {film, image, ...crop, headline:text(input.headline, 100), intro:text(input.intro, 320),
-      alt:text(input.alt, 200), films, title:text(input.title, 80), channel, pins, articles, order};
+      imageCredit:image ? text(input.imageCredit,160) : '', alt:text(input.alt, 200), films, title:text(input.title, 80), channel, pins, articles, order};
     if (!film && (fields.headline || fields.intro || fields.alt || image)) invalid('feature');
     await checkImage(env, film, image);
     return fields;

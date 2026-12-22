@@ -750,12 +750,12 @@
       primaryNav: [
         ['week','Home','M3 10 12 3l9 7v11h-6v-7H9v7H3z'],
         ['discover','Discover','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M16 8l-2.5 5.5L8 16l2.5-5.5z'],
-        ['discuss','Discuss','M3 4h18v13H10l-6 4v-4H3zM7.5 9h9M7.5 12.5h6'],
-        ['diary','Diary','M5 3h14v18H5zM9 3v18M12 8h4'],
-        ['profile','Profile','M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0']
+        ['editorial','Editorial','M4 4h16v16H4zM8 8h8M8 12h8M8 16h4'],
+        ['discuss','Community','M3 4h18v13H10l-6 4v-4H3zM7.5 9h9M7.5 12.5h6']
       ],
       navigate: v => {
         if (v==='profile') fxNav.open('/u/'+CloudSync.me().username);
+        else if (v==='editorial') fxNav.open('/editorial');
         else if (v==='discuss') fxNav.open('/discuss');
         else return false;
         return true;

@@ -31,7 +31,7 @@ let fails = 0; const ok = (c, what, x) => { console.log((c ? 'ok   ' : 'FAIL ') 
   ok(await p.evaluate(() => fxDiary(window.D, Store.data).some(e => /Ugetsu/.test(e.t))), 'logged from the watchlist');
   ok(await p.evaluate(() => !Store.data['wl:tm4242']), 'and it left the watchlist');
   // the diary as posters
-  await p.click('[data-nav="diary"]'); await p.click('[data-dview="grid"]'); await p.waitForTimeout(400);
+  await p.click('[data-ac-menu]'); await p.getByRole('menuitem',{name:'Diary',exact:true}).click(); await p.click('[data-dview="grid"]'); await p.waitForTimeout(400);
   ok(await p.$$eval('.fx-dgrid .fx-gcell', l => l.length) === 2, 'diary as a poster grid');
   await p.click('.fx-dgrid .fx-gcell'); await p.waitForSelector('.fx-sheet', {timeout: 5000});
   ok(true, 'a poster opens its entry');

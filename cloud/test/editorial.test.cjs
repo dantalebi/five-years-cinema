@@ -183,7 +183,7 @@ test('Home is owner-only, versioned and publishes a projection of the saved draf
   assert.equal((await request('POST',home,{version:0,action:'save',draft:programme},member)).status,404);
   assert.equal((await request('POST',home,{version:0,action:'save',draft:programme},owner,'https://other.test')).status,403);
   for (const patch of [{film:999},{image:'https://example.org/a.jpg'},{image:'/../a.jpg'},{order:['films','films']},
-    {mobileX:101},{articles:[99]},{pins:[888]},{channel:'theme/unknown'},{film:null}]) {
+    {zoom:99},{mobileZoom:251},{zoom:'120'},{mobileX:101},{articles:[99]},{pins:[888]},{channel:'theme/unknown'},{film:null}]) {
     assert.equal((await save(0,{...programme,...patch})).status,400);
   }
   assert.equal((await save(0,{...programme,image:'/a.jpg'})).status,503);

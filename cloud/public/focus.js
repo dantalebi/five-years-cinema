@@ -659,10 +659,10 @@ function mountFocus(root, D, S, opts) {
   }
   function tabbar() {
     if (opts.primaryNav) {
-      const active = ({friends:'week',stats:'diary',popular:'discover',director:'discover',film:'discover',settings:'profile',list:'week',plan:'week',build:'week'})[view] || view;
+      const active = ({friends:'discuss',stats:'diary',popular:'discover',director:'discover',film:'discover',settings:'profile',list:'week',plan:'week',build:'week'})[view] || view;
       const dot = (opts.tabs || []).find(x=>x.id==='friends')?.dot?.();
       return `<nav class="fx-tabbar primary-nav" aria-label="Main"><div>${opts.primaryNav.map(([id,label,path])=>
-        `<button type="button" data-nav="${id}" aria-current="${active===id?'page':'false'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${label}${id==='week' && dot?'<i class="fx-ndot" aria-label="New activity"></i>':''}</button>`).join('')}</div></nav>`;
+        `<button type="button" data-nav="${id}" aria-current="${active===id?'page':'false'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${label}${id==='discuss' && dot?'<i class="fx-ndot" aria-label="New activity"></i>':''}</button>`).join('')}</div></nav>`;
     }
     const t = T(), b = (v, label, extra) => `<button type="button" data-nav="${v}" aria-current="${view === v ? 'page' : 'false'}">${label}${extra || ''}</button>`;
     // a tab with {end: true} sits after Diary; with settingsGear, Settings is a gear at the top instead of a tab

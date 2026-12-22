@@ -71,7 +71,8 @@ function fxDiscuss(CS, redraw) {
   function index() {
     const c = load(address()), d = c.data, followed = q.has('following'), screenings = q.has('screenings');
     const tab = (label,patch,active) => link(base+address({...patch,offset:0}),label,'ct-tab'+(active?' active':''));
-    const tools = `<div class="ct-head"><h1 class="fx-h1">Discuss</h1><details class="ct-new"><summary class="fx-btn primary">+ New</summary><div>${actions()}</div></details></div>
+    const tools = `<div class="ct-head"><h1 class="fx-h1">Community</h1><details class="ct-new"><summary class="fx-btn primary">+ New</summary><div>${actions()}</div></details></div>
+      <nav class="fx-row" aria-label="Community">${link('/activity','Activity')}${link('/activity/people','Members')}</nav>
       <nav class="ct-tabs" aria-label="Discussions">${tab('Latest',{trending:0,screenings:0},!q.has('trending')&&!screenings)}${tab('Trending',{trending:1,screenings:0},q.has('trending'))}${tab('Cinémathèque',{screenings:1,trending:0},screenings)}
       ${tab('Following',{following:followed?0:1},followed)}</nav>`;
     if (!d) return tools+loading(c);
@@ -80,7 +81,7 @@ function fxDiscuss(CS, redraw) {
     const intro = film ? link(base,'All films ×') : first && screenings ? '<p class="fx-muted">Watch the film on your own, then meet here to discuss it. Times shown in '+esc(zone())+'.</p>':'';
     const empty = followed ? 'Follow a member or a discussion to see it here.' : film ? 'Be the first to discuss this film.' : screenings ? 'No screenings yet.' : 'What stayed with you after the credits?';
     return tools+intro+(next?ticket(next):'')+(all.length?`<div class="ct-list">${all.filter(t=>t!==next).map(row).join('')}</div>`:
-      `<section class="ct-empty">${!followed&&!film?ticket(null):''}<h2>${empty}</h2>${followed?link('/activity/people','Find members'):link(base+'/new/discussion'+(film?'?film='+q.get('film'):''),'Start a discussion')}</section>`)+paging(d,20);
+      `<section class="ct-empty">${!followed&&!film?ticket(null):''}<h2>${empty}</h2>${followed?'':link(base+'/new/discussion'+(film?'?film='+q.get('film'):''),'Start a discussion')}</section>`)+paging(d,20);
   }
   function form() {
     const screening = compose==='screening', poll = compose==='poll';
@@ -100,7 +101,7 @@ function fxDiscuss(CS, redraw) {
   const toggle = (k,on,a,b) => `<button class="fx-btn" data-ct-toggle="${k}" aria-pressed="${!!on}">${on?b:a}</button>`;
   function thread() {
     const c = load(address()), d = c.data;
-    let h = link(base,'← Discuss');
+    let h = link(base,'← Community');
     if (!d) return h+loading(c);
     const t = d.topic, screening = t.kind==='screening', f = t.film && U.find({tm:t.film});
     if (screening) h += `<header class="ct-show"><small>TVC15 Cinémathèque · ${when(t)}</small><h1 class="fx-h1" dir="auto">${esc(t.title)}</h1>

@@ -55,7 +55,7 @@ const day = n => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
   await mo.click('[data-ostart="list"]'); await mo.waitForSelector('.fx-tabbar', {timeout: 15000});
   const ids = await mo.evaluate(() => JSON.parse(fxShare(window.D, Object.assign({}, Store.data, {'cfg:pubdiary': null}), () => '')).diary.map(e => e.id).sort());
   ok(ids.join() === S.ids.join(), 'the same ids as before', {ids, want: S.ids});
-  await mo.click('[data-nav="diary"]'); await mo.waitForTimeout(400);
+  await mo.click('[data-ac-menu]'); await mo.getByRole('menuitem',{name:'Diary',exact:true}).click(); await mo.waitForTimeout(400);
   const dt = await mo.$eval('.fx-app', e => e.innerText);
   ok(dt.includes(S.t0) && dt.includes(S.t1) && dt.includes('Heat'), 'and the Diary shows them');
 

@@ -234,7 +234,7 @@ export const LENSES = [
   {id: 'canon', name: 'The Canon', door: 'The greatest films ever made', desc: 'Films ranked in the Sight and Sound polls and They Shoot Pictures, Don’t They.'},
   {id: 'contemplative', name: 'Contemplative Cinema', door: 'Searching for meaning', desc: 'Slow, spiritual and searching films in the line of Tarkovsky, Bresson and Ozu.'},
   {id: 'avant-garde', name: 'Avant-Garde & Experimental', door: 'Beyond narrative', desc: 'Film as poetry, painting and pure form, from Maya Deren to today.'},
-  {id: 'gems', name: 'Hidden Gems', door: 'Off the beaten path', desc: 'Highly regarded films that few people have seen.'},
+  {id: 'gems', name: 'Underseen', door: 'Off the beaten path', desc: 'Highly regarded films that few people have seen.'},
   {id: 'c21', name: '21st-Century Cinema', door: 'The new century', desc: 'The most acclaimed films made since 2000.'},
   {id: 'documentary', name: 'Documentary', door: 'The real world', desc: 'Nonfiction, from direct cinema to the essay film.'},
   {id: 'animation', name: 'Animation', door: 'Drawn and modeled', desc: 'Animated features and shorts from around the world.'},

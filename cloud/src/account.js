@@ -212,9 +212,9 @@ function fxAccount(CS, o) {
       </div></section>
       <section class="ac-doc ac-help"><h2>Friends and discussions</h2><div class="guide-rows">
         ${question('How do I find my friends?', 'Open <b>Activity → Members</b> from your account menu. Search by username and choose <b>Follow</b>. Their shared diary entries, reviews and public list updates will appear under <b>Friends</b>.')}
-        ${question('What does Following show in Discuss?', 'You’ll find conversations started by people you follow, along with any individual threads you’ve chosen to follow.')}
-        ${question('How does a screening work?', 'In <b>Discuss</b>, choose <b>+ New → Schedule a screening</b>. Pick a film and a time. Screening times appear in your local time zone. Everyone watches their own copy of the film and returns to the same thread for the discussion.')}
-        ${question('Who can read my comments?', 'All members can read posts and replies in <b>Discuss</b>. A comment on a diary entry is visible to anyone who can read that entry. Please mark spoilers in reviews.')}
+        ${question('What does Following show in Community?', 'You’ll find conversations started by people you follow, along with any individual threads you’ve chosen to follow.')}
+        ${question('How does a screening work?', 'In <b>Community</b>, choose <b>+ New → Schedule a screening</b>. Pick a film and a time. Screening times appear in your local time zone. Everyone watches their own copy of the film and returns to the same thread for the discussion.')}
+        ${question('Who can read my comments?', 'All members can read posts and replies in <b>Community</b>. A comment on a diary entry is visible to anyone who can read that entry. Please mark spoilers in reviews.')}
       </div></section>
       <section class="ac-doc ac-help"><h2>Privacy and account settings</h2><div class="guide-rows">
         ${question('Who can see my diary?', 'Anyone with the link can see a public profile. In <b>Settings → Privacy</b>, turn off <b>Diary and ratings</b> to hide entries and reviews. This week’s films may still appear. You can hide your watchlist separately or make your entire profile private.')}
@@ -236,7 +236,7 @@ function fxAccount(CS, o) {
     const me = CS.me() || {}, sync = CS.status ? CS.status() : {}, u = '/u/' + esc(me.username || '');
     const here = location.pathname.replace(/\/+$/, '') || '/';
     const item = ([href, label]) => `<a role="menuitem" href="${href}"${here === href || (href === '/' && here === '/week') ? ' aria-current="page"' : ''}>${label}</a>`;
-    const yours = [['/activity', 'Activity'], [u, 'Profile'], [u + '/watchlist', 'Watchlist'], [u + '/lists', 'Lists'], ['/stats', 'Stats'], ['/plan/new', 'Build a plan']];
+    const yours = [[u, 'Profile'], ['/diary', 'Diary'], ['/activity', 'Activity'], [u + '/watchlist', 'Watchlist'], [u + '/lists', 'Lists'], ['/stats', 'Stats'], ['/plan/new', 'Build a plan']];
     return `<div class="av-top"><button type="button" class="av-me${onSettings ? ' on' : ''}" data-ac-menu aria-haspopup="menu" aria-expanded="${st.menu}" aria-label="Your account" title="Your account">${pic(me.username, me.name, me.av, 's')}${sync.state === 'err' ? '<i class="av-err" aria-hidden="true"></i>' : ''}</button>
       ${me.username ? `<div class="av-menu${st.menu ? ' on' : ''}" role="menu"${st.menu ? '' : ' inert'}><div class="av-mh"><b dir="auto">${esc(me.name || me.username || '')}</b><span>@${esc(me.username || '')}</span></div>
         <div class="av-mg">${yours.map(item).join('')}</div>

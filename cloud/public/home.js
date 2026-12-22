@@ -165,7 +165,7 @@ function fxHome(o) {
     const path = still(f.tm, options.image);
     const src = U.img(path,'w1280'), small = U.img(path,'w780');
     const poster = U.img(f.p,'w342');
-    const crop = `--x:${options.x ?? 50}%;--y:${options.y ?? 45}%;--mx:${options.mobileX ?? 50}%;--my:${options.mobileY ?? 45}%`;
+    const crop = `--zoom:${(options.zoom||100)/100};--mobile-zoom:${(options.mobileZoom||100)/100};--x:${options.x ?? 50}%;--y:${options.y ?? 45}%;--mx:${options.mobileX ?? 50}%;--my:${options.mobileY ?? 45}%`;
     const image = src && !broken.has(src);
     const C = U.get();
     const context = [f.c.slice(0,2).map(i=>C.cnames[i]).join(' / '), f.g.slice(0,2).map(i=>C.gname[i]).filter(Boolean).join(' · ')].filter(Boolean).join('  ·  ');
@@ -174,8 +174,8 @@ function fxHome(o) {
       : `<div class="hm-print">${poster && !broken.has(poster) ? `<img src="${poster}" alt="">` : ''}<div><small>${esc(director(f))}</small><p>${esc(f.y || 'TVC15')}</p><small>${esc(context)}</small></div></div>`;
     return `<figure class="hm-plate" data-frame="${f.tm}" style="${crop}">
       <a class="hm-frame" href="${esc(filmHref(f))}" aria-label="View ${esc(f.t)}">${art}</a>
-      <figcaption><span>${filmLink(f)}${f.y ? ' (' + f.y + ')' : ''}${director(f) ? ', ' + esc(director(f)) : ''}</span>
-      ${image ? `<button type="button" class="hm-expand" data-enlarge aria-label="View still from ${esc(f.t)}"><span>View still</span><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.4" aria-hidden="true"><path d="M1 6V1h5M10 1h5v5M1 10v5h5m4 0h5v-5"/></svg></button>` : more(filmHref(f),'Film details')}</figcaption></figure>`;
+      <figcaption><span><i>${filmLink(f)}</i>${director(f)||f.y ? ' ('+esc([director(f),f.y].filter(Boolean).join(', '))+')' : ''}</span>
+      ${image ? `<button type="button" class="hm-expand" data-enlarge aria-label="View still from ${esc(f.t)}"><span>View still</span><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.4" aria-hidden="true"><path d="M1 6V1h5M10 1h5v5M1 10v5h5m4 0h5v-5"/></svg></button>` : more(filmHref(f),'Film details')}</figcaption>${image?'<small class="hm-source">Image via TMDB'+(options.imageCredit?' · '+esc(options.imageCredit):'')+'</small>':''}</figure>`;
   }
   // Leave the title visible until a poster succeeds, including during the
   // catalogue's larger-size retry. A failed request must never show a broken icon.
@@ -204,14 +204,14 @@ function fxHome(o) {
     const intro = chosen && programme.intro ? esc(programme.intro) :
       `<span class="hm-credit">${credit(f)}</span>${entry}`;
     return `<article class="hm-lead"><header>${kicker(chosen ? 'Featured film' : 'From the catalogue')}
-      <h1 class="hm-display ${length}" dir="auto"><a href="${esc(filmHref(f))}">${esc(words.join(' '))}${last ? ' <em>' + esc(last) + '</em>' : ''}</a></h1>
+      <h1 class="hm-display ${length}" dir="auto"><a href="${esc(filmHref(f))}">${esc(title)}</a></h1>
       <p dir="auto">${intro}</p></header>${frame(f,chosen ? programme : {})}</article>`;
   }
   function lineup(data, programme) {
     if (!data.films.length) return '';
-    return `<section class="hm-lineup"><h2 dir="auto">${esc(programme.title || 'The selection')}</h2><ol>${data.films.map(({tm,commentary},i) => {
+    return `<section class="hm-lineup"><h2 dir="auto">${esc(programme.title || 'The selection')}</h2><ol>${data.films.map(({tm,commentary}) => {
       const f = film(tm);
-      return `<li><span>0${i+1}</span><div><h3>${filmLink(f)}</h3><small>${credit(f)}</small></div>${commentary ? `<p dir="auto">${esc(commentary)}</p>` : ''}</li>`;
+      return `<li><div><h3>${filmLink(f)}</h3><small>${credit(f)}</small></div>${commentary ? `<p dir="auto">${esc(commentary)}</p>` : ''}</li>`;
     }).join('')}</ol></section>`;
   }
   function reading(items, feature) {
@@ -235,7 +235,7 @@ function fxHome(o) {
     if (!picks.length) return '';
     const heading = data.manual ? cover('Selected films','Explore the catalogue','/discover') : ch ? cover(ch.kind,ch.name,'/discover/' + ch.key) : cover('Catalogue','Explore films','/discover');
     return `<section class="hm-sec hm-ch" aria-label="Today’s Channel"><div class="hm-sh"><h2>Today’s Channel</h2></div>${heading}
-      <ul class="dx-row">${picks.map(f => U.cell(f,mk)).join('')}</ul></section>`;
+      <ul class="dx-row film-gallery" tabindex="0" aria-label="Channel films, scroll horizontally">${picks.map(f => U.cell(f,mk)).join('')}</ul></section>`;
   }
   const skeleton = () => `<section class="hm-sec hm-chw" aria-busy="true"><div class="hm-sh"><h2>Today’s Channel</h2></div><div class="hm-cover sk"></div>
     <ul class="dx-row sk-row" aria-hidden="true">${'<li><span class="sk sk-pos dx-cell"></span><span class="dx-ct"><i class="sk sk-t"></i></span><span class="dx-cy"><i class="sk sk-y"></i></span></li>'.repeat(6)}</ul></section>`;
@@ -277,8 +277,8 @@ function fxHome(o) {
     const right = (feed ? (wide() ? feed : '') : discovery) + personal + next + trending + extra;
     const lower = wide() && left ? `<div class="hm">${left}</div><aside class="hm-side" aria-label="Your week and the club">${right}</aside>`
       : `<div class="hm">${left}${right}</div>`;
-    return `<div class="hm-page">${shared}<div class="hm-layout">${lower}</div>
-      <footer>${ident}<nav aria-label="More on TVC15">${more('/discover','Discover')}${more('/editorial','Editorial')}${more('/activity/people','Members')}
+    return `<div class="hm-page">${CloudSync.me()?.owner ? more('/admin/editorial/home','Curate Home') : ''}${shared}<div class="hm-layout">${lower}</div>
+      <footer>${ident}<nav aria-label="More on TVC15">${more('/discover','Discover')}${more('/editorial','Editorial')}${feed ? more('/activity/people','Members') : ''}
       ${week?.includes('start-diary') ? '<button class="fx-link" data-first-log>Log a film</button><button class="fx-link" data-golist>Add films</button>' : ''}</nav></footer>${U.attr()}</div>`;
   }
 
@@ -323,3 +323,18 @@ function fxHome(o) {
     welcome() { load(); return compose(edition,'',false,true); },
     preview(programme,items) { return compose({programme,items},'',true); }};
 }
+
+// Native panning and Tab remain available. Arrow keys move between film links.
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+  const row = event.target.closest?.('.film-gallery');
+  if (!row || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+  const links = [...row.querySelectorAll('a.dx-cell')];
+  if (!links.length) return;
+  const next = (event.key === 'ArrowRight') !== (getComputedStyle(row).direction === 'rtl');
+  const i = links.indexOf(event.target);
+  const target = event.key === 'Home' ? 0 : event.key === 'End' ? links.length-1 :
+    i < 0 ? (next ? 0 : links.length-1) : i + (next ? 1 : -1);
+  event.preventDefault();
+  links[target]?.focus();
+});
