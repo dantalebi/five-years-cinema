@@ -552,3 +552,21 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
 #root .fx.fx-app[data-screen=discuss] .ct-new summary{border-radius:3px}
 #root .fx.fx-app[data-screen=diary]:not(:has(.fx-dgrid)) > :not(.cinema-nav,.primary-nav){max-width:100%;justify-self:stretch}
 #root .fx .ac-sum, #root .fx .ac-card, #root .fx .ac-out .fx-btn{border-radius:3px}
+
+/* === PHASE 4A SLICE 1: MOVEMENTS & ERAS EXPLORATION PROGRESS === */
+#root .fx .st-explore{display:grid;gap:14px;border-radius:3px}
+#root .fx .st-mv-sub{margin:-4px 0 2px;font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+#root .fx .st-mv-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px 36px}
+@media(min-width:760px){
+  #root .fx .st-mv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+#root .fx .st-mv-row{display:grid;gap:7px;padding:6px 0;color:inherit;text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent);transition:color var(--t-fast,150ms) var(--ease-cinema,ease-out)}
+#root .fx .st-mv-row:hover .st-mv-name{color:var(--osd)}
+#root .fx .st-mv-row.st-mv-unseen{opacity:.72}
+#root .fx .st-mv-row.st-mv-unseen:hover{opacity:1}
+#root .fx .st-mv-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#root .fx .st-mv-name{font:500 15px/1.3 var(--text);color:var(--ink);transition:color var(--t-fast,150ms) var(--ease-cinema,ease-out)}
+#root .fx .st-mv-name small{font-size:12.5px;font-weight:400;color:var(--muted);margin-inline-start:6px;font-variant-numeric:tabular-nums}
+#root .fx .st-mv-num{font:500 13.5px/1.3 var(--text);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+#root .fx .st-mv-bar{display:block;height:3px;width:100%;background:var(--line);overflow:hidden}
+#root .fx .st-mv-bar i{display:block;height:100%;background:var(--osd);transition:width var(--t-in,210ms) var(--ease-cinema,ease-out)}
