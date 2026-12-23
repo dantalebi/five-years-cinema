@@ -106,7 +106,7 @@ function fxEditorial(CS, redraw, navigate) {
       return `<li><a href="/editorial/${esc(item.slug)}">${picture ? `<img src="${esc(picture)}" alt="" decoding="async" loading="lazy">` : ''}<div>
         <p class="ed-by">${labels[item.type]}</p><h2 dir="auto">${esc(item.title)}</h2>${item.subtitle ? `<p dir="auto">${esc(item.subtitle)}</p>` : ''}
         <p class="ed-by"><bdi>${esc(item.attribution)}</bdi> · ${esc(day(item.publishedAt))}</p></div></a></li>`;
-    }).join('')}</ul>` : '<p class="fx-muted ed-empty">Nothing has been published here yet.</p>';
+    }).join('')}</ul>` : '<p class="fx-muted ed-empty"><strong>The reading room is quiet for now.</strong>No features are published in this section yet. Put together ten films for Guest Picks, or browse the archive to start a programme.</p>';
     return html + pagination('/editorial', offset, result.j.more, type ? 'type=' + type : '') + '</div>';
   }
 

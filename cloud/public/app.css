@@ -2,8 +2,8 @@
    Unlit glass and phosphor at night, daylight on a switched-off set by day; the plan's strands take the test card's
    colour bars; channel green means on: watched, saved, yours. One family, Archivo, at three widths. */
 :root{
-  --bg:#EDEFEA; --surface:#F8F9F6; --sunk:#E2E7E1; --raise:#FFFFFF; --ink:#13201D; --muted:#4D605A; --faint:#5B6E67; --line:#D3DAD4; --line2:#C2CBC4;
-  --osd:#0F7538; --on-osd:#FFFFFF; --glow:transparent;
+  --bg:#F8F7F2; --surface:#F3F1EA; --sunk:#EBE8DF; --raise:#FFFEFB; --ink:#171D1B; --muted:#525D58; --faint:#65706B; --line:#C9CCC5; --line2:#B8BCB4;
+  --osd:#136040; --on-osd:#FFFFFF; --glow:transparent;
   --lH:#7A6200; --lA:#0A7480; --lC:#9E3A87; --lP:#BC3B2A; --lF:#3F52BD;
   --ready:#0F7538; --ready-soft:#DCEBDF; --need:#7A5200; --need-soft:#F1E6CC; --dl:#3F52BD; --dl-soft:#E1E5F6;
   --shadow:0 1px 2px rgba(19,32,29,.06), 0 8px 24px rgba(19,32,29,.08);
@@ -15,8 +15,8 @@
   color-scheme:light;
 }
 :root[data-palette=dark]{
-  --bg:#121D1B; --surface:#182624; --sunk:#1E2D2A; --raise:#22332F; --ink:#E6EFE9; --muted:#9BB0A8; --faint:#80958D; --line:#263734; --line2:#33474360;
-  --osd:#4BE37E; --on-osd:#0B2414; --glow:rgba(75,227,126,.35);
+  --bg:#141918; --surface:#1B2120; --sunk:#222A28; --raise:#262F2D; --ink:#F4F2E9; --muted:#BAC4BD; --faint:#96A39B; --line:#46504B; --line2:#56625C;
+  --osd:#8DD9AE; --on-osd:#0E1E16; --glow:rgba(141,217,174,.24);
   --lH:#E8C547; --lA:#3FC1D0; --lC:#D978C4; --lP:#EF6B5A; --lF:#7D90F2;
   --ready:#4BE37E; --ready-soft:#173327; --need:#E8C547; --need-soft:#352E14; --dl:#9AA9F5; --dl-soft:#222A4A;
   --shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.35);
@@ -280,3 +280,41 @@ html{scroll-padding-top:70px}
 .ed-edit-films li { padding-block: .75rem; border-block-end: 1px solid var(--line); }
 .ed-edit-films .fx-row { margin-block: .6rem; }
 .ed-workflow { padding-block-start: 1rem; border-block-start: 1px solid var(--line); }
+
+/* Editorial Unification: align inner pages with Home's warm paper, calm cadence, and sharp typography */
+#root .fx.fx-app:is([data-screen=discover],[data-screen=editorial],[data-screen=discuss],[data-screen=stats],[data-screen=admin]){
+  max-width:min(980px, 100%);
+  padding-inline:clamp(18px, 4vw, 48px);
+}
+#root .fx.fx-app:is([data-screen=discover],[data-screen=editorial],[data-screen=discuss],[data-screen=stats],[data-screen=admin]) > .cinema-nav{
+  box-shadow:inset 0 -1px var(--line);
+}
+/* Option C typography: Cormorant Garamond for Editorial headlines; Archivo stays on UI & Archive views */
+#root .fx[data-screen=editorial][dir="ltr"] .fx-h1,
+#root .fx .ed-wrap .fx-h1{
+  font-family:"Cormorant Garamond", "Vazirmatn", Georgia, serif;
+  font-size:clamp(2.6rem, 4.8vw, 3.8rem);
+  line-height:1.02;
+  font-weight:500;
+  font-stretch:normal;
+  letter-spacing:-0.035em;
+}
+.fx-y, .fx-count, .st-detail, time, .ad-stats b, .dx-meta, .pf-cnt b{
+  font-variant-numeric:tabular-nums;
+}
+.fx img[src*="image.tmdb.org"], .dx-poster, .ed-selection img, .ed-index img{
+  aspect-ratio:2/3;
+  object-fit:cover;
+  background:var(--sunk);
+}
+.ed-empty, .ct-empty{
+  max-width:46ch;
+  padding:28px 0 8px;
+  color:var(--muted);
+  font-size:1.02rem;
+  line-height:1.6;
+}
+.ed-empty strong{display:block; color:var(--ink); font-weight:600; margin-bottom:4px}
+.fx .ed-wrap{display:grid; gap:18px}
+.fx .ed-pagination .fx-btn{border-radius:3px}
+.ct-card, .st-row, .fx-btn{border-radius:3px}
