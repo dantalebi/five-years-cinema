@@ -2966,3 +2966,49 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
 #root .fx .st-mv-num{font:500 13.5px/1.3 var(--text);color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 #root .fx .st-mv-bar{display:block;height:3px;width:100%;background:var(--line);overflow:hidden}
 #root .fx .st-mv-bar i{display:block;height:100%;background:var(--osd);transition:width var(--t-in,210ms) var(--ease-cinema,ease-out)}
+
+/* === PHASE 4A SLICE 2: CINEMATIC PROFILE IDENTITY === */
+/* Remove nested 660px cap inside the 1232px master shell so Profile aligns pixel-for-pixel with Home */
+#root .fx.fx-app .pf-host{width:100%;max-width:100%}
+#root .fx.fx-app .pf-host > .fx.fx-share{max-width:100%;width:100%;padding:0;margin:0;gap:26px}
+#root .fx.fx-app .pf-host > .fx.fx-share .pf-top > header.fx-head,
+#root .fx.fx-app .pf-host > .fx.fx-share > header.fx-head{padding-top:clamp(24px,3.2vw,44px)}
+
+/* Balanced 2-column editorial spread on desktop when Favorite Films are present */
+#root .fx.fx-app .pf-top{display:grid;gap:28px;align-items:start}
+@media(min-width:980px){
+  #root .fx.fx-app .pf-top{
+    grid-template-columns:minmax(0,1fr) minmax(380px, 520px);
+    column-gap:clamp(36px, 4.5vw, 72px);
+    align-items:end;
+  }
+  #root .fx.fx-app .pf-top .fx-favrow{padding-top:clamp(24px,3.2vw,44px)}
+}
+
+/* Favorite films: square editorial 2:3 posters + mandatory *Title* (Director, Year) captions */
+#root .fx .fx-favrow{display:grid;gap:12px}
+#root .fx .fx-favrow > .fx-eye{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+#root .fx .fx-favs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:520px){
+  #root .fx .fx-favs{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+}
+#root .fx .fx-fav{display:grid;gap:6px;align-content:start}
+#root .fx .fx-favb{display:grid;place-items:center;aspect-ratio:2/3;width:100%;border-radius:2px;overflow:hidden;background:var(--surface);border:1px solid var(--line);color:var(--ink);text-decoration:none;transition:border-color var(--t-fast,150ms) var(--ease-cinema,ease-out), transform var(--t-fast,150ms) var(--ease-cinema,ease-out)}
+#root .fx .fx-favb:hover{border-color:var(--osd);transform:translateY(-2px)}
+#root .fx .fx-favb img{width:100%;height:100%;object-fit:cover;display:block}
+#root .fx .fx-favt{padding:10px;text-align:center;font:500 13px/1.3 var(--text);color:var(--ink)}
+#root .fx .fx-favcap{font-size:12.5px;line-height:1.35;color:var(--ink)}
+#root .fx .fx-favcap em{font-style:italic}
+#root .fx .fx-favmeta{color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* Clearer Stats jump right inside the profile stats strip */
+#root .fx .fx-strip{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;font-variant-numeric:tabular-nums}
+#root .fx .pf-stats-jump{color:var(--osd);font:600 13.5px/1.3 var(--text);padding:0;min-height:auto;text-decoration:none}
+#root .fx .pf-stats-jump:hover{text-decoration:underline;text-underline-offset:.25em}
+
+/* Unified editorial underline tabs on Profile (matching Editorial, Community, Diary & Stats) */
+#root .fx .fx-tabs{display:flex;gap:1.5rem;padding:0;border:0;border-bottom:1px solid var(--line);background:none;border-radius:0;overflow-x:auto;scrollbar-width:thin}
+#root .fx .fx-tabs button{min-height:44px;padding:0 2px;border:0;border-radius:0;background:none;color:var(--muted);font:500 15px/1.3 var(--text);white-space:nowrap;flex:none;box-shadow:none;transition:color var(--t-fast,150ms) var(--ease-cinema,ease-out)}
+#root .fx .fx-tabs button:hover{color:var(--osd);background:none}
+#root .fx .fx-tabs button[aria-selected=true]{color:var(--ink);font-weight:700;background:none;box-shadow:inset 0 -2px 0 var(--osd)}
+#root .fx .st-mv-tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}

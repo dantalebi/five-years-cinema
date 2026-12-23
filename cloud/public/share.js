@@ -95,10 +95,26 @@ function fxProfile(root, id, focusId, opts) {
     const {films: all, minutes: mins, average} = FilmStats.summary(d, data.seen);
     const avg = average == null ? '' : average.toFixed(1);
     const name = String(data.name || '').trim();
-    const strip = all.length ? [t.films(all.length), t.hours(Math.round(mins / 60)), avg ? t.avg(avg) : '', all.some(e => e.h) ? t.likes(all.filter(e => e.h).length) : '', d.some(e => e.rv) ? t.reviews(d.filter(e => e.rv).length) : ''].filter(Boolean).map(x => '<span>' + esc(faDigits(x)) + '</span>').join('') : '';
-    let h = `${opts.top || ''}<header class="fx-head">${opts.top !== undefined ? (updated ? `<div class="fx-eye">${esc(t.updated(ago(updated)))}</div>` : '') : `<div class="fx-eye">${esc(opts.site || t.diary)}${updated ? ', ' + esc(t.updated(ago(updated))) : ''}</div>`}${ident(name || t.title)}${strip ? `<div class="fx-strip"><span class="fx-tw">${strip}</span></div>` : ''}${linksRow()}${opts.headerExtra ? opts.headerExtra(lang) : ''}${tasteChip()}</header>`;
+    const stripItems = all.length ? [
+      t.films(all.length),
+      t.hours(Math.round(mins / 60)),
+      avg ? t.avg(avg) : '',
+      all.some(e => e.h) ? t.likes(all.filter(e => e.h).length) : '',
+      d.some(e => e.rv) ? t.reviews(d.filter(e => e.rv).length) : '',
+    ].filter(Boolean) : [];
+    const strip = stripItems.map(x => '<span>' + esc(faDigits(x)) + '</span>').join('');
+    const statsJump = all.length && tab !== 'stats' ? `<button type="button" class="fx-link pf-stats-jump" data-tab="stats">${lang === 'fa' ? 'آمار کامل ←' : 'View Stats →'}</button>` : '';
+    const headHtml = `${opts.top || ''}<header class="fx-head">${opts.top !== undefined ? (updated ? `<div class="fx-eye">${esc(t.updated(ago(updated)))}</div>` : '') : `<div class="fx-eye">${esc(opts.site || t.diary)}${updated ? ', ' + esc(t.updated(ago(updated))) : ''}</div>`}${ident(name || t.title)}${strip ? `<div class="fx-strip"><span class="fx-tw">${strip}</span>${statsJump}</div>` : ''}${linksRow()}${opts.headerExtra ? opts.headerExtra(lang) : ''}${tasteChip()}</header>`;
     const fav = (Array.isArray(data.fav) ? data.fav : []).filter(f => f && typeof f.t === 'string').slice(0, 4);
-    if (fav.length) h += `<section class="fx-favrow"><div class="fx-eye">${t.favs}</div><div class="fx-favs">${fav.map(f => { const sf = siteFilm(f), link = sf || (okSlug(f.l) ? `https://letterboxd.com/film/${f.l}/` : (+f.tm > 0 ? `https://letterboxd.com/tmdb/${+f.tm}/` : '')); const inner = `${okPoster(f.p) ? `<img alt="" src="${f.p}">` : ''}<span class="fx-favt">${esc(f.t)}</span>`; return `<div class="fx-fav">${link ? `<a class="fx-favb" href="${link}" target="_blank" rel="noopener noreferrer" title="${esc(f.t)}${f.y ? ' (' + f.y + ')' : ''}">${inner}</a>` : `<span class="fx-favb">${inner}</span>`}</div>`; }).join('')}</div></section>`;
+    const favHtml = fav.length ? `<section class="fx-favrow" aria-label="${esc(t.favs)}"><div class="fx-eye">${t.favs}</div><div class="fx-favs">${fav.map(f => {
+      const sf = siteFilm(f), ext = !sf && (okSlug(f.l) ? `https://letterboxd.com/film/${f.l}/` : (+f.tm > 0 ? `https://letterboxd.com/tmdb/${+f.tm}/` : ''));
+      const href = sf || ext;
+      const capMeta = [f.d, f.y].filter(Boolean).join(', ');
+      const inner = `${okPoster(f.p) ? `<img alt="" src="${esc(f.p)}" loading="lazy" decoding="async">` : `<span class="fx-favt">${esc(f.t)}</span>`}`;
+      const attrs = sf ? ' data-app' : ' target="_blank" rel="noopener noreferrer"';
+      return `<div class="fx-fav">${href ? `<a class="fx-favb" href="${esc(href)}"${attrs} title="${esc(f.t)}${capMeta ? ' (' + esc(capMeta) + ')' : ''}">${inner}</a>` : `<span class="fx-favb">${inner}</span>`}</div>`;
+    }).join('')}</div></section>` : '';
+    let h = favHtml ? `<div class="pf-top">${headHtml}${favHtml}</div>` : headHtml;
     const tabsL = tabList();
     if (tabsL.length > 1) h += `<nav class="fx-tabs" role="tablist">${tabsL.map(([k, l]) => `<button type="button" role="tab" aria-selected="${tab === k}" data-tab="${k}">${l}</button>`).join('')}</nav>`;
     return h;
