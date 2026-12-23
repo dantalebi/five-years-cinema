@@ -4,7 +4,7 @@
 function fxProfile(root, id, focusId, opts) {
   opts = opts || {};
   let lang = 'en', data = null, updated = '', tab = opts.tab || (focusId ? 'diary' : ''), open = {}, withP = false, year = null, cur = focusId || '', pushed = false, listScroll = 0;
-  const stv = {dec: 'n', gcl: 'g', gm: 'n', dir: 'n', cast: 'n', fs: 'w', ws: 'a'};  // which way each stats card (and the Films and Watchlist grids) is showing
+  const stv = {dec: 'n', gcl: 'g', gm: 'n', dir: 'n', cast: 'n', mv: 'm', mvall: '0', fs: 'w', ws: 'a'};  // which way each stats card (and the Films and Watchlist grids) is showing
   const shown = {films: 120, wl: 120};  // how much of a long grid is drawn
   // the games (play.js), when the page has them; ?play=duel|tonight|match opens one straight away
   const playLink = g => opts.clean ? opts.base + '?play=' + g : location.href.replace(/[?#].*$/, '') + '?play=' + g + '#' + id;
@@ -296,6 +296,26 @@ function fxProfile(root, id, focusId, opts) {
       <small>Each film counts once, including rewatches.${missing.length?' Director unknown for '+missing.length+(missing.length===1?' film.':' films.'):''}</small>
       <ul>${(choice==='@missing'?missing:choice?selected:[]).map(f=>`<li>${titleOf(f)}</li>`).join('')}</ul></div>`;
   }
+  function movementsView(films, C) {
+    if (!C || typeof FilmStats.movements !== 'function') return '';
+    const m = FilmStats.movements(films, C);
+    if (!m.totalMovements && !m.totalPeriods) return '';
+    const isPeriods = stv.mv === 'p';
+    const list = isPeriods ? m.periods : m.movements;
+    const explored = list.filter(x => x.seen > 0);
+    const showAll = stv.mvall === '1' || !explored.length;
+    const rows = showAll ? list : explored.slice(0, 12);
+    const span = x => x.from && x.to ? `${x.from}–${x.to}` : x.from ? `${x.from}–` : '';
+    const tools = `<div class="fx-segs">${seg('mv', [['m', 'Movements'], ['p', 'Eras']])}${explored.length ? seg('mvall', [['0', 'Explored'], ['1', 'All ' + list.length]]) : ''}</div>`;
+    const summaryLine = `<p class="st-mv-sub">${m.exploredMovements} of ${m.totalMovements} movements explored · ${m.exploredPeriods} of ${m.totalPeriods} eras</p>`;
+    const body = rows.length
+      ? `<div class="st-mv-grid">${rows.map(x => `<a class="st-mv-row${x.seen ? '' : ' st-mv-unseen'}" href="/discover/movement/${esc(x.id)}" data-app>
+          <span class="st-mv-top"><span class="st-mv-name">${esc(x.name)}${span(x) ? ` <small>${esc(span(x))}</small>` : ''}</span><span class="st-mv-num">${x.seen} / ${x.total}</span></span>
+          <span class="st-mv-bar" aria-hidden="true"><i style="width:${x.seen ? Math.max(3, x.pct) : 0}%"></i></span>
+        </a>`).join('')}</div>`
+      : '<p class="fx-muted">None of these films belong to a catalogued movement yet. <a class="fx-link" href="/discover" data-app>Browse Movements in Discover →</a></p>';
+    return `<section class="fx-card st-explore"><div class="fx-cardh"><h2>Movements &amp; eras</h2>${tools}</div>${summaryLine}${body}</section>`;
+  }
   function statsView() {
     // all time also counts the films marked watched with no diary entry, as Letterboxd's stats do
     const t = T(), d = inYear(), extra = year === 'all' ? data.seen : [], {films, minutes, average} = FilmStats.summary(d, extra), mw = [['n', t.most], ['r', t.best]];
@@ -308,8 +328,7 @@ function fxProfile(root, id, focusId, opts) {
         if (row?.c.length) f.c = row.c.map(i => C.countries[i]);
       }
     }
-    if (!C && !awaitingCredits && ['idle','loading'].includes(fxCat.status()) &&
-        films.some(f=>!String(f.d || '').trim() || (local && !f.c?.length))) {
+    if (!C && !awaitingCredits && ['idle','loading'].includes(fxCat.status()) && films.length) {
       awaitingCredits = true;
       fxCat.load().then(()=>{
         if (root.isConnected && (local || tab === 'stats')) render();
@@ -338,6 +357,7 @@ function fxProfile(root, id, focusId, opts) {
     }
     h += watchCalendar(d, t);
     if (opts.only === 'stats') h += cinemaMap(films);
+    h += movementsView(films, C);
     const hist = Array(11).fill(0); films.forEach(e => { if (e.r) hist[e.r]++; });
     const hm = Math.max(1, ...hist);
     h += `<section class="fx-card"><h2>${t.spread}</h2><div class="fx-hist2" dir="ltr">${hist.slice(1).map((n, k) => `<div class="fx-bar" title="${(k + 1) / 2}★: ${n}"><i style="height:${Math.round(n / hm * 100)}%"></i></div>`).join('')}</div><div class="fx-hist2-ax" dir="ltr"><span>½★</span><span>★★★★★</span></div></section>`;
