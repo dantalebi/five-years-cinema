@@ -2838,3 +2838,113 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
 /* Align Editorial index and article wrappers to the exact 1232px left axis while keeping essay prose readable */
 #root .fx.fx-app .ed-wrap{max-width:100%;width:100%;margin-inline:0}
 #root .fx.fx-app .ed-article{max-width:min(820px,100%);margin-inline:0}
+
+/* === STRUCTURAL POLISH & TWO-COLUMN EDITORIAL LAYOUTS === */
+/* 1. Lock identical vertical start (h1Top) on Community alongside Discover, Editorial, Diary, Stats, Settings */
+#root .fx.fx-app:not([data-screen=week]) > .ct-head{
+  padding-top:clamp(24px,3.2vw,44px);
+  margin-top:0;
+}
+
+/* 2. Remove dead right-side 412px void on Community, Diary, and Settings index */
+#root .fx.fx-app:is([data-screen=discuss],[data-screen=diary]) > :not(.cinema-nav,.primary-nav),
+#root .fx.fx-app[data-screen=settings]:has(> .st-nav) > :not(.cinema-nav,.primary-nav){
+  max-width:100%;
+  justify-self:stretch;
+}
+
+/* 3. Community: full-width 1232px frame + balanced 2-column editorial empty state */
+@media(min-width:860px){
+  #root .fx.fx-app[data-screen=discuss] .ct-empty{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 380px;
+    column-gap:clamp(32px,4.5vw,72px);
+    row-gap:12px;
+    align-items:start;
+    max-width:100%;
+    padding-top:36px;
+  }
+  #root .fx.fx-app[data-screen=discuss] .ct-empty > .ct-ticket{grid-column:2;grid-row:1 / span 3;margin:0}
+  #root .fx.fx-app[data-screen=discuss] .ct-empty > h2{grid-column:1;grid-row:1;margin:0;font-size:1.45rem;font-weight:600;letter-spacing:-0.02em}
+  #root .fx.fx-app[data-screen=discuss] .ct-empty > a{grid-column:1;grid-row:2;justify-self:start}
+}
+
+/* 4. Settings index: clean 2-column editorial split on desktop (left: account & display prefs, right: settings list) */
+@media(min-width:960px){
+  #root .fx.fx-app[data-screen=settings]:has(> .st-nav){
+    grid-template-columns:minmax(300px, 380px) minmax(0, 1fr);
+    column-gap:clamp(36px, 5vw, 80px);
+    align-items:start;
+  }
+  #root .fx.fx-app[data-screen=settings]:has(> .st-nav) > .cinema-nav,
+  #root .fx.fx-app[data-screen=settings]:has(> .st-nav) > .primary-nav,
+  #root .fx.fx-app[data-screen=settings]:has(> .st-nav) > header.fx-head{
+    grid-column:1 / -1;
+  }
+  #root .fx.fx-app[data-screen=settings]:has(> .st-nav) > .ac-card,
+  #root .fx.fx-app[data-screen=settings]:has(> .st-nav) > label.fx-field,
+  #root .fx.fx-app[data-screen=settings]:has(> .st-nav) > .ac-out{
+    grid-column:1;
+  }
+  #root .fx.fx-app[data-screen=settings]:has(> .st-nav) > .st-nav{
+    grid-column:2;
+    grid-row:3 / span 6;
+    align-self:start;
+  }
+}
+
+/* 5. Custom editorial <select> controls (replace raw native browser dropdown chrome) */
+#root .fx label.fx-field{display:grid;gap:7px}
+#root .fx label.fx-field > span{font-size:12.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#root .fx select[data-cfg]{
+  appearance:none;-webkit-appearance:none;
+  width:100%;min-height:44px;padding:0 38px 0 14px;
+  border:1px solid var(--line);border-radius:3px;
+  background-color:var(--surface);color:var(--ink);
+  font:500 14.5px/1.3 var(--text);cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238a9690' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;
+  transition:border-color var(--t-fast,150ms) var(--ease-cinema,ease-out);
+}
+#root .fx select[data-cfg]:hover{border-color:var(--muted)}
+#root .fx select[data-cfg]:focus-visible{border-color:var(--osd);outline:2px solid var(--osd);outline-offset:2px}
+
+/* 6. Unify Diary | Stats pill buttons into the same crisp editorial underline tabs as Editorial & Community */
+#root .fx .fx-head .fx-years,
+#root .fx .fx-head .fx-seg{
+  display:flex;gap:1.5rem;padding:0;margin-top:8px;
+  border:0;border-bottom:1px solid var(--line);background:none;border-radius:0;
+}
+#root .fx .fx-head :is(.fx-years,.fx-seg) :is(button,a){
+  min-height:44px;padding:0 2px;border:0;border-radius:0;background:none;
+  color:var(--muted);font:500 15px/1.3 var(--text);text-decoration:none;
+  box-shadow:none;position:relative;
+  transition:color var(--t-fast,150ms) var(--ease-cinema,ease-out);
+}
+#root .fx .fx-head :is(.fx-years,.fx-seg) :is(button,a):hover{color:var(--osd);background:none}
+#root .fx .fx-head :is(.fx-years,.fx-seg) :is([aria-current=page],[aria-pressed=true],.on){
+  color:var(--ink);font-weight:700;background:none;
+  box-shadow:inset 0 -2px 0 var(--osd);
+}
+
+/* 7. Calm editorial empty states (remove unexplained decorative TV-bars badge on empty Diary/Stats) */
+#root .fx .fx-blank::before{display:none;content:none}
+#root .fx .fx-blank{text-align:start;justify-items:start;padding:20px 0 8px;max-width:52ch}
+#root .fx .fx-blank p{margin:0;line-height:1.65;font-size:1.02rem}
+#root .fx .fx-blank strong{display:block;color:var(--ink);font-weight:600;margin-bottom:6px}
+
+/* 8. Unified sharp 3px editorial geometry on cards & Settings rows + consistent Admin status green */
+#root .fx .ac-card,
+#root .fx .st-nav,
+#root .fx .ct-ticket{border-radius:3px}
+#root .fx .st-nav{overflow:hidden;border:1px solid var(--line);background:var(--surface)}
+#root .fx .st-row{border-radius:0;border:0;border-bottom:1px solid var(--line);background:transparent}
+#root .fx .st-row:last-child{border-bottom:0}
+#root .fx .st-row:hover{background:var(--sunk)}
+#root .fx .ad-status.good{color:var(--osd)}
+
+/* Final micro-polish: lock Community h1Top to 161px, full-width Diary underline, sharp 3px radii on + New & account card */
+#root .fx.fx-app[data-screen=discuss] .ct-head{padding-top:clamp(24px,3.2vw,44px);margin-top:0}
+#root .fx.fx-app[data-screen=discuss] .ct-new summary{border-radius:3px}
+#root .fx.fx-app[data-screen=diary]:not(:has(.fx-dgrid)) > :not(.cinema-nav,.primary-nav){max-width:100%;justify-self:stretch}
+#root .fx .ac-sum, #root .fx .ac-card, #root .fx .ac-out .fx-btn{border-radius:3px}

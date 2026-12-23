@@ -749,7 +749,7 @@
         box.textContent = 'Stats couldn’t load. Try reloading this page.';
         return;
       }
-      if (!(data.diary || []).length && !(data.seen || []).length) { box.innerHTML = '<p class="fx-muted">Log a few films and your stats will show up here.</p>'; return; }
+      if (!(data.diary || []).length && !(data.seen || []).length) { box.innerHTML = '<div class="fx-blank"><p class="fx-muted"><strong>Your viewing patterns will take shape here.</strong>Log a few films using + Log in the top bar to see your directors, decades, countries, and annual highlights.</p></div>'; return; }
       fxProfile(box, 'me', '', {data, only: 'stats', keep: statsKeep, lang: () => 'en', filmHref: fxNav.film, dirHref: fxNav.director});
     },
     click: b => !!b.closest('.fx-statsroot'),

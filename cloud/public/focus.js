@@ -47,7 +47,7 @@ const FX_STR = {
     changePoster: 'Change poster', posterH: 'Choose a poster', posterDefault: 'Default', imgsLoading: 'Loading from TMDB…', imgsNone: 'TMDB has no other posters for this film.', imgsFail: 'Couldn’t reach TMDB. Try again in a moment.',
     bdH: 'Backdrop', bdP: 'A still from any film, shown across the top of your profile and this app.', bdChoose: 'Choose a film', bdChange: 'Another film', bdRemove: 'Remove', bdFrom: t => 'Stills from ' + t, bdNone: 'TMDB has no stills for this film.', bdPick: 'Choose a film for your backdrop',
     navWeek: 'This week', navDiary: 'Diary', navSettings: 'Settings', preview: 'Preview ↗', linkL: 'Your link', cfgSave: 'Save changes', cfgSaved: 'Saved.',
-    diaryEmpty: 'Nothing logged yet. Films you check off on This week appear here, or log any film with the + below.', edit: 'Edit', watchedOn: 'Watched on', done: 'Done', unlog: 'Delete entry',
+    diaryEmpty: 'Nothing logged yet. Use + Log in the top bar anytime, or explore Discover to find a film for tonight.', edit: 'Edit', watchedOn: 'Watched on', done: 'Done', unlog: 'Delete entry',
     logOnLb: 'Letterboxd ↗', logToLb: 'Log on Letterboxd ↗', copyPost: 'Copy as post', postCopied: 'Copied. Ready to paste.',
     syncH: 'Sync', syncOn: login => 'Connected' + (login ? ' as ' + login : '') + '.', syncBusy: 'Syncing…', syncAt: a => 'Last synced ' + a + '.',
     syncNow: 'Sync now', disconnect: 'Disconnect this device',
