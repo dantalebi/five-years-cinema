@@ -91,10 +91,11 @@ function fxRooms(CS, redraw) {
   }
 
   function indexView() {
-    let h = `<header class="fx-head rm-head"><div class="fx-hrow"><h1 class="fx-h1">Film Rooms</h1>
+    const sc = typeof fxSiteContent !== 'undefined' ? fxSiteContent.page('rooms', 'Film Rooms', 'Private, invite-only gatherings to nominate films, vote together, and talk after the credits.') : {title: 'Film Rooms', intro: 'Private, invite-only gatherings to nominate films, vote together, and talk after the credits.'};
+    let h = `<header class="fx-head rm-head"><div class="fx-hrow"><h1 class="fx-h1">${esc(sc.title)}</h1>
       <div class="fx-row"><button type="button" class="fx-btn primary" data-rm-toggle="create">New room</button>
       <button type="button" class="fx-btn" data-rm-toggle="join">Join with invite</button></div></div>
-      <p class="fx-muted">Private, invite-only gatherings to nominate films, vote together, and talk after the credits.</p></header>`;
+      <p class="fx-muted">${esc(sc.intro)}</p></header>`;
     if (err) h += `<p class="fx-note bad" role="alert">${esc(err)}</p>`;
     if (showCreate) {
       h += `<form class="rm-panel" data-rm-create><h2>Start a private room</h2>

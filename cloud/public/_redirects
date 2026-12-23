@@ -13,6 +13,7 @@
 /popular  /  200
 /popular/*  /index.html  200
 /admin  /  200
+/admin/content  /  200
 /admin/editorial  /  200
 /admin/editorial/*  /index.html  200
 /editorial  /  200

@@ -71,7 +71,8 @@ function fxDiscuss(CS, redraw) {
   function index() {
     const c = load(address()), d = c.data, followed = q.has('following'), screenings = q.has('screenings');
     const tab = (label,patch,active) => link(base+address({...patch,offset:0}),label,'ct-tab'+(active?' active':''));
-    const tools = `<div class="ct-head"><h1 class="fx-h1">Community</h1><details class="ct-new"><summary class="fx-btn primary">+ New</summary><div>${actions()}</div></details></div>
+    const sc = typeof fxSiteContent !== 'undefined' ? fxSiteContent.page('community', 'Community') : {title: 'Community', intro: ''};
+    const tools = `<div class="ct-head"><h1 class="fx-h1">${esc(sc.title)}</h1><details class="ct-new"><summary class="fx-btn primary">+ New</summary><div>${actions()}</div></details></div>${sc.intro ? `<p class="fx-page-intro">${esc(sc.intro)}</p>` : ''}
       <nav class="fx-row" aria-label="Community">${link('/activity','Activity')}${link('/activity/people','Members')}${link('/rooms','Film Rooms')}${link('/clubs','Cinema Clubs')}</nav>
       <nav class="ct-tabs" aria-label="Discussions">${tab('Latest',{trending:0,screenings:0},!q.has('trending')&&!screenings)}${tab('Trending',{trending:1,screenings:0},q.has('trending'))}${tab('Cinémathèque',{screenings:1,trending:0},screenings)}
       ${tab('Following',{following:followed?0:1},followed)}</nav>`;

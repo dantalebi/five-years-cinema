@@ -245,6 +245,8 @@ const CloudSync = (() => {
     adminDo: (what, o) => api('POST', '/admin/' + what, o),
     editorial: (path = '') => api('GET', '/editorial' + path),
     editorialAdmin: (method, path = '', change) => api(method, '/admin/editorial' + path, change),
+    siteContent: () => api('GET', '/site-content'),
+    siteContentAdmin: (method, change) => api(method, '/admin/site-content', change),
     guestPicks: (method, path = '', change) => api(method, '/guest-picks' + path, change),
     // invite links: yours, a new one, taking one back; who a link is from
     invites: {mine: () => api('GET', '/invites'), make: () => api('POST', '/invites', {}), revoke: c => api('DELETE', '/invites/' + c), who: c => api('GET', '/invite/' + c)},
