@@ -568,6 +568,7 @@
   const CT = fxDiscuss(CloudSync, force => {
     if (FX && ['discuss','week','film'].includes(FX.view())) force ? FX.renderNow() : FX.render();
   });
+  const RM = typeof fxRooms === 'function' ? fxRooms(CloudSync, () => { if (FX && FX.view() === 'rooms') FX.render(); }) : null;
   const HM = typeof fxHome === 'function' ? fxHome({FR, discuss: CT, pop: POP, news: NEWS, redraw: () => {
     const intro = root.querySelector('[data-home-welcome]');
     if (intro) intro.innerHTML = HM.welcome();
@@ -652,6 +653,7 @@
     else if (p === '/admin/editorial' || p.startsWith('/admin/editorial/')) { ED.openAdmin(p, u.searchParams); v = 'editorial-admin'; }
     else if (p === '/guest-picks' || p.startsWith('/guest-picks/')) { ED.openGuest(p, u.searchParams); v = 'guest-picks'; }
     else if (p === '/discuss' || p.startsWith('/discuss/')) { CT.open(p, u.searchParams); v = 'discuss'; }
+    else if ((p === '/rooms' || p.startsWith('/rooms/')) && RM) { RM.open(p); v = 'rooms'; }
     else if (p === '/activity' || p.startsWith('/activity/')) { if (FR) FR.fromPath(p); v = 'friends'; }
     else if ((p === '/discover' || p.startsWith('/discover/')) && DX) { DX.fromUrl(p, u.searchParams); v = 'discover'; }
     else if ((p === '/popular' || p.startsWith('/popular/')) && POP) { POP.fromUrl(p); v = 'popular'; }
@@ -807,7 +809,7 @@
     // Avoid starting Home's editorial and social requests on unrelated deep links.
     let mounting=/^\/(?:film|discover)(?:\/|$)/.test(location.pathname);
     FX = mountFocus(root, D, S, {posters: Posters, settings: CloudSync, letterboxd: LBX, list: kind === 'list' ? listAdapter() : null, plan: {reset, own: kind === 'own'},
-      tabs: [FR, PM, DX, shelfTab, CT, FP && FP.film, FP && FP.director, STATS, planner(true), ABOUT, PV, POP, ADMIN, ED.admin, HE, FE, CE, ED.guest, ED.public, INV, NEWS && NEWS.tab].filter(Boolean), tabsFirst: !!FR, settingsGear: true, noLang: true, quickLog: true, startView: 'week', settingsExtra: planSettings,
+      tabs: [FR, PM, DX, shelfTab, CT, RM, FP && FP.film, FP && FP.director, STATS, planner(true), ABOUT, PV, POP, ADMIN, ED.admin, HE, FE, CE, ED.guest, ED.public, INV, NEWS && NEWS.tab].filter(Boolean), tabsFirst: !!FR, settingsGear: true, noLang: true, quickLog: true, startView: 'week', settingsExtra: planSettings,
       fullView: PM ? 'plan' : '', filmHref: fxNav.film, diaryNav, accountUI: AC ? where => AC.ui(where, () => FX && FX.render()) : null,
       primaryNav: [
         ['week','Home','M3 10 12 3l9 7v11h-6v-7H9v7H3z'],
