@@ -281,40 +281,10 @@ html{scroll-padding-top:70px}
 .ed-edit-films .fx-row { margin-block: .6rem; }
 .ed-workflow { padding-block-start: 1rem; border-block-start: 1px solid var(--line); }
 
-/* Editorial Unification: align inner pages with Home's warm paper, calm cadence, and sharp typography */
-#root .fx.fx-app:is([data-screen=discover],[data-screen=editorial],[data-screen=discuss],[data-screen=stats],[data-screen=admin]){
-  max-width:min(980px, 100%);
-  padding-inline:clamp(18px, 4vw, 48px);
-}
-#root .fx.fx-app:is([data-screen=discover],[data-screen=editorial],[data-screen=discuss],[data-screen=stats],[data-screen=admin]) > .cinema-nav{
-  box-shadow:inset 0 -1px var(--line);
-}
-/* Option C typography: Cormorant Garamond for Editorial headlines; Archivo stays on UI & Archive views */
-#root .fx[data-screen=editorial][dir="ltr"] .fx-h1,
-#root .fx .ed-wrap .fx-h1{
-  font-family:"Cormorant Garamond", "Vazirmatn", Georgia, serif;
-  font-size:clamp(2.6rem, 4.8vw, 3.8rem);
-  line-height:1.02;
-  font-weight:500;
-  font-stretch:normal;
-  letter-spacing:-0.035em;
-}
-.fx-y, .fx-count, .st-detail, time, .ad-stats b, .dx-meta, .pf-cnt b{
-  font-variant-numeric:tabular-nums;
-}
-.fx img[src*="image.tmdb.org"], .dx-poster, .ed-selection img, .ed-index img{
-  aspect-ratio:2/3;
-  object-fit:cover;
-  background:var(--sunk);
-}
-.ed-empty, .ct-empty{
-  max-width:46ch;
-  padding:28px 0 8px;
-  color:var(--muted);
-  font-size:1.02rem;
-  line-height:1.6;
-}
-.ed-empty strong{display:block; color:var(--ink); font-weight:600; margin-bottom:4px}
-.fx .ed-wrap{display:grid; gap:18px}
-.fx .ed-pagination .fx-btn{border-radius:3px}
-.ct-card, .st-row, .fx-btn{border-radius:3px}
+/* Shared editorial primitives: zero layout shift posters, tabular numerals, calm empty states */
+.fx-y, .fx-count, .st-detail, time, .ad-stats b, .dx-meta, .pf-cnt b{font-variant-numeric:tabular-nums}
+.fx img[src*="image.tmdb.org"], .dx-poster, .ed-selection img, .ed-index img{aspect-ratio:2/3;object-fit:cover;background:var(--sunk)}
+.ed-empty, .ct-empty{max-width:46ch;padding:28px 0 8px;color:var(--muted);font-size:1.02rem;line-height:1.6}
+.ed-empty strong{display:block;color:var(--ink);font-weight:600;margin-bottom:4px}
+.fx .ed-wrap{display:grid;gap:18px}
+.fx .ed-pagination .fx-btn, .ct-card, .st-row, .fx-btn{border-radius:3px}
