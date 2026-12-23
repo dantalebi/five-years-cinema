@@ -10,6 +10,7 @@
 
 import {discussionSchema, discussionWipe, discussions} from '../../lib/discuss.js';
 import {roomSchema, roomWipe, roomRoutes} from '../../lib/rooms.js';
+import {clubSchema, clubWipe, clubRoutes} from '../../lib/clubs.js';
 import {editorialSchema, editorialRoutes} from '../../lib/editorial.js';
 
 const SCHEMA = [
@@ -17,6 +18,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS signup_expiry ON signup_codes(expires)`,
   ...discussionSchema,
   ...roomSchema,
+  ...clubSchema,
   ...editorialSchema,
   `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE, name TEXT NOT NULL DEFAULT '', pw TEXT NOT NULL, created INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, uid INTEGER NOT NULL, created INTEGER NOT NULL, seen INTEGER NOT NULL)`,
@@ -529,7 +531,7 @@ on('POST', '/api/password', async (req, env, u) => {
   return json({ok: true});
 }, {auth: true});
 // everything an account has, gone at once
-const wipe = (env, id) => env.DB.batch([...discussionWipe, ...roomWipe, 'DELETE FROM kv WHERE uid = ?', 'DELETE FROM plans WHERE uid = ?', 'DELETE FROM profiles WHERE uid = ?', 'DELETE FROM sessions WHERE uid = ?',
+const wipe = (env, id) => env.DB.batch([...discussionWipe, ...roomWipe, ...clubWipe, 'DELETE FROM kv WHERE uid = ?', 'DELETE FROM plans WHERE uid = ?', 'DELETE FROM profiles WHERE uid = ?', 'DELETE FROM sessions WHERE uid = ?',
   'DELETE FROM follows WHERE a = ?', 'DELETE FROM follows WHERE b = ?', 'DELETE FROM reacts WHERE uid = ?', 'DELETE FROM reacts WHERE owner = ?', 'DELETE FROM blocks WHERE a = ?', 'DELETE FROM blocks WHERE b = ?', 'DELETE FROM avatars WHERE uid = ?',
   'DELETE FROM lists WHERE uid = ?', 'DELETE FROM invites WHERE uid = ?', 'DELETE FROM tokens WHERE uid = ?', 'DELETE FROM pindex WHERE uid = ?', 'DELETE FROM users WHERE id = ?'].map(q => env.DB.prepare(q).bind(id)));
 on('POST', '/api/delete', async (req, env, u) => {
@@ -716,6 +718,7 @@ const okPath = p => typeof p === 'string' && /^\/[A-Za-z0-9._-]{1,80}$/.test(p);
 const cleanNote = v => String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 2000);
 discussions({on, json, fail, body, clean1, cleanNote, limited, isOwner, DAY});
 roomRoutes({on, json, fail, body, clean1, cleanNote, limited, isOwner, DAY});
+clubRoutes({on, json, fail, body, clean1, cleanNote, limited, isOwner, DAY});
 editorialRoutes({on, json, fail, body, isOwner, limited});
 // the films as stored: [{t, y, tm, p, c}] (c: a comment on the film, in this list), at most 2,000
 function listFilms(a) {
