@@ -192,11 +192,18 @@ function fxFriendsTab(CS) {
   }
   function peopleHtml() {
     const nq = q.toLowerCase().trim();
-    const list = (people || []).filter(p => okUser(p.username) && (!nq || p.username.includes(nq) || String(p.name || '').toLowerCase().includes(nq))).sort((a,b)=>b.updated-a.updated);
+    const matchP = p => !nq || p.username.includes(nq) || String(p.name || '').toLowerCase().includes(nq);
+    const list = (people || []).filter(p => okUser(p.username) && matchP(p)).sort((a,b)=>b.updated-a.updated);
     if (!(people || []).length) return `<p class="fx-muted">${T.alone}</p>`;
-    return `<input type="search" class="fx-find" data-fr-q placeholder="${esc(T.find)}" aria-label="${esc(T.find)}" value="${esc(q)}" dir="auto">
-      <ul class="fx-people">${list.map(p => `<li>${av(p.username, p.name, p.av, 'm')}<a href="/u/${p.username}" class="fx-pn"><b dir="auto">${esc(p.name || p.username)}</b><span dir="ltr">@${p.username}</span>${p.follower ? `<span class="fx-badge">${T.followsYou}</span>` : ''}</a>
-        <button type="button" class="fx-btn${p.following ? '' : ' primary'}" data-fr-follow="${p.username}" aria-pressed="${!!p.following}">${p.following ? T.following : T.follow}</button></li>`).join('')}</ul>`;
+    return `<div class="pp-bar"><input type="search" class="fx-find" data-fr-q placeholder="Search members" aria-label="${esc(T.find)}" value="${esc(q)}" dir="auto"><span class="pp-count">${list.length} ${list.length === 1 ? 'member' : 'members'}</span></div>
+      ${list.length ? `<ul class="fx-people pp-grid">${list.map(p => {
+        const meta = [p.loc, p.films ? `${p.films} ${p.films === 1 ? 'film' : 'films'}` : ''].filter(Boolean).join(' · ');
+        const favs = Array.isArray(p.fav) && p.fav.length ? `<div class="pp-favs"><span>Favorites</span> ${p.fav.map(t => `<em>${esc(t)}</em>`).join(', ')}</div>` : '';
+        return `<li class="pp-item"><div class="pp-top">${av(p.username, p.name, p.av, 'm')}<a href="/u/${p.username}" class="fx-pn" data-app><b dir="auto">${esc(p.name || p.username)}</b><span dir="ltr">@${p.username}</span>${p.follower ? `<span class="fx-badge">${T.followsYou}</span>` : ''}</a>
+          <button type="button" class="fx-btn${p.following ? '' : ' primary'}" data-fr-follow="${p.username}" aria-pressed="${!!p.following}">${p.following ? T.following : T.follow}</button></div>
+          ${p.bio ? `<p class="pp-bio" dir="auto">${esc(p.bio)}</p>` : ''}
+          ${meta ? `<div class="pp-meta">${esc(meta)}</div>` : ''}${favs}</li>`;
+      }).join('')}</ul>` : '<p class="fx-muted">No members match that search.</p>'}`;
   }
   // a reaction changes on screen at once, and goes back if the site says no
   function toggle(kind, owner, eid, ft) {
