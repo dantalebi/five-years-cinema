@@ -832,11 +832,29 @@ on('POST', '/api/follower', async (req, env, u) => {
   return json({ok: true});
 }, {auth: true});
 on('GET', '/api/people', async (req, env, u) => {
-  const rows = (await env.DB.prepare(`SELECT x.username, x.name, x.av, p.updated,
+  const rows = (await env.DB.prepare(`SELECT x.username, x.name, x.av, p.updated, p.payload,
       EXISTS (SELECT 1 FROM follows WHERE a = ? AND b = x.id) AS following, EXISTS (SELECT 1 FROM follows WHERE a = x.id AND b = ?) AS follower
       FROM users x JOIN profiles p ON p.uid = x.id WHERE p.public = 1 AND x.id != ? AND x.banned = 0
         AND NOT EXISTS (SELECT 1 FROM blocks WHERE (a = ? AND b = x.id) OR (a = x.id AND b = ?)) ORDER BY p.updated DESC LIMIT 300`).bind(u.id, u.id, u.id, u.id, u.id).all()).results || [];
-  return json({people: rows.map(r => ({username: r.username, name: r.name, av: r.av || 0, updated: r.updated, following: !!r.following, follower: !!r.follower}))});
+  return json({people: rows.map(r => {
+    let bio = '', loc = '', fav = [], films = 0;
+    if (r.payload) {
+      try {
+        const d = JSON.parse(r.payload);
+        if (typeof d.bio === 'string') bio = d.bio.trim().slice(0, 140);
+        if (typeof d.loc === 'string') loc = d.loc.trim().slice(0, 48);
+        if (Array.isArray(d.fav)) fav = d.fav.filter(f => f && typeof f.t === 'string').slice(0, 4).map(f => f.t.trim().slice(0, 60)).filter(Boolean);
+        const seen = new Set();
+        for (const e of (Array.isArray(d.diary) ? d.diary : []).concat(Array.isArray(d.seen) ? d.seen : [])) {
+          if (!e) continue;
+          const k = +e.tm > 0 ? 'tm' + (+e.tm) : (typeof e.t === 'string' ? e.t.toLowerCase() + '|' + (+e.y || 0) : '');
+          if (k) seen.add(k);
+        }
+        films = seen.size;
+      } catch {}
+    }
+    return {username: r.username, name: r.name, av: r.av || 0, updated: r.updated, following: !!r.following, follower: !!r.follower, bio, loc, fav, films};
+  })});
 }, {auth: true});
 // one film among the members: what the people you follow made of it (every entry, not only recent ones), who has it
 // on their watchlist, and how everyone on the site rated it (counted, not named). ?k= one or more of the film's keys.
