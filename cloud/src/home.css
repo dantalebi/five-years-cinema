@@ -648,7 +648,7 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
 #root .fx .pp-favs em{font-style:italic;color:var(--ink)}
 
 /* === PHASE 4B: PRIVATE FILM ROOMS === */
-#root .fx.fx-app[data-screen=rooms] > :not(.cinema-nav,.primary-nav){max-width:100%;justify-self:stretch}
+#root .fx.fx-app:is([data-screen=rooms],[data-screen=clubs]) > :not(.cinema-nav,.primary-nav){max-width:100%;justify-self:stretch}
 #root .fx .rm-head .fx-hrow{justify-content:space-between;align-items:center}
 #root .fx .rm-panel{display:grid;gap:14px;max-width:560px;padding:20px;border:1px solid var(--line);border-radius:3px;background:var(--surface)}
 #root .fx .rm-panel h2{margin:0;font-size:1.15rem}
