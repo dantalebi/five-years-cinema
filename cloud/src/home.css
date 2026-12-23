@@ -646,3 +646,50 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
 #root .fx .pp-favs{font-size:13.5px;line-height:1.45;color:var(--muted)}
 #root .fx .pp-favs span{font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-inline-end:6px}
 #root .fx .pp-favs em{font-style:italic;color:var(--ink)}
+
+/* === PHASE 4B: PRIVATE FILM ROOMS === */
+#root .fx.fx-app[data-screen=rooms] > :not(.cinema-nav,.primary-nav){max-width:100%;justify-self:stretch}
+#root .fx .rm-head .fx-hrow{justify-content:space-between;align-items:center}
+#root .fx .rm-panel{display:grid;gap:14px;max-width:560px;padding:20px;border:1px solid var(--line);border-radius:3px;background:var(--surface)}
+#root .fx .rm-panel h2{margin:0;font-size:1.15rem}
+#root .fx .rm-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:860px){#root .fx .rm-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 32px}}
+#root .fx .rm-card{display:grid;gap:8px;padding:18px 20px;border:1px solid var(--line);border-radius:3px;background:var(--surface);color:inherit;text-decoration:none;transition:border-color var(--t-fast,150ms) var(--ease-cinema,ease-out)}
+#root .fx .rm-card:hover{border-color:var(--osd)}
+#root .fx .rm-card-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+#root .fx .rm-card-top b{font-size:1.1rem;color:var(--ink)}
+#root .fx .rm-note{margin:0;font-size:14.5px;color:var(--muted);line-height:1.5}
+#root .fx .rm-meta{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+#root .fx .rm-status{font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border:1px solid var(--line);border-radius:3px;color:var(--muted)}
+#root .fx .rm-st-open{border-color:var(--osd);color:var(--osd)}
+#root .fx .rm-st-locked{background:var(--osd);border-color:var(--osd);color:var(--on-osd)}
+#root .fx .rm-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;align-items:start}
+@media(min-width:960px){#root .fx .rm-layout{grid-template-columns:minmax(0,1fr) 340px;column-gap:clamp(32px,4.5vw,64px)}}
+#root .fx .rm-main,#root .fx .rm-side{display:grid;gap:24px}
+#root .fx .rm-feature{display:grid;gap:10px;padding:22px;border:1px solid var(--osd);border-radius:3px;background:var(--surface)}
+#root .fx .rm-feature h2{margin:0;font-size:1.65rem;line-height:1.15}
+#root .fx .rm-feature h2 a{color:var(--ink);text-decoration:none}
+#root .fx .rm-feature h2 a:hover{color:var(--osd)}
+#root .fx .rm-when{margin:0;font-size:14.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+#root .fx .rm-sec{display:grid;gap:14px;padding-top:18px;border-top:1px solid var(--line)}
+#root .fx .rm-sec h2{margin:0;font-size:1.15rem}
+#root .fx .rm-picks,#root .fx .rm-results,#root .fx .rm-remarks,#root .fx .rm-members{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+#root .fx .rm-pick{display:grid;gap:8px;padding:12px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+#root .fx .rm-pick-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+#root .fx .rm-vcount{font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+#root .fx .rm-nom{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:3px;background:var(--surface)}
+#root .fx .rm-results li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+#root .fx .rm-remarks li{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+#root .fx .rm-rtop{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+#root .fx .rm-rtop .fx-link{margin-inline-start:auto}
+#root .fx .rm-rbody{margin:0;font-size:15px;line-height:1.55;white-space:pre-wrap}
+#root .fx .rm-sp{margin:0;font-size:14px;font-style:italic;color:var(--muted)}
+#root .fx .rm-reply{display:grid;gap:10px}
+#root .fx .rm-chk{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);cursor:pointer}
+#root .fx .rm-box{display:grid;gap:12px;padding:18px;border:1px solid var(--line);border-radius:3px;background:var(--surface)}
+#root .fx .rm-box h3{margin:0;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#root .fx .rm-members li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent)}
+#root .fx .rm-members li:last-child{border-bottom:0}
+#root .fx .rm-members a{color:var(--ink);text-decoration:none;font-weight:500}
+#root .fx .rm-members a:hover{color:var(--osd)}
+#root .fx .rm-sched{display:grid;gap:10px}
