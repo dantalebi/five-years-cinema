@@ -1,6 +1,6 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const {summary, tally} = require('../src/statistics.js');
+const {summary, tally, movements} = require('../src/statistics.js');
 const heat = {t:'Heat',y:1995,tm:949,r:8,m:170,w:'2025-12-31'};
 test('rewatches add time but only the latest rating determines the average', () => {
   const later = {...heat,r:10,w:'2026-01-01'};
@@ -40,4 +40,36 @@ test('1200 deterministic additions, reratings, replacements and deletions match 
     assert.equal(result.minutes, ordered.reduce((n,e) => n + e.m, 0));
     assert.equal(result.average, rated.length ? rated.reduce((n,r) => n + r, 0) / rated.length / 2 : null);
   }
+});
+
+test('movements counts distinct watched films across movements and periods without double counting', () => {
+  const catalog = {
+    groups: [
+      {id: 'french-new-wave', name: 'French New Wave', kind: 'movement', from: 1958, to: 1967},
+      {id: 'iranian-new-wave', name: 'Iranian New Wave', kind: 'movement', from: 1969, to: 2000},
+      {id: 'silent-era', name: 'Silent Era', kind: 'period', from: 1895, to: 1929},
+    ],
+    films: [
+      {tm: 101, t: 'Breathless', y: 1960, m: [0]},
+      {tm: 102, t: 'Cleo from 5 to 7', y: 1962, m: [0]},
+      {tm: 201, t: 'Close-Up', y: 1990, m: [1]},
+      {tm: 301, t: 'Sunrise', y: 1927, m: [2]},
+    ],
+  };
+  const watched = [
+    {tm: 101, t: 'Breathless', y: 1960, r: 9},
+    {tm: 101, t: 'Breathless', y: 1960, r: 8},
+    {tm: 0, t: 'Close-Up', y: 1990, r: 10},
+    {tm: 301, t: 'Sunrise', y: 1927, r: 0},
+  ];
+  const res = movements(watched, catalog);
+  assert.equal(res.matchedFilms, 3);
+  assert.equal(res.exploredMovements, 2);
+  assert.equal(res.exploredPeriods, 1);
+  assert.equal(res.totalMovements, 2);
+  assert.equal(res.totalPeriods, 1);
+  const fnw = res.movements.find(x => x.id === 'french-new-wave');
+  assert.deepEqual([fnw.seen, fnw.total, fnw.pct, fnw.avg], [1, 2, 50, 4.5]);
+  const irn = res.movements.find(x => x.id === 'iranian-new-wave');
+  assert.deepEqual([irn.seen, irn.total, irn.pct, irn.avg], [1, 1, 100, 5]);
 });
