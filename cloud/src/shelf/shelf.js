@@ -9,7 +9,8 @@ const clamp=(v,l,h)=>Math.max(l,Math.min(v,h));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=n=>String(n).padStart(2,'0');
 const easing='cubic-bezier(.22,.74,.22,1)';
-const time=n=>reduce.matches?0:n;
+const isReduced=()=>document.documentElement.dataset.motion==='reduced'||(document.documentElement.dataset.motion!=='standard'&&reduce.matches);
+const time=n=>isReduced()?0:n;
 function remember(key,value){
   try{
     if(value===undefined)return localStorage.getItem('tvc15-c-'+key);
@@ -26,7 +27,7 @@ $('#theme').onclick=()=>{
   theme(root.dataset.theme==='dark'?'light':'dark');remember('theme',root.dataset.theme);
 };
 function go(y,smooth=true){
-  viewport.scrollTo({top:y,behavior:smooth&&!reduce.matches?'smooth':'instant'});
+  viewport.scrollTo({top:y,behavior:smooth&&!isReduced()?'smooth':'instant'});
 }
 if(!app)history.scrollRestoration='manual';
 const slots=new Map(),positions=new Map();
@@ -141,7 +142,7 @@ function update(){
   geometry.drawn=pageY();
   const at=position;
   const opener=$('.opener');
-  const link=!reduce.matches&&!mobile&&+opener.dataset.i===0;
+  const link=!isReduced()&&!mobile&&+opener.dataset.i===0;
   $('.stand').style.visibility=link&&t<1?'hidden':'';
   opener.style.transform=link?'translate('+dx*t+'px,'+dy*t+'px) scale('+(1+(scale-1)*t)+')':'';
   opener.style.visibility=link&&t===1?'hidden':'';
@@ -169,7 +170,7 @@ function update(){
       slots.set(i,b);
     }
     const d=i-at,focus=Math.max(0,1-Math.abs(d));
-    const distance=step*(d-(!reduce.matches&&focus ? .105*Math.sin(Math.PI*d):0));
+    const distance=step*(d-(!isReduced()&&focus ? .105*Math.sin(Math.PI*d):0));
     const x=reduce.matches?0:-focus*Math.min(mobile?6:25,w*.02);
     const y=y0+distance;
     b.style.transform='translate3d(calc(-50% + '+x+'px),calc(-50% + '+y+'px),0)';
