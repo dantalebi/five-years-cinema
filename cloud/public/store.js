@@ -7,7 +7,36 @@ const Store = (() => {
   const data = {}, subs = [], localSubs = [];
   const live = v => v !== null && v !== undefined && v !== '';
   function rebuild() { for (const k in data) delete data[k]; for (const k in E) if (live(E[k][0])) data[k] = E[k][0]; }
-  function merge(A, B) { const M = Object.assign({}, A); for (const k in B) if (!M[k] || B[k][1] > M[k][1]) M[k] = B[k]; return M; }
+  function isTonight(v) {
+    return !!v && typeof v === 'object' && typeof v.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v.date);
+  }
+  function mergeTonight(a, b) {
+    const av = a[0], bv = b[0], ms = Math.max(a[1] || 0, b[1] || 0);
+    if (!isTonight(av) || !isTonight(bv)) return b[1] > a[1] ? b : a;
+    if (av.date !== bv.date) return [av.date > bv.date ? av : bv, ms];
+    const omit = [];
+    const seen = new Set();
+    for (const id of [...(Array.isArray(av.omit) ? av.omit : []), ...(Array.isArray(bv.omit) ? bv.omit : [])]) {
+      if (Number.isSafeInteger(id) && id > 0 && !seen.has(id)) { seen.add(id); omit.push(id); }
+    }
+    const au = Number.isInteger(av.used) ? av.used : 0;
+    const bu = Number.isInteger(bv.used) ? bv.used : 0;
+    const used = Math.min(3, Math.max(0, au, bu));
+    const preferB = bu > au || (bu === au && (b[1] || 0) > (a[1] || 0));
+    const first = preferB ? bv : av, second = preferB ? av : bv;
+    const pick = v => (Number.isSafeInteger(v.tm) && v.tm > 0 && !seen.has(v.tm)) ? v.tm : 0;
+    const tm = pick(first) || pick(second) || 0;
+    return [{date: av.date, tm, used, omit}, ms];
+  }
+  function merge(A, B) {
+    const M = Object.assign({}, A);
+    for (const k in B) {
+      if (!M[k]) M[k] = B[k];
+      else if (k === 'cfg:tonight') M[k] = mergeTonight(M[k], B[k]);
+      else if (B[k][1] > M[k][1]) M[k] = B[k];
+    }
+    return M;
+  }
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const cget = keys => new Promise(r => { try { chrome.storage.local.get(keys, v => r(v || {})); } catch (e) { r({}); } });
