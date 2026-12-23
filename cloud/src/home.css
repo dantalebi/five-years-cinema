@@ -693,3 +693,61 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
 #root .fx .rm-members a{color:var(--ink);text-decoration:none;font-weight:500}
 #root .fx .rm-members a:hover{color:var(--osd)}
 #root .fx .rm-sched{display:grid;gap:10px}
+
+/* Phase 5 Slice 1: Site Content & Shelf Control */
+#root .fx .fx-page-intro{margin:6px 0 0;max-width:62ch;font-size:15.5px;line-height:1.5;color:var(--muted)}
+#root .fx .ce-wrap{display:grid;gap:24px}
+#root .fx .ce-head{margin-bottom:0}
+#root .fx .ce-bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+#root .fx .ce-head .fx-hrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+#root .fx .ce-tabs{display:flex;flex-wrap:wrap;gap:24px;margin:0;border-bottom:1px solid var(--line)}
+#root .fx .ce-tabs button{position:relative;padding:10px 2px 11px;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;color:var(--muted);font:500 14.5px/1.2 var(--font);cursor:pointer;transition:color var(--t-out,150ms) var(--ease-cinema,ease),border-color var(--t-out,150ms) var(--ease-cinema,ease)}
+#root .fx .ce-tabs button:hover{color:var(--ink)}
+#root .fx .ce-tabs button[aria-selected="true"]{color:var(--ink);font-weight:600;border-bottom-color:var(--osd)}
+#root .fx .ce-thumb{display:block;width:36px;height:54px;flex:none;border-radius:2px;overflow:hidden;background:var(--surface);border:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
+#root .fx .ce-thumb-sm{width:28px;height:42px}
+#root .fx .ce-thumb .dx-p,#root .fx .ce-thumb img{width:100%;height:100%;display:block;object-fit:cover;margin:0;border-radius:0;font-size:0;color:transparent}
+#root .fx .ce-thumb .dx-p *{font-size:0!important;color:transparent!important}
+#root .fx .ce-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:860px){#root .fx .ce-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}}
+#root .fx .ce-card{display:grid;gap:14px;padding:20px 22px;border:1px solid var(--line);border-radius:3px;background:var(--surface);align-content:start}
+#root .fx .ce-card h2{margin:0;font-size:1.1rem;letter-spacing:-.01em}
+#root .fx .ce-card h3{margin:0;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+#root .fx .ce-card-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
+#root .fx .ce-card-head .fx-muted{font-size:13.5px}
+#root .fx .ce-help{margin:0;font-size:14px}
+#root .fx .ce-home-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
+@media(min-width:960px){#root .fx .ce-home-layout{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);column-gap:32px}}
+#root .fx .ce-toggles{list-style:none;margin:0;padding:0;display:grid}
+#root .fx .ce-toggles li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-top:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
+#root .fx .ce-toggles li:first-child{border-top:0;padding-top:4px}
+#root .fx .ce-toggles strong{display:block;font-size:15px;font-weight:600;color:var(--ink)}
+#root .fx .ce-toggles p{margin:3px 0 0;font-size:13.5px;line-height:1.45}
+#root .fx .ce-switch{flex:none;min-width:78px;padding:6px 12px;border:1px solid var(--line);border-radius:3px;background:transparent;color:var(--muted);font:600 12.5px/1.2 var(--font);letter-spacing:.03em;text-transform:uppercase;cursor:pointer;transition:background var(--t-out,150ms) var(--ease-cinema,ease),color var(--t-out,150ms) var(--ease-cinema,ease),border-color var(--t-out,150ms) var(--ease-cinema,ease)}
+#root .fx .ce-switch[aria-checked="true"]{border-color:var(--osd);background:color-mix(in srgb,var(--osd) 14%,transparent);color:var(--osd)}
+#root .fx .ce-aside p{margin:0;font-size:14.5px;line-height:1.55}
+#root .fx .ce-shelf-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start}
+@media(min-width:960px){#root .fx .ce-shelf-layout{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:32px}}
+#root .fx .ce-divider{height:1px;background:var(--line);margin:4px 0}
+#root .fx .ce-shelf-tools{padding-top:6px;align-items:center}
+#root .fx .ce-search-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:3px;background:var(--bg);max-height:320px;overflow-y:auto}
+#root .fx .ce-search-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border-top:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
+#root .fx .ce-search-list li:first-child{border-top:0}
+#root .fx .ce-sr-info{display:flex;align-items:center;gap:10px;min-width:0}
+#root .fx .ce-sr-info img{width:28px;height:42px;object-fit:cover;border-radius:2px;flex:none}
+#root .fx .ce-sr-info b{display:block;font-size:14px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#root .fx .ce-sr-info small{display:block;font-size:12.5px;color:var(--muted)}
+#root .fx .ce-empty-search{margin:4px 0 0;font-size:13.5px}
+#root .fx .ce-shelf-list{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+#root .fx .ce-shelf-item{display:grid;gap:10px;padding:12px;border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:3px;background:var(--bg)}
+#root .fx .ce-shelf-row{display:flex;align-items:center;gap:10px}
+#root .fx .ce-shelf-num{width:22px;font-size:13px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;text-align:center;flex:none}
+#root .fx .ce-shelf-row img,#root .fx .ce-no-poster{width:32px;height:48px;object-fit:cover;border-radius:2px;flex:none;background:var(--surface)}
+#root .fx .ce-shelf-meta{min-width:0;flex:1}
+#root .fx .ce-shelf-meta b{display:block;font-size:14.5px;line-height:1.25}
+#root .fx .ce-shelf-meta small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+#root .fx .ce-shelf-acts{display:flex;align-items:center;gap:6px;flex:none}
+#root .fx .ce-shelf-acts .fx-btn{padding:4px 8px;min-height:28px;font-size:12.5px}
+#root .fx .ce-shelf-note{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:var(--surface);color:var(--ink);font:400 13.5px/1.45 var(--font);resize:vertical}
+#root .fx .ce-shelf-empty{padding:24px 16px;border:1px dashed var(--line);border-radius:3px;text-align:center}
+#root .fx .ce-shelf-empty p{margin:0;font-size:14.5px;line-height:1.55}

@@ -120,7 +120,7 @@ function fxAdmin(CS, o) {
     if (!got.ok) return h + (got.status === 404 ? `<div class="fx-blank"><p class="fx-muted">This page is only for the person who runs the site.</p></div>`
       : `<div class="fx-blank"><p class="fx-muted">The numbers didn’t load. Check your connection and try again.</p><div class="fx-row"><button type="button" class="fx-btn" data-ad-retry>Try again</button></div></div>`);
     const j = got.j, T = j.totals, P = j.people || [];
-    h += '<div class="fx-row"><a class="fx-btn" href="/admin/editorial">Manage editorial</a></div>';
+    h += '<div class="fx-row"><a class="fx-btn" href="/admin/editorial">Manage editorial</a><a class="fx-btn" href="/admin/content" data-app>Site content &amp; Shelf</a></div>';
     if (note) h += `<p class="fx-note bad">${esc(note)}</p>`;
     h += `<section class="fx-big ad-big" dir="ltr">${[[T.members, T.members === 1 ? 'Member' : 'Members'], [T.activeWeek, 'Active this week'], [T.newMonth, 'New this month'], [T.entries, 'Diary entries']]
       .map(([v, l]) => `<div><b data-n="${Math.min(8, num(v).length)}">${num(v)}</b><span>${esc(l)}</span></div>`).join('')}</section>`;

@@ -338,10 +338,12 @@ function fxHome(o) {
     const feed = friends(), discovery = community(source?.club);
     const personal = week?.includes('start-diary') ? '' : week ? `<div class="hm-personal">${week.replaceAll('<h1 ', '<h2 ').replaceAll('</h1>', '</h2>')}</div>` : '';
     const {next,trending} = o.discuss.home();
-    const popular = o.pop?.teaser('friends') || '';
-    const extra = onThisDay(dayHits()) + (o.news?.card() || '');
-    const shelf = `<a data-app class="hm-shelf" href="/discover/shelf"><span>THE SHELF</span><strong>After <em>dark</em></strong><span>Explore the collection →</span></a>`;
-    const left = tail + shelf + (data ? daily(data) : '') + (!wide() ? feed : '') + popular;
+    const hc = typeof fxSiteContent !== 'undefined' ? fxSiteContent.home() : {showShelf: true, showTonight: true, showPopular: true, showOnThisDay: true, showNews: true};
+    const popular = hc.showPopular ? (o.pop?.teaser('friends') || '') : '';
+    const extra = (hc.showOnThisDay ? onThisDay(dayHits()) : '') + (hc.showNews ? (o.news?.card() || '') : '');
+    const shelfHeading = typeof fxSiteContent !== 'undefined' ? fxSiteContent.formatShelfTitle('After dark') : '<strong>After <em>dark</em></strong>';
+    const shelf = hc.showShelf ? `<a data-app class="hm-shelf" href="/discover/shelf"><span>THE SHELF</span>${shelfHeading}<span>Explore the collection →</span></a>` : '';
+    const left = tail + shelf + (hc.showTonight && data ? daily(data) : '') + (!wide() ? feed : '') + popular;
     const right = (feed ? (wide() ? feed : '') : discovery) + personal + next + trending + extra;
     const lower = wide() && left ? `<div class="hm">${left}</div><aside class="hm-side" aria-label="Your week and the club">${right}</aside>`
       : `<div class="hm">${left}${right}</div>`;

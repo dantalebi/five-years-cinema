@@ -68,10 +68,11 @@ function fxClubs(CS, redraw) {
   }
 
   function indexView() {
-    let h = `<header class="fx-head rm-head"><div class="fx-hrow"><h1 class="fx-h1">Cinema Clubs</h1>
+    const sc = typeof fxSiteContent !== 'undefined' ? fxSiteContent.page('clubs', 'Cinema Clubs', 'Persistent communities with recurring screenings, shared film collections, and ongoing conversation.') : {title: 'Cinema Clubs', intro: 'Persistent communities with recurring screenings, shared film collections, and ongoing conversation.'};
+    let h = `<header class="fx-head rm-head"><div class="fx-hrow"><h1 class="fx-h1">${esc(sc.title)}</h1>
       <div class="fx-row"><button type="button" class="fx-btn primary" data-cl-toggle="create">New club</button>
       <button type="button" class="fx-btn" data-cl-toggle="join">Join with invite</button></div></div>
-      <p class="fx-muted">Persistent communities with recurring screenings, shared film collections, and ongoing conversation.</p></header>`;
+      <p class="fx-muted">${esc(sc.intro)}</p></header>`;
     if (err) h += `<p class="fx-note bad" role="alert">${esc(err)}</p>`;
     if (showCreate) {
       h += `<form class="rm-panel" data-cl-create><h2>Start a Cinema Club</h2>

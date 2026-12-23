@@ -579,6 +579,7 @@
   const CE = fxHomeEditor(CloudSync, HM, () => FX?.renderNow(), 'channel');
   const FE = fxHomeEditor(CloudSync, HM, () => FX?.renderNow(), 'in-focus');
   const HE = fxHomeEditor(CloudSync, HM, () => FX?.render());
+  const SCE = typeof fxContentEditor === 'function' ? fxContentEditor(CloudSync, () => FX?.render()) : null;
   // the owner's page: the site's numbers and every account (the server answers only its owner)
   const ADMIN = typeof fxAdmin === 'function' ? fxAdmin(CloudSync, {redraw: () => FX && FX.render(), news: () => NEWS ? NEWS.list() : [], onNews: () => NEWS && NEWS.reload()}) : null;
   const ED = fxEditorial(CloudSync, () => redrawAll(), url => FX ? fxNav.open(url) : location.assign(url));
@@ -587,7 +588,7 @@
     ${corner === null ? '' : `<nav aria-label="Quick actions"><button type="button" data-find-film aria-label="Search films and directors"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><span>Search</span></button><button type="button" data-qlog aria-label="Log a film"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></svg>Log</button></nav>${corner}`}</div>`;
   // ---- addresses: each screen has one (nav.js), so Back steps through the app and any screen can be reloaded or shared ----
   const VIEWS = {'/plan/new': 'build', '/about': 'about', '/admin': 'admin', '/invite': 'invite', '/news': 'news', '/week': 'week', '/diary': 'diary', '/stats': 'stats', '/settings': 'settings', '/plan': 'plan', '/list': 'list'};
-  const pathOf = v => v === 'channel-editor' ? '/admin/editorial/channel' : v === 'focus-editor' ? '/admin/editorial/in-focus' : v === 'home-editor' ? '/admin/editorial/home' : v === 'profile' ? PV.url() : v === 'week' && HM ? '/' : v === 'settings' ? '/settings' + (FX && FX.section() ? '/' + FX.section() : '') : v === 'build' ? '/plan/new' : v === 'friends' ? (FR ? FR.path() : '/activity') : v === 'discover' && DX ? DX.url() : v === 'popular' && POP ? POP.url() : v === 'film' && FP ? FP.url() : v === 'director' && FP ? FP.dirUrl() : '/' + v;
+  const pathOf = v => v === 'content-editor' ? '/admin/content' : v === 'channel-editor' ? '/admin/editorial/channel' : v === 'focus-editor' ? '/admin/editorial/in-focus' : v === 'home-editor' ? '/admin/editorial/home' : v === 'profile' ? PV.url() : v === 'week' && HM ? '/' : v === 'settings' ? '/settings' + (FX && FX.section() ? '/' + FX.section() : '') : v === 'build' ? '/plan/new' : v === 'friends' ? (FR ? FR.path() : '/activity') : v === 'discover' && DX ? DX.url() : v === 'popular' && POP ? POP.url() : v === 'film' && FP ? FP.url() : v === 'director' && FP ? FP.dirUrl() : '/' + v;
   // Only the route adapter belongs to the shell. Load art and the viewer on entry.
   let shelfGeneration=0, closeShelf, shelfError='';
   const shelfTab={
@@ -603,11 +604,19 @@
     const current=shelfGeneration;
     try{
       if(slug&&!/^[0-9]{1,12}-[a-z0-9-]{1,60}$/.test(slug))throw Error();
-      const [viewer,catalogue,article]=await Promise.all([
-        import('/shelf.js'),fxCat.load(),slug?CloudSync.editorial('/'+slug):null
+      const [viewer,catalogue,article,sc]=await Promise.all([
+        import('/shelf.js'),fxCat.load(),slug?CloudSync.editorial('/'+slug):null,
+        !slug&&typeof fxSiteContent!=='undefined'?fxSiteContent.ready():null
       ]);
       if(current!==shelfGeneration||FX?.view()!=='shelf')return;
-      const item=slug?(article?.ok&&article.j.item):viewer.programme;
+      const prog=viewer.programme;
+      const liveShelf=!slug&&sc&&sc.shelf?sc.shelf:null;
+      const item=slug?(article?.ok&&article.j.item):{
+        ...prog,
+        title:(liveShelf?.title||'').trim()||prog.title,
+        introduction:(liveShelf?.introduction||'').trim()||prog.introduction,
+        films:liveShelf?.films?.length?liveShelf.films:prog.films
+      };
       if(!item?.films?.length)throw Error();
       const library={};
       const films=item.films.filter(({tm})=>{
@@ -650,6 +659,7 @@
     else if (p === '/editorial' || p.startsWith('/editorial/')) { ED.openPublic(p, u.searchParams); v = 'editorial'; }
     else if (p === '/admin/editorial/channel') { CE.open(); v = 'channel-editor'; }
     else if (p === '/admin/editorial/in-focus') { FE.open(); v = 'focus-editor'; }
+    else if (p === '/admin/content' && SCE) { SCE.open(); v = 'content-editor'; }
     else if (p === '/admin/editorial/home') { HE.open(); v = 'home-editor'; }
     else if (p === '/admin/editorial' || p.startsWith('/admin/editorial/')) { ED.openAdmin(p, u.searchParams); v = 'editorial-admin'; }
     else if (p === '/guest-picks' || p.startsWith('/guest-picks/')) { ED.openGuest(p, u.searchParams); v = 'guest-picks'; }
@@ -811,7 +821,7 @@
     // Avoid starting Home's editorial and social requests on unrelated deep links.
     let mounting=/^\/(?:film|discover)(?:\/|$)/.test(location.pathname);
     FX = mountFocus(root, D, S, {posters: Posters, settings: CloudSync, letterboxd: LBX, list: kind === 'list' ? listAdapter() : null, plan: {reset, own: kind === 'own'},
-      tabs: [FR, PM, DX, shelfTab, CT, RM, CL, FP && FP.film, FP && FP.director, STATS, planner(true), ABOUT, PV, POP, ADMIN, ED.admin, HE, FE, CE, ED.guest, ED.public, INV, NEWS && NEWS.tab].filter(Boolean), tabsFirst: !!FR, settingsGear: true, noLang: true, quickLog: true, startView: 'week', settingsExtra: planSettings,
+      tabs: [FR, PM, DX, shelfTab, CT, RM, CL, FP && FP.film, FP && FP.director, STATS, planner(true), ABOUT, PV, POP, ADMIN, SCE, ED.admin, HE, FE, CE, ED.guest, ED.public, INV, NEWS && NEWS.tab].filter(Boolean), tabsFirst: !!FR, settingsGear: true, noLang: true, quickLog: true, startView: 'week', settingsExtra: planSettings,
       fullView: PM ? 'plan' : '', filmHref: fxNav.film, diaryNav, accountUI: AC ? where => AC.ui(where, () => FX && FX.render()) : null,
       primaryNav: [
         ['week','Home','M3 10 12 3l9 7v11h-6v-7H9v7H3z'],
@@ -845,7 +855,8 @@
     }
     mounting=false;
     route(location.pathname + location.search, 'init');
-    root.addEventListener('input', e => { if (FR) FR.input(e.target); if (LISTS) LISTS.input(e.target); });
+    if (typeof fxSiteContent !== 'undefined') fxSiteContent.load(() => FX && FX.render());
+    root.addEventListener('input', e => { if (FR) FR.input(e.target); if (LISTS) LISTS.input(e.target); if (SCE && FX && FX.view() === 'content-editor') SCE.input(e.target); });
     root.addEventListener('change', e => { if (LISTS && e.target.matches && e.target.matches('input[type=checkbox][data-ls-f]')) LISTS.input(e.target); });
     root.addEventListener('submit', e => { const f = e.target.closest('form'); if (f && LISTS && LISTS.submit(f)) e.preventDefault(); });
     root.addEventListener('toggle', e => { if (FR && e.target.matches && e.target.matches('details.fx-wl')) FR.wlOpen(e.target.open); }, true);

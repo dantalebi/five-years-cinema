@@ -199,8 +199,9 @@ function fxDiscover(o) {
     return `<p class="fx-muted dx-wait">Loading the catalog…</p>`;
   }
   function home() {
-    return `<header class="fx-head dx-head"><div class="fx-hrow"><h1 class="fx-h1">Discover</h1></div>
-      <p class="dx-lede">${num(C.films.length)} films, from the silent era to now.</p></header>${search()}<div class="dx-dyn">${homeBody()}</div>`;
+    const sc = typeof fxSiteContent !== 'undefined' ? fxSiteContent.page('discover', 'Discover') : {title: 'Discover', intro: ''};
+    return `<header class="fx-head dx-head"><div class="fx-hrow"><h1 class="fx-h1">${esc(sc.title)}</h1></div>
+      <p class="dx-lede">${sc.intro ? esc(sc.intro) : num(C.films.length) + ' films, from the silent era to now.'}</p></header>${search()}<div class="dx-dyn">${homeBody()}</div>`;
   }
   const gurl = g => '/discover/' + (g.kind === 'period' ? 'era' : 'movement') + '/' + g.id;
   let edition, loading, feature, directory, limit=60;
@@ -230,7 +231,7 @@ function fxDiscover(o) {
     }
     feature=edition===undefined ? null : InFocus.resolve(C,edition) || InFocus.resolve(C,InFocus.automatic(C));
     return `<section class="dx-layer"><small class="hm-kicker">Curated discovery</small>
-      <p><a class="fx-link" href="/discover/shelf">The Shelf · After dark →</a></p>
+      <p><a class="fx-link" href="/discover/shelf">The Shelf · ${esc(typeof fxSiteContent !== 'undefined' ? fxSiteContent.shelfTitle('After dark') : 'After dark')} →</a></p>
       <div class="dx-sh"><h2>In Focus</h2>${CloudSync.me()?.owner ? link('/admin/editorial/in-focus','Curate In Focus','fx-link') : ''}</div>
       <div data-focus-slot>${feature ? InFocus.render(feature,o.home) : '<p role="status">Loading In Focus…</p>'}</div>
       ${Programmes.available() ? link('/discover?section=series','Four in Focus · Browse the programmes →','fx-link') : ''}</section>`;

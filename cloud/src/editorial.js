@@ -96,7 +96,8 @@ function fxEditorial(CS, redraw, navigate) {
         article(result.j.item) + '</div>';
     }
     document.title = ['Editorial', site].filter(Boolean).join(' – ');
-    let html = `<div class="ed-wrap"><header class="fx-head"><h1 class="fx-h1">${detail && result?.status === 404 ? 'Editorial feature unavailable' : 'Editorial'}</h1></header>`;
+    const scEd = typeof fxSiteContent !== 'undefined' ? fxSiteContent.page('editorial', 'Editorial') : {title: 'Editorial', intro: ''};
+    let html = `<div class="ed-wrap"><header class="fx-head"><h1 class="fx-h1">${detail && result?.status === 404 ? 'Editorial feature unavailable' : esc(scEd.title)}</h1>${!detail && scEd.intro ? `<p class="fx-page-intro">${esc(scEd.intro)}</p>` : ''}</header>`;
     if (!result) return html + '<p role="status">Loading editorial…</p></div>';
     if (!result.ok) return html + `<p class="fx-muted">${result.status === 404 ? 'This feature is unavailable.' : 'Editorial could not load. Reload to try again.'}</p><a class="fx-link" href="/editorial">Browse editorial</a></div>`;
     html += `<nav class="ed-types" aria-label="Editorial types">${[['', 'All'], ...Object.entries(labels)].map(([key, title]) => `<a href="/editorial${key ? '?type=' + key : ''}"${type === key ? ' aria-current="page"' : ''}>${title}</a>`).join('')}</nav>`;
@@ -185,7 +186,7 @@ function fxEditorial(CS, redraw, navigate) {
     if (pending) heading += '<p class="fx-muted" role="status">Saving…</p>';
     if (!target) {
       const list = result.j.items.map(item => `<li><a href="${rootPath}/${item.id}" dir="auto">${esc(item.title)}</a> <span>${guest ? '' : labels[item.type] + ' · '}${states[item.status]}</span></li>`).join('');
-      return heading + `<div class="fx-row"><a class="fx-btn primary" href="${rootPath}/new">${guest ? 'New selection' : 'New draft'}</a>${guest ? '' : '<a class="fx-btn" href="/admin/editorial/home">Curate Home</a><a class="fx-btn" href="/discover/shelf">Preview The Shelf</a><a class="fx-btn" href="/admin/editorial/channel">Curate Today’s Channel</a><a class="fx-btn" href="/admin/editorial/in-focus">Curate In Focus</a>'}<a class="fx-btn" href="/editorial${guest ? '?type=guest-picks' : ''}">View published ${guest ? 'selections' : 'editorial'}</a></div>
+      return heading + `<div class="fx-row"><a class="fx-btn primary" href="${rootPath}/new">${guest ? 'New selection' : 'New draft'}</a>${guest ? '' : '<a class="fx-btn" href="/admin/editorial/home">Curate Home</a><a class="fx-btn" href="/admin/content" data-app>Site content &amp; Shelf</a><a class="fx-btn" href="/discover/shelf">Preview The Shelf</a><a class="fx-btn" href="/admin/editorial/channel">Curate Today’s Channel</a><a class="fx-btn" href="/admin/editorial/in-focus">Curate In Focus</a>'}<a class="fx-btn" href="/editorial${guest ? '?type=guest-picks' : ''}">View published ${guest ? 'selections' : 'editorial'}</a></div>
         ${guest ? '' : `<nav class="ed-types" aria-label="Publication status">${[['', 'All'], ...Object.entries(states)].map(([key, label]) => `<a href="${rootPath}${key ? '?status=' + key : ''}"${status === key ? ' aria-current="page"' : ''}>${label}</a>`).join('')}</nav>`}
         ${list ? `<ul class="ed-admin-list">${list}</ul>` : `<p class="fx-muted ed-empty">${guest ? 'You have no selections yet.' : 'No editorial items in this view.'}</p>`}${pagination(rootPath, offset, result.j.more, status ? 'status=' + status : '')}</div>`;
     }
