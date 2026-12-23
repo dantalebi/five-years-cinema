@@ -381,11 +381,30 @@ function fxDiscover(o) {
       <small>No. ${first.cn[0]} in the 2022 Sight and Sound critics’ poll</small></p>` : '';
     return start+(connections.length ? `<nav class="dx-related" aria-label="${heading}"><b>${heading}</b>${connections.join('')}</nav>` : '');
   }
+  let viewMode = 'grid';
+  try { if (sessionStorage.getItem('tvc15:dx-view') === 'list') viewMode = 'list'; } catch {}
+  function filmRow(f, mk) {
+    const dir = (f.d || []).map(i => C.dirs[i]).filter(Boolean).join(', ');
+    const country = (f.c || []).slice(0, 2).map(i => C.cnames[i]).filter(Boolean).join(' · ');
+    const seen = mk.seen(f), wl = mk.wl(f);
+    const badge = seen ? '<span class="dx-fstat seen">Seen</span>' : wl ? '<span class="dx-fstat wl">Watchlist</span>' : '';
+    const bits = [f.y || '', country, f.rt ? U.hm(f.rt) : ''].filter(Boolean);
+    return `<li><a class="dx-frow" href="${esc(fxNav.film(f))}" data-app>
+      <span class="dx-fthumb">${U.poster(f, 'w92')}</span>
+      <span class="dx-fmain"><b dir="auto">${esc(f.t)}</b>${dir ? `<small>${esc(dir)}</small>` : ''}</span>
+      <span class="dx-fmeta">${bits.map(b => `<span>${esc(String(b))}</span>`).join('')}</span>
+      ${badge}
+    </a></li>`;
+  }
   function tools() {
     const R = compute(), nf = DIMS.filter(d => st.f[d] != null).length;
     let h = context(R,nf)+`<div class="dx-bar"><button type="button" class="dx-fbtn" data-dx-filters aria-expanded="${st.fOpen}">Filters${nf ? `<span>${nf}</span>` : ''}</button>
       <label class="dx-sort"><span>Sort by</span><select data-dx-sort aria-label="Sort by">${SORTS.map(([k, n]) => `<option value="${k}"${st.sort === k ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-      ${st.sort === 'shuffle' ? '<button type="button" class="fx-link" data-dx-shuffle>Shuffle again</button>' : ''}</div>
+      ${st.sort === 'shuffle' ? '<button type="button" class="fx-link" data-dx-shuffle>Shuffle again</button>' : ''}
+      <div class="dx-vtoggle" role="group" aria-label="Results layout">
+        <button type="button" data-dx-view="grid" aria-pressed="${viewMode === 'grid'}" title="Poster grid"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="5" height="5" rx=".75"/><rect x="9.5" y="1.5" width="5" height="5" rx=".75"/><rect x="1.5" y="9.5" width="5" height="5" rx=".75"/><rect x="9.5" y="9.5" width="5" height="5" rx=".75"/></svg><span>Grid</span></button>
+        <button type="button" data-dx-view="list" aria-pressed="${viewMode === 'list'}" title="Editorial list"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M2 8h12M2 12.5h12"/></svg><span>List</span></button>
+      </div></div>
       <div class="dx-hides"><button type="button" class="dx-tog" data-dx-hide="s" aria-pressed="${R.hs}">Hide watched</button><button type="button" class="dx-tog" data-dx-hide="w" aria-pressed="${R.hw}">Hide watchlist</button></div>`;
     if (st.fOpen) h += panel(R);
     const chips = DIMS.filter(d => st.f[d] != null).map(d => `<button type="button" class="fx-chip" data-dx-rm="${d}" aria-label="Remove filter: ${esc(label(d, st.f[d]))}">${esc(label(d, st.f[d]))}<i aria-hidden="true">×</i></button>`);
@@ -394,7 +413,9 @@ function fxDiscover(o) {
     h += `<p class="dx-count"><b>${filmsN(R.list.length)}</b>${hid.length ? `<span>, ${hid.join(' and ')} hidden</span>` : ''}</p>`;
     if (!R.list.length && st.q && !DIMS.some(d => st.f[d] != null) && !R.hidS && !R.hidW) h += `<p class="fx-muted dx-none">Nothing in the catalog matches “${esc(st.q)}”.</p>`;
     else if (!R.list.length) h += `<div class="fx-blank"><p class="fx-muted dx-none">Nothing matches all of these. Remove a filter${R.hs || R.hw ? ' or show the films you’ve hidden' : ''} to see more.</p></div>`;
-    else h += `<ul class="dx-grid">${R.list.slice(0, st.n).map(f => U.cell(f, R.mk)).join('')}</ul>`;
+    else h += viewMode === 'list'
+      ? `<ul class="dx-flist">${R.list.slice(0, st.n).map(f => filmRow(f, R.mk)).join('')}</ul>`
+      : `<ul class="dx-grid">${R.list.slice(0, st.n).map(f => U.cell(f, R.mk)).join('')}</ul>`;
     if (R.list.length > st.n) h += `<div class="dx-more"><button type="button" class="fx-btn" data-dx-more>Show more</button><span class="fx-muted">${num(st.n)} of ${num(R.list.length)}</span></div>`;
     return h + beyond(R);
   }
@@ -461,6 +482,14 @@ function fxDiscover(o) {
       if (b.hasAttribute('data-dx-filters')) { st.fOpen = !st.fOpen; partial(); return true; }
       if (b.hasAttribute('data-dx-more')) { st.n += PAGE * 2; partial(); keep(); return true; }
       if (b.hasAttribute('data-dx-shuffle')) { st.seed = (st.seed * 7 + 13) % 100003; partial(); return true; }
+      if (d.dxView && (d.dxView === 'grid' || d.dxView === 'list')) {
+        if (viewMode !== d.dxView) {
+          viewMode = d.dxView;
+          try { sessionStorage.setItem('tvc15:dx-view', viewMode); } catch {}
+          partial();
+        }
+        return true;
+      }
       if (b.hasAttribute('data-makers-more')) {
         const list=root.querySelector('[data-directory]'), previous=limit;
         limit+=60;
