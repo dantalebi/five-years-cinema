@@ -10,6 +10,8 @@
   --display:"Archivo", "Vazirmatn", system-ui, sans-serif;
   --emoji:"TVC Color Emoji","Noto Emoji";
   --text:"Archivo", "Vazirmatn", var(--emoji), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+  --ease-cinema:cubic-bezier(.22,.74,.22,1);
+  --t-fast:150ms; --t-in:210ms; --t-out:150ms;
   color-scheme:light;
 }
 :root[data-palette=dark]{
@@ -233,9 +235,16 @@ html{scroll-padding-top:70px}
 .rc-shelf .dx-row li {align-self:start}
 .ed-wrap { max-width: 62rem; margin-inline: auto; overflow-wrap: anywhere; }
 .ed-wrap :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-.ed-types { display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding-block: .75rem; border-block: 1px solid var(--line); }
-.ed-types a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none; }
-.ed-types [aria-current="page"] { font-weight: 700; text-decoration: underline; text-underline-offset: .35em; }
+.ed-types { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; padding-block: .5rem; border-block: 1px solid var(--line); }
+.ed-types a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--muted); font-weight: 500; text-decoration: none; transition: color var(--t-fast) var(--ease-cinema); }
+.ed-types a:hover { color: var(--osd); }
+.ed-types [aria-current="page"] { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--osd); text-decoration-thickness: 1.5px; text-underline-offset: .38em; }
+.ed-index a { color: inherit; text-decoration: none; }
+.ed-index a:hover h2 { color: var(--osd); }
+@keyframes fx-view-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+:root:not([data-motion=reduced]) #root .fx > :not(.cinema-nav):not(.primary-nav):not(.fx-sheetwrap) { animation: fx-view-in var(--t-in) var(--ease-cinema) both; }
+:root[data-motion=reduced] *, :root[data-motion=reduced] *::before, :root[data-motion=reduced] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion=standard]) *, :root:not([data-motion=standard]) *::before, :root:not([data-motion=standard]) *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
 .ed-by { color: var(--muted); font-size: .9rem; }
 .ed-by time { margin-inline-start: .55rem; }
 .ed-empty, .ed-pagination { margin-block: 1.5rem; }

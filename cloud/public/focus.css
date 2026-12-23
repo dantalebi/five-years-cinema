@@ -327,9 +327,9 @@ a.fx-btn{display:inline-block; text-decoration:none}
 html.fx-lock, html.fx-lock body{overflow:hidden}
 .fx-sheetwrap{position:fixed; inset:0; z-index:1000}
 .fx-sheetwrap[hidden]{display:none}
-.fx-scrim{position:absolute; inset:0; background:rgba(6,8,12,.52); transition:opacity .22s ease-out}
-.fx.fx-sheet{position:absolute; left:0; right:0; bottom:0; top:max(26px, calc(env(safe-area-inset-top, 0px) + 10px)); max-width:none; margin:0; padding:0; gap:0; display:flex; flex-direction:column; background:var(--bg); border-radius:16px 16px 0 0; box-shadow:0 -12px 48px rgba(0,0,0,.28); overflow:hidden; transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-@media (min-width:720px){ .fx.fx-sheet{top:5vh; bottom:5vh; width:600px; max-width:calc(100% - 32px); margin-inline:auto; border-radius:16px; transition:transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s ease-out} }
+.fx-scrim{position:absolute; inset:0; background:rgba(6,8,12,.52); transition:opacity var(--t-in, 210ms) var(--ease-cinema, ease-out)}
+.fx.fx-sheet{position:absolute; left:0; right:0; bottom:0; top:max(26px, calc(env(safe-area-inset-top, 0px) + 10px)); max-width:none; margin:0; padding:0; gap:0; display:flex; flex-direction:column; background:var(--bg); border-radius:16px 16px 0 0; box-shadow:0 -12px 48px rgba(0,0,0,.28); overflow:hidden; transition:transform var(--t-in, 210ms) var(--ease-cinema, cubic-bezier(.22,.74,.22,1)), opacity var(--t-in, 210ms) var(--ease-cinema, ease-out)}
+@media (min-width:720px){ .fx.fx-sheet{top:5vh; bottom:5vh; width:600px; max-width:calc(100% - 32px); margin-inline:auto; border-radius:16px; transition:transform var(--t-in, 210ms) var(--ease-cinema, cubic-bezier(.22,.74,.22,1)), opacity var(--t-in, 210ms) var(--ease-cinema, ease-out)} }
 /* opening and closing: the sheet slides between these two states, and turns back if you change your mind half way */
 .fx-sheetwrap.out{pointer-events:none}
 .fx-sheetwrap.out .fx-scrim{opacity:0}
@@ -1830,8 +1830,9 @@ a.fx-pg:active{transform:scale(.97)}
 .au-eye{all:unset; position:absolute; inset-inline-end:4px; top:50%; transform:translateY(-50%); min-width:48px; min-height:32px; display:grid; place-items:center; border-radius:6px;
   font-size:13.5px; font-weight:600; color:var(--muted); cursor:pointer}
 .au-eye:hover{color:var(--ink)} .au-eye:focus-visible{outline:2px solid var(--osd); outline-offset:1px}
-.fx-offline{position:fixed; top:10px; left:50%; transform:translateX(-50%); z-index:1000; max-width:calc(100% - 32px); box-sizing:border-box; padding:8px 14px; border-radius:10px;
-  background:var(--ink, #14211f); color:var(--bg, #fff); font:600 14px/1.35 var(--sans, system-ui, sans-serif); text-align:center; box-shadow:0 4px 18px rgba(0,0,0,.18)}
+.fx-offline{position:fixed; bottom:max(18px, calc(env(safe-area-inset-bottom, 0px) + 14px)); left:50%; transform:translateX(-50%); z-index:950; max-width:min(520px, calc(100% - 32px)); box-sizing:border-box; padding:9px 16px; border-radius:10px;
+  background:var(--ink, #14211f); color:var(--bg, #fff); font:550 13.5px/1.35 var(--sans, system-ui, sans-serif); text-align:center; box-shadow:0 6px 24px rgba(0,0,0,.18); transition:opacity var(--t-in, 210ms) var(--ease-cinema, ease-out), transform var(--t-in, 210ms) var(--ease-cinema, ease-out)}
+@media (max-width:999px){ .fx-offline{bottom:calc(84px + env(safe-area-inset-bottom, 0px))} }
 .fx-offline[hidden]{display:none}
 .ac-help dl{margin:6px 0 0}
 .ac-help dt{font-weight:650; margin-top:12px}
