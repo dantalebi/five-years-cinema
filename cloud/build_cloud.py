@@ -8,7 +8,7 @@ stage = tempfile.TemporaryDirectory(dir=HERE)
 OUT = stage.name + '/'
 
 # One ordered list drives the HTML, the output assets and offline shell.
-scripts = ('config.js', 'brand.js', 'store.js', 'posters.js', 'fxcal.js', 'focus.js', 'diary.js', 'fxlb.js', 'play.js', 'statistics.js', 'wrapped.js', 'share.js', 'fxlist.js', 'cloudsync.js', 'nav.js', 'catalog.js', 'atlas.js', 'geography.js', 'programmes.js', 'recommender.js', 'recommendations.js', 'personal.js', 'first-take.js', 'friends.js', 'search.js', 'discuss.js', 'rooms.js', 'home.js', 'in-focus.js', 'home-editor.js', 'lists.js', 'popular.js', 'admin.js', 'editorial.js', 'invites.js', 'news.js', 'planmap.js', 'discover.js', 'filmpage.js', 'planner.js', 'avatar.js', 'account.js', 'cloud.js')
+scripts = ('config.js', 'brand.js', 'store.js', 'posters.js', 'fxcal.js', 'focus.js', 'diary.js', 'fxlb.js', 'play.js', 'statistics.js', 'wrapped.js', 'share.js', 'fxlist.js', 'cloudsync.js', 'nav.js', 'catalog.js', 'atlas.js', 'geography.js', 'programmes.js', 'recommender.js', 'recommendations.js', 'personal.js', 'first-take.js', 'friends.js', 'search.js', 'discuss.js', 'rooms.js', 'clubs.js', 'home.js', 'in-focus.js', 'home-editor.js', 'lists.js', 'popular.js', 'admin.js', 'editorial.js', 'invites.js', 'news.js', 'planmap.js', 'discover.js', 'filmpage.js', 'planner.js', 'avatar.js', 'account.js', 'cloud.js')
 for f in (*scripts[1:], 'theme.js', 'app.css', 'focus.css', 'sample-plan.json'):
     shared = SRC + f
     shutil.copy(shared if os.path.isfile(shared) else HERE + 'src/' + f, OUT + f)
@@ -97,7 +97,7 @@ json.dump(man, open(OUT + 'manifest.webmanifest', 'w'), ensure_ascii=False, inde
 
 # Cloudflare Pages: headers for every file
 # every screen has an address (nav.js); all of them are the same page
-APP_PATHS = ['/discuss', '/discuss/*', '/rooms', '/rooms/*', '/u/*', '/plan/*', '/film/*', '/director/*', '/discover', '/discover/*', '/popular', '/popular/*', '/admin', '/admin/editorial', '/admin/editorial/*', '/editorial', '/editorial/*', '/guest-picks', '/guest-picks/*', '/invite', '/news', '/join/*', '/reset/*', '/verify-email/*', '/forgot', '/activity', '/activity/*', '/week', '/diary', '/stats', '/settings', '/settings/*', '/plan', '/list', '/about']
+APP_PATHS = ['/discuss', '/discuss/*', '/rooms', '/rooms/*', '/clubs', '/clubs/*', '/u/*', '/plan/*', '/film/*', '/director/*', '/discover', '/discover/*', '/popular', '/popular/*', '/admin', '/admin/editorial', '/admin/editorial/*', '/editorial', '/editorial/*', '/guest-picks', '/guest-picks/*', '/invite', '/news', '/join/*', '/reset/*', '/verify-email/*', '/forgot', '/activity', '/activity/*', '/week', '/diary', '/stats', '/settings', '/settings/*', '/plan', '/list', '/about']
 # (an exact path rewritten to /index.html gets redirected to / by Pages' pretty URLs, so those go to / itself)
 open(OUT + '_redirects', 'w').write(''.join(f'{p}  {"/index.html" if p.endswith("*") else "/"}  200\n' for p in APP_PATHS))
 open(OUT + '_headers', 'w').write(f'''/*
