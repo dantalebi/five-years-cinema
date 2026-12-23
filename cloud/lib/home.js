@@ -1,4 +1,5 @@
 import {shelfRoutes} from './shelf.js';
+import {contentRoutes} from './content.js';
 // Home is one versioned setting. Keep the last published projection separate from the
 // editable draft, including during replacement. Never return the setting to readers.
 const key = 'home-programme';
@@ -65,6 +66,7 @@ async function community(db, uid) {
 
 export function homeRoutes({on, admin, auth, json, fail, body, throttled, text, catalogue, filmSelection, columns, stored}) {
   shelfRoutes({on,admin,auth,json,fail,body,throttled,text,catalogue,checkImage});
+  contentRoutes({on,admin,auth,json,fail,body,throttled,text,catalogue});
   const channelKey = 'today-channel';
   async function active(db, setting) {
     const {live} = await load(db,setting);
