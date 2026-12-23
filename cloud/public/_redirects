@@ -2,6 +2,8 @@
 /discuss/*  /index.html  200
 /rooms  /  200
 /rooms/*  /index.html  200
+/clubs  /  200
+/clubs/*  /index.html  200
 /u/*  /index.html  200
 /plan/*  /index.html  200
 /film/*  /index.html  200
