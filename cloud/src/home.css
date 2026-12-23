@@ -368,3 +368,77 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
 .hm-shelf span:first-child{grid-column:1/-1;font-size:11px;letter-spacing:.14em}
 .hm-shelf:hover span:last-child{text-decoration:underline}
 @media(max-width:540px){.hm-shelf{grid-template-columns:1fr}}
+
+/* === MASTER SHELL UNIFICATION ===
+   One rock-solid 1232px editorial grid, pixel-locked masthead, and unified left axis across every screen. */
+:root{
+  --edge:max(clamp(20px,5.5vw,88px),env(safe-area-inset-left),env(safe-area-inset-right));
+  --pause:clamp(76px,9vw,140px);
+  --beat:clamp(28px,3.2vw,48px);
+}
+#root .fx.fx-app{
+  max-width:calc(1232px + 2 * var(--edge));
+  padding-inline:var(--edge);
+  grid-template-columns:minmax(0,1fr);
+}
+#root .fx.fx-app > .cinema-nav,
+#root .fx.fx-app.fx-withbd > .fx-topbar.cinema-nav:not(.fx-hero){
+  width:100%;
+  justify-self:stretch;
+  min-height:clamp(76px,6.6vw,104px);
+  padding-block:0;
+  box-shadow:inset 0 -1px var(--line);
+  border-bottom:0;
+  background:var(--bg);
+}
+#root .fx.fx-app .cinema-nav .fx-word{height:18px;width:auto}
+@media(min-width:1000px){
+  #root .fx.fx-app > .cinema-nav{width:100%}
+  #root .fx.fx-app .primary-nav button{font:500 15px/1.3 var(--text)}
+  :root:not([data-palette=dark]) .fx .cinema-nav button[data-qlog]{color:var(--osd)}
+}
+@media(max-width:999px){
+  #root .fx.fx-app > .primary-nav{background:var(--bg);backdrop-filter:none;border:1px solid var(--line);box-shadow:none}
+}
+@media(max-width:720px){
+  #root .fx.fx-app > .cinema-nav,
+  #root .fx.fx-app.fx-withbd > .fx-topbar.cinema-nav:not(.fx-hero){min-height:66px}
+  #root .fx.fx-app .cinema-nav .fx-word{height:14px}
+}
+/* Keep reading/form screens comfortable WITHOUT shifting the left visual axis away from TVC15 */
+#root .fx.fx-app:is([data-screen=discuss],[data-screen=friends],[data-screen=settings],[data-screen=about],[data-screen=news],[data-screen=invite],[data-screen=list]) > :not(.cinema-nav,.primary-nav),
+#root .fx.fx-app[data-screen=diary]:not(:has(.fx-dgrid)) > :not(.cinema-nav,.primary-nav){
+  max-width:min(820px,100%);
+  justify-self:start;
+}
+#root .fx.fx-app:not([data-screen=week]) > header.fx-head,
+#root .fx.fx-app:not([data-screen=week]) > .ed-wrap > header.fx-head{
+  padding-top:clamp(24px,3.2vw,44px);
+}
+/* Unified non-stretched architectural display heading across all inner screens (Editorial keeps Cormorant Garamond) */
+#root .fx[dir="ltr"] .fx-h1{
+  font-family:var(--display);
+  font-size:clamp(2.35rem,4.2vw,3.5rem);
+  line-height:1.04;
+  font-weight:600;
+  font-stretch:100%;
+  letter-spacing:-0.04em;
+}
+#root .fx[data-screen=editorial][dir="ltr"] .fx-h1,
+#root .fx .ed-wrap .fx-h1{
+  font-family:"Cormorant Garamond","Vazirmatn",Georgia,serif;
+  font-size:clamp(2.6rem,4.8vw,3.8rem);
+  line-height:1.02;
+  font-weight:500;
+  font-stretch:normal;
+  letter-spacing:-0.035em;
+}
+/* Keep Discover search input refined within the 1232px editorial frame */
+#root .fx.fx-app[data-screen=discover] .dx-search,
+#root .fx.fx-app[data-screen=discover] input[type=search]{
+  max-width:680px;
+}
+
+/* Align Editorial index and article wrappers to the exact 1232px left axis while keeping essay prose readable */
+#root .fx.fx-app .ed-wrap{max-width:100%;width:100%;margin-inline:0}
+#root .fx.fx-app .ed-article{max-width:min(820px,100%);margin-inline:0}
