@@ -659,10 +659,49 @@ function mountFocus(root, D, S, opts) {
   }
   function tabbar() {
     if (opts.primaryNav) {
-      const active = ({friends:'discuss',stats:'diary',popular:'discover',director:'discover',film:'discover',settings:'profile',list:'week',plan:'week',build:'week'})[view] || view;
+      const active = ({friends:'discuss',rooms:'discuss',clubs:'discuss',stats:'diary',popular:'discover',director:'discover',film:'discover',settings:'profile',list:'week',plan:'week',build:'week'})[view] || view;
       const dot = (opts.tabs || []).find(x=>x.id==='friends')?.dot?.();
-      return `<nav class="fx-tabbar primary-nav" aria-label="Main"><div>${opts.primaryNav.map(([id,label,path])=>
-        `<button type="button" data-nav="${id}" aria-current="${active===id?'page':'false'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${label}${id==='discuss' && dot?'<i class="fx-ndot" aria-label="New activity"></i>':''}</button>`).join('')}</div></nav>`;
+      const mega = {
+        discover: `<div class="nav-mega" role="region" aria-label="Discover menu">
+          <div class="nav-mega-col"><h4>Curated</h4>
+            <a href="/discover/shelf"><span>The Shelf</span><small>Box sets</small></a>
+            <a href="/discover?section=series"><span>Four in Focus</span><small>5 programmes</small></a>
+            <a href="/discover/collection/gems"><span>Hidden Gems</span><small>2,240 films</small></a>
+            <a href="/discover?section=you"><span>For You</span><small>Personalised</small></a>
+          </div>
+          <div class="nav-mega-col"><h4>Movements &amp; Eras</h4>
+            <a href="/discover/movement/iranian-new-wave"><span>Iranian New Wave</span><small>1969–2000</small></a>
+            <a href="/discover/movement/taiwan-new-cinema"><span>Taiwan New Cinema</span><small>1982–1996</small></a>
+            <a href="/discover/movement/french-new-wave"><span>French New Wave</span><small>1958–1967</small></a>
+            <a href="/discover/movement/slow-cinema"><span>Slow Cinema</span><small>1980–now</small></a>
+          </div>
+          <div class="nav-mega-col"><h4>Open Archive</h4>
+            <a href="/discover"><span>Collections</span><small>9 doors</small></a>
+            <a href="/discover?section=countries"><span>World Cinema</span><small>153 countries</small></a>
+            <a href="/discover?section=makers"><span>Filmmakers</span><small>4,308</small></a>
+            <a href="/discover/all"><span>Browse all films →</span></a>
+          </div>
+        </div>`,
+        discuss: `<div class="nav-mega nav-mega-sm" role="region" aria-label="Community menu">
+          <div class="nav-mega-col"><h4>Town Square</h4>
+            <a href="/discuss"><span>Discussions</span><small>Latest &amp; trending</small></a>
+            <a href="/discuss?screenings=1"><span>Screenings</span><small>Cinémathèque</small></a>
+            <a href="/activity/people"><span>Members</span><small>Directory</small></a>
+          </div>
+          <div class="nav-mega-col"><h4>Gatherings</h4>
+            <a href="/clubs"><span>Cinema Clubs</span><small>Ongoing clubs</small></a>
+            <a href="/rooms"><span>Film Rooms</span><small>Private vote</small></a>
+          </div>
+          <div class="nav-mega-col"><h4>Your Circle</h4>
+            <a href="/activity"><span>Friends’ activity</span></a>
+            <a href="/activity/tonight"><span>Film Picker</span><small>Filter tonight</small></a>
+          </div>
+        </div>`,
+      };
+      return `<nav class="fx-tabbar primary-nav" aria-label="Main"><div>${opts.primaryNav.map(([id,label,path])=>{
+        const btn = `<button type="button" data-nav="${id}" aria-current="${active===id?'page':'false'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${label}${id==='discuss' && dot?'<i class="fx-ndot" aria-label="New activity"></i>':''}</button>`;
+        return mega[id] ? `<div class="nav-item has-mega">${btn}${mega[id]}</div>` : btn;
+      }).join('')}</div></nav>`;
     }
     const t = T(), b = (v, label, extra) => `<button type="button" data-nav="${v}" aria-current="${view === v ? 'page' : 'false'}">${label}${extra || ''}</button>`;
     // a tab with {end: true} sits after Diary; with settingsGear, Settings is a gear at the top instead of a tab

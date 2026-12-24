@@ -3442,3 +3442,104 @@ html{scrollbar-gutter:stable}
 #root .fx [data-focus-slot]{min-height:280px}
 #root .fx .ed-loading{min-height:200px;padding-top:16px}
 #root .fx .ct-loading{min-height:160px;align-content:center}
+
+/* Flagship Slice 1: Hover Mega-Menu, Grounded Dark Footer, Flagship Welcome & Back-to-Top */
+
+/* 1. Desktop Hover Mega-Menu inside Primary Nav (hidden on mobile bottom nav) */
+#root .fx .nav-item{position:relative;display:inline-flex;align-items:center}
+#root .fx .nav-mega{display:none}
+@media(min-width:960px){
+  #root .fx .primary-nav{overflow:visible}
+  #root .fx .nav-item.has-mega > .nav-mega{
+    position:absolute;
+    top:calc(100% + 10px);
+    left:50%;
+    transform:translateX(-50%) translateY(-4px);
+    width:min(760px,calc(100vw - 48px));
+    padding:22px 26px;
+    border:1px solid var(--line);
+    border-radius:4px;
+    background:color-mix(in srgb,var(--bg) 97%,transparent);
+    backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);
+    box-shadow:0 24px 56px color-mix(in srgb,#000 22%,transparent);
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:26px;
+    opacity:0;
+    pointer-events:none;
+    z-index:90;
+    transition:opacity var(--t-out,150ms) var(--ease-cinema,ease),transform var(--t-out,150ms) var(--ease-cinema,ease);
+  }
+  #root .fx .nav-item.has-mega > .nav-mega.nav-mega-sm{width:min(620px,calc(100vw - 48px))}
+  /* Hover bridge so cursor moving from button to panel never loses hover */
+  #root .fx .nav-item.has-mega::after{
+    content:"";position:absolute;left:-12px;right:-12px;top:100%;height:14px;display:none;
+  }
+  #root .fx .nav-item.has-mega:hover::after,#root .fx .nav-item.has-mega:focus-within::after{display:block}
+  #root .fx .nav-item.has-mega:hover > .nav-mega,
+  #root .fx .nav-item.has-mega:focus-within > .nav-mega{
+    opacity:1;
+    pointer-events:auto;
+    transform:translateX(-50%) translateY(0);
+  }
+  #root .fx .nav-mega-col{display:grid;gap:8px;align-content:start}
+  #root .fx .nav-mega-col h4{margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--osd)}
+  #root .fx .nav-mega-col a{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:3px 0;font-size:14px;font-weight:500;color:var(--ink);text-decoration:none}
+  #root .fx .nav-mega-col a:hover{color:var(--osd)}
+  #root .fx .nav-mega-col a small{font-size:12px;color:var(--muted);font-weight:400}
+}
+
+/* 2. Grounded Dark Editorial Multi-Column Footer on Home */
+#root .fx .hm-site-footer{
+  margin-top:clamp(44px,6vw,72px);
+  padding:clamp(34px,4.5vw,52px) clamp(22px,3.2vw,40px) 26px;
+  border-radius:4px;
+  background:#141918;
+  color:#F4F2E9;
+  border:1px solid rgba(244,242,233,.10);
+  display:grid;
+  gap:28px;
+}
+#root .fx .hm-ft-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;padding-bottom:28px;border-bottom:1px solid rgba(244,242,233,.10)}
+@media(min-width:860px){#root .fx .hm-ft-grid{grid-template-columns:1.55fr 1fr 1fr 1fr;gap:36px}}
+#root .fx .hm-ft-brand{display:grid;gap:12px;align-content:start}
+#root .fx .hm-ft-brand p{margin:0;font-size:14px;line-height:1.6;color:#9FA9A4;max-width:34ch}
+#root .fx .hm-ft-brand .fx-word{color:#F4F2E9}
+#root .fx .hm-ft-col{display:grid;gap:9px;align-content:start}
+#root .fx .hm-ft-col h4{margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#8DD9AE}
+#root .fx .hm-ft-col a{font-size:14px;color:#C8D0CC;text-decoration:none;transition:color var(--t-out,150ms) var(--ease-cinema,ease)}
+#root .fx .hm-ft-col a:hover{color:#8DD9AE}
+#root .fx .hm-ft-bottom{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;font-size:12.5px;color:#85918B}
+
+/* 3. Flagship Logged-Out Welcome Page */
+.welcome-flagship{max-width:1120px;margin:0 auto;padding:clamp(32px,5vw,64px) 20px;display:grid;gap:clamp(36px,5vw,56px)}
+.wf-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;align-items:center}
+@media(min-width:860px){.wf-hero{grid-template-columns:1.35fr .65fr;gap:48px}}
+.wf-copy{display:grid;gap:16px}
+.wf-copy h1{margin:0;font:500 clamp(38px,5vw,60px)/1.02 var(--serif,'Cormorant Garamond',Georgia,serif);letter-spacing:-.025em}
+.wf-copy h1 em{font-style:italic;color:var(--osd)}
+.wf-copy p{margin:0;max-width:48ch;font-size:16.5px;line-height:1.6;color:var(--muted)}
+.wf-nums{display:flex;flex-wrap:wrap;gap:28px;padding-top:16px;border-top:1px solid var(--line)}
+.wf-nums b{display:block;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.wf-nums span{font-size:12.5px;color:var(--muted)}
+.wf-art{display:grid;place-items:center}
+.wf-bento{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:820px){.wf-bento{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.wf-bento article{padding:22px 24px;border:1px solid var(--line);border-radius:4px;background:var(--surface);display:grid;gap:8px;align-content:start}
+.wf-bento small{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--osd)}
+.wf-bento h2{margin:0;font-size:19px;font-weight:700;letter-spacing:-.02em}
+.wf-bento p{margin:0;font-size:14px;line-height:1.55;color:var(--muted)}
+.wf-foot{display:flex;gap:20px;padding-top:16px;border-top:1px solid var(--line);font-size:14px}
+
+/* 4. Subtle Floating Back-to-Top Button */
+.fx-top-btn{
+  position:fixed;right:22px;bottom:24px;z-index:85;
+  width:40px;height:40px;border-radius:3px;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  font:600 17px/1 var(--font);cursor:pointer;
+  box-shadow:0 8px 22px color-mix(in srgb,#000 18%,transparent);
+  transition:border-color var(--t-out,150ms) var(--ease-cinema,ease),color var(--t-out,150ms) var(--ease-cinema,ease),transform var(--t-out,150ms) var(--ease-cinema,ease);
+}
+.fx-top-btn:hover{border-color:var(--osd);color:var(--osd);transform:translateY(-2px)}
+@media(max-width:760px){.fx-top-btn{bottom:84px;right:16px;width:36px;height:36px}}
