@@ -1061,7 +1061,7 @@ function mountFocus(root, D, S, opts) {
     if (viewShown==='week' && view!=='week') opts.homeLeave?.();
     if (view==='week' && opts.homeExtra) html = opts.homeExtra(html);
     // Log a film from wherever you are.
-    if (picker && picker.log && view !== 'diary') html = `<section class="fx-card fx-qlog">${pickerBox()}</section>` + html;
+    if (picker && picker.log && view !== 'diary') html = `<div class="fx-qlog-wrap" data-qlog-bg><section class="fx-card fx-qlog" role="dialog" aria-label="Log a film">${pickerBox()}</section></div>` + html;
     const bd = view === 'week' ? fxBd(seen()) : null, chg = view !== viewShown;
     const top = opts.brand ? opts.brand(view, gear()) : gear(), y0 = window.scrollY;
     const markup = `<div data-screen="${esc(view)}" class="fx fx-app${posterOn() ? ' fx-hasp' : ''}${bd ? ' fx-withbd' : ''}${chg && viewShown !== null ? ' fx-chan' : ''}" dir="${L() === 'fa' ? 'rtl' : 'ltr'}" lang="${L()}">${bd ? `<div class="fx-hero" style="${fxCropStyle(bd)}" aria-hidden="true"><img alt="" src="${fxTmdbBd(bd.p)}" srcset="${fxTmdbBd(bd.p, 'w780')} 780w, ${fxTmdbBd(bd.p)} 1280w" sizes="100vw" decoding="async"></div>` : ''}${top}${html}${view === 'week' && !opts.homeExtra ? foot() : ''}${tabbar()}</div>`;
@@ -1586,7 +1586,8 @@ function mountFocus(root, D, S, opts) {
       delete note.planReset; if (opts.plan) opts.plan.reset(); return;
     }
     if (t.hasAttribute('data-week-open') || t.hasAttribute('data-week-close')) { weekExpanded=t.hasAttribute('data-week-open'); render(); return; }
-    if (t.hasAttribute('data-qlog') || t.hasAttribute('data-first-log')) { picker = picker && picker.log ? null : {q: '', focus: true, log: true}; if (view === 'settings' || view === 'list') view = 'diary'; render(); window.scrollTo(0, 0); return; }
+    if (e.target.hasAttribute && e.target.hasAttribute('data-qlog-bg')) { picker = null; render(); return; }
+    if (t.hasAttribute('data-qlog') || t.hasAttribute('data-first-log')) { picker = picker && picker.log ? null : {q: '', focus: true, log: true}; if (view === 'settings' || view === 'list') view = 'diary'; render(); return; }
     if (t.dataset.nav && opts.navigate?.(t.dataset.nav)) return;
     if (t.dataset.nav) { const was = (opts.tabs || []).find(x => x.id === view); if (was && was.left && t.dataset.nav !== view) was.left(); view = t.dataset.nav; note = {}; picker = null; listNote = null; listRm = ''; if (view === 'week') shown = null; render(); window.scrollTo(0, 0); return; }
     const xt = (opts.tabs || []).find(x => x.id === view);

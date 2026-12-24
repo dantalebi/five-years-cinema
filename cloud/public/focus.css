@@ -3221,11 +3221,7 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
 
 /* 1. Full-viewport above-the-fold Hero: never half-cut on laptop screens */
 @media(min-width:900px){
-  html:not([data-motion=reduced]):has(#root .fx[data-screen=week]){
-    scroll-snap-type:y proximity;
-  }
   @media(prefers-reduced-motion:reduce){
-    html:not([data-motion=standard]):has(#root .fx[data-screen=week]){scroll-snap-type:none}
   }
   #root .fx[data-screen=week] .hm-lead{
     min-height:calc(100svh - 116px);
@@ -3414,3 +3410,35 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
 #root .fx .pr-ov-col p a{color:var(--ink);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--line) 90%,transparent);text-underline-offset:3px}
 #root .fx .pr-ov-col p a:hover{color:var(--osd);text-decoration-color:var(--osd)}
 #root .fx .pr-ov-col p a.fx-link{margin-inline-start:8px;color:var(--osd);text-decoration:none}
+
+/* Silky-Smooth UX Pass: Zero Layout Shift, Floating +Log Overlay, Stable Heights */
+html{scrollbar-gutter:stable}
+@keyframes fxQlogIn{from{opacity:0;transform:translateY(-8px) scale(.99)}to{opacity:1;transform:none}}
+.fx-qlog-wrap{
+  position:fixed;
+  inset:0;
+  z-index:120;
+  display:flex;
+  align-items:flex-start;
+  justify-content:center;
+  padding:clamp(74px,10vh,118px) 16px 24px;
+  background:color-mix(in srgb,#000 42%,transparent);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+  overflow-y:auto;
+}
+#root .fx .fx-qlog-wrap .fx-qlog{
+  width:min(620px,100%);
+  margin:0;
+  padding:20px 22px;
+  border:1px solid var(--line);
+  border-radius:4px;
+  background:var(--bg);
+  box-shadow:0 24px 60px color-mix(in srgb,#000 32%,transparent);
+  animation:fxQlogIn var(--t-in,180ms) var(--ease-cinema,cubic-bezier(.22,.74,.22,1)) both;
+}
+:root[data-motion=reduced] #root .fx .fx-qlog-wrap .fx-qlog{animation:none}
+#root .fx .dx-section{min-height:360px}
+#root .fx [data-focus-slot]{min-height:280px}
+#root .fx .ed-loading{min-height:200px;padding-top:16px}
+#root .fx .ct-loading{min-height:160px;align-content:center}

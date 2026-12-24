@@ -108,9 +108,9 @@ function fxEditorial(CS, redraw, navigate) {
     document.title = ['Editorial', site].filter(Boolean).join(' – ');
     const scEd = typeof fxSiteContent !== 'undefined' ? fxSiteContent.page('editorial', 'Editorial') : {title: 'Editorial', intro: ''};
     let html = `<div class="ed-wrap"><header class="fx-head"><h1 class="fx-h1">${detail && result?.status === 404 ? 'Editorial feature unavailable' : esc(scEd.title)}</h1>${!detail && scEd.intro ? `<p class="fx-page-intro">${esc(scEd.intro)}</p>` : ''}</header>`;
-    if (!result) return html + '<p role="status">Loading editorial…</p></div>';
+    if (!detail) html += `<nav class="ed-types" aria-label="Editorial types">${[['', 'All'], ...Object.entries(labels)].map(([key, title]) => `<a href="/editorial${key ? '?type=' + key : ''}"${type === key ? ' aria-current="page"' : ''}>${title}</a>`).join('')}</nav>`;
+    if (!result) return html + '<div class="ed-loading" role="status"><p class="fx-muted">Loading editorial…</p></div></div>';
     if (!result.ok) return html + `<p class="fx-muted">${result.status === 404 ? 'This feature is unavailable.' : 'Editorial could not load. Reload to try again.'}</p><a class="fx-link" href="/editorial">Browse editorial</a></div>`;
-    html += `<nav class="ed-types" aria-label="Editorial types">${[['', 'All'], ...Object.entries(labels)].map(([key, title]) => `<a href="/editorial${key ? '?type=' + key : ''}"${type === key ? ' aria-current="page"' : ''}>${title}</a>`).join('')}</nav>`;
     if (!type || type === 'guest-picks') html += `<div class="fx-row ed-pagination"><a class="fx-btn" href="${guestPath}">Curate your Guest Picks</a></div>`;
     html += result.j.items.length ? `<ul class="ed-index">${result.j.items.map(item => {
       const picture = cover(item, 'w342');
