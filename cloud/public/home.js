@@ -310,7 +310,7 @@ function fxHome(o) {
     scheduleDay();
     const f=r.tm && film(r.tm);
     if (!f) return '<p data-daily class="fx-muted">No more films for tonight.</p>';
-    return sec('hm-daily','Tonight','',`<div class="daily-film" data-daily="${f.tm}">
+    return sec('hm-daily','Tonight',more('/activity/tonight','Film Picker'),`<div class="daily-film" data-daily="${f.tm}">
       <a data-app href="${esc(filmHref(f))}">${U.poster(f,'w185')}
         <span><b dir="auto">${esc(f.t)}</b><small>${esc(data.C.dirs[f.d[0]] || '')} · ${f.y}</small></span></a>
       ${r.used<Personal.LIMIT?'<button type="button" class="fx-link" data-another>Another film</button>':''}</div>`);

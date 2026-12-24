@@ -204,6 +204,7 @@ function fxDiscover(o) {
       <p class="dx-lede">${sc.intro ? esc(sc.intro) : num(C.films.length) + ' films, from the silent era to now.'}</p></header>${search()}<div class="dx-dyn">${homeBody()}</div>`;
   }
   const gurl = g => '/discover/' + (g.kind === 'period' ? 'era' : 'movement') + '/' + g.id;
+  const lensName = l => l && l.id === 'gems' ? 'Hidden Gems' : (l ? l.name : '');
   let edition, loading, feature, directory, limit=60;
   function refreshFrame() {
     const slot=root?.querySelector('[data-focus-slot]');
@@ -239,21 +240,25 @@ function fxDiscover(o) {
   function personal() {
     const mk=U.marks(WL), prefs=Repertory.feedback(C);
     const sections=Recommendations.selections(C,mk,prefs);
-    const used=new Set();
-    const gems=C.lenses.find(l=>l.id==='gems');
-    const eligible=f=>f.tm>0 && !mk.seen(f) && !prefs.hidden.has(f.tm) && !used.has(f.tm);
-    const sample=(title,href,desc,films)=>`<section><h2>${link(href,title+' →')}</h2><p>${esc(desc)}</p>
-      ${films.map(f=>link(fxNav.film(f),`<span>${esc(f.t)}</span><small>${f.y||''}</small>`,'dx-companion')).join('')}</section>`;
-    const picks=sections.flatMap(s=>s.rows.map(r=>r.film)).slice(0,3);
-    picks.forEach(f=>used.add(f.tm));
-    const less=[];
-    if (gems) for (const film of C.films.filter(f=>f.l & (1<<gems.i)).sort(sortFn('rec'))) {
-      if (eligible(film)) less.push(film);
-      if (less.length===3) break;
+    const seenIds=new Set();
+    const picks=[];
+    for (const sec of sections) {
+      for (const r of sec.rows) {
+        if (r.film && !seenIds.has(r.film.tm)) {
+          seenIds.add(r.film.tm);
+          picks.push(r.film);
+          if (picks.length===7) break;
+        }
+      }
+      if (picks.length===7) break;
     }
-    return `<section class="dx-layer"><small class="hm-kicker">Personal discovery</small><div class="dx-pair">
-      ${sample('For You','/discover?section=you',sections.length && !['Staff Picks','From the archive'].includes(sections[0].title) ? 'Connections to films in your diary.' : 'A starting point from the archive.',picks)}
-      ${gems ? sample('Underseen','/discover/collection/gems',gems.desc,less) : ''}</div></section>`;
+    const tailored = sections.length && !['Staff Picks','From the archive'].includes(sections[0].title);
+    const sub = tailored ? 'Matched to the films you’ve rated highly in your diary.' : 'A starting point from the archive — rate a few films to personalize.';
+    return `<section class="dx-layer dx-foryou-band"><small class="hm-kicker">Personal discovery</small>
+      <div class="dx-sh"><h2>For You</h2>${link('/discover?section=you','See all recommendations →','fx-link')}</div>
+      <p class="fx-muted dx-fy-sub">${esc(sub)}</p>
+      ${picks.length ? `<ul class="dx-row film-gallery" tabindex="0" aria-label="Recommended for you">${picks.map(f=>U.cell(f,mk)).join('')}</ul>` : ''}
+    </section>`;
   }
   function filmmakers(query='') {
     if (!directory) {
@@ -306,8 +311,8 @@ function fxDiscover(o) {
     if (channel==='makers') return `<section class="dx-sec"><h2>Filmmakers</h2>
       <input type="search" class="dx-find" data-maker-find aria-label="Find a filmmaker" placeholder="Find a filmmaker…">
       <div data-directory>${filmmakers()}</div></section>`;
-    if (channel === 'picks') return `<section class="fx-card dx-sec"><h2>Where to start</h2><ul class="dx-doors">` + C.lenses.filter(l => l.id!=='gems' && n.lens.get(l.i)).map(l =>
-      `<li>${link('/discover/collection/' + l.id, `<span class="dx-door">${esc(l.door)}</span><b>${esc(l.name)}</b><span class="dx-dd">${esc(l.desc)}</span><span class="dx-n">${filmsN(n.lens.get(l.i))}</span>`)}</li>`).join('') + '</ul></section>';
+    if (channel === 'picks') return `<section class="fx-card dx-sec"><h2>Where to start</h2><ul class="dx-doors">` + C.lenses.filter(l => n.lens.get(l.i)).map(l =>
+      `<li>${link('/discover/collection/' + l.id, `<span class="dx-door">${esc(l.door)}</span><b>${esc(lensName(l))}</b><span class="dx-dd">${esc(l.desc)}</span><span class="dx-n">${filmsN(n.lens.get(l.i))}</span>`)}</li>`).join('') + '</ul></section>';
     // themes: what films are about; one in season comes first
     const today = new Date().toISOString().slice(0, 10), ths = (C.themes || []).filter(t => (n.theme.get(t.i) || 0) > 0)
       .sort((a, b) => U.inSeason(b, today) - U.inSeason(a, today) || a.name.localeCompare(b.name, 'en'));
@@ -340,7 +345,7 @@ function fxDiscover(o) {
     if (pr==='maker') { eye='Filmmaker'; title=C.dirs[st.f.maker]; }
     else if (AXES.includes(pr)) { eye = C.axes[pr]; title = label(pr,st.f[pr]); }
     else if (pr === 'group') { const g = C.groups[st.f.group]; eye = (g.kind === 'period' ? 'Era' : 'Movement') + ', ' + g.from + '–' + (g.to >= new Date().getFullYear() ? 'now' : g.to); title = g.name; desc = g.desc; }
-    else if (pr === 'lens') { const l = C.lenses[st.f.lens]; eye = l.door || 'Collection'; title = l.name; desc = l.desc; }
+    else if (pr === 'lens') { const l = C.lenses[st.f.lens]; eye = l.door || 'Collection'; title = lensName(l); desc = l.desc; }
     else if (pr === 'theme') { const t = C.themes[st.f.theme]; eye = 'Theme'; title = t.name; desc = t.desc; }
     else if (pr === 'country') { eye = 'National cinema'; title = 'Cinema of ' + C.cnames[st.f.country]; }
     else if (pr === 'decade') { eye = 'Decade'; title = 'The ' + st.f.decade + 's'; }
@@ -429,7 +434,7 @@ function fxDiscover(o) {
     const groups = kind => C.groups.filter(g => g.kind === kind).sort((a, b) => a.from - b.from).map(g => [g.i, g.name]);
     const og = (name, list) => list ? `<optgroup label="${name}">${list}</optgroup>` : '';
     let h = '<div class="dx-panel">';
-    h += sel('lens', ['Collection', 'Any collection'], C.lenses.map(l => [l.i, l.name]));
+    h += sel('lens', ['Collection', 'Any collection'], C.lenses.map(l => [l.i, lensName(l)]));
     h += sel('group', ['Movement or era', 'Any movement or era'], op => og('Movements', groups('movement').map(op).join('')) + og('Eras and golden ages', groups('period').map(op).join('')));
     if ((C.themes || []).length) h += sel('theme', ['Theme', 'Any theme'], C.themes.map(t => [t.i, t.name]).sort((a, b) => a[1].localeCompare(b[1], 'en')));
     h += sel('country', ['Country', 'Any country'], C.countries.map((c, i) => [i, C.cnames[i]]).sort((a, b) => a[1].localeCompare(b[1], 'en')));
