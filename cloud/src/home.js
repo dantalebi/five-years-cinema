@@ -168,7 +168,9 @@ function fxHome(o) {
     const manual = !!run || pinned.length && (!key || picks.some(f=>!channel?.has(f)));
     const reserved = new Set([run?.film,...picks.map(f=>f.tm)]);
     const available = pool.filter(f=>!reserved.has(f.tm));
-    const feature = film(programme.film) || (available.length && available[day % Math.min(available.length,12)])
+    const prestige = available.filter(f=>f.canon || (f.cn && (f.cn[0] || f.cn[1])));
+    const heroPool = prestige.length ? prestige : available;
+    const feature = film(programme.film) || (heroPool.length && heroPool[day % Math.min(heroPool.length,12)])
       || C.films.find(f=>f.tm && !blocked.has(f.tm) && !reserved.has(f.tm));
     const until = (slot+1)*windowDays*864e5-1;
     const result = {date,utc,C,feature,films,channel,manual,mk,picks,run,until,pinned:pinned.length>0};
@@ -364,8 +366,43 @@ function fxHome(o) {
     const lower = wide() && left ? `<div class="hm">${left}</div><aside class="hm-side" aria-label="Your week and the club">${right}</aside>`
       : `<div class="hm">${left}${right}</div>`;
     return `<div class="hm-page">${CloudSync.me()?.owner ? more('/admin/editorial/home','Curate Home') : ''}${shared}${shelfStage}<div class="hm-layout">${lower}</div>
-      <footer>${ident}<nav aria-label="More on TVC15">${more('/discover','Discover')}${more('/editorial','Editorial')}${feed ? more('/activity/people','Members') : ''}
-      ${week?.includes('start-diary') ? '<button class="fx-link" data-first-log>Log a film</button><button class="fx-link" data-golist>Add films</button>' : ''}</nav></footer>${U.attr()}</div>`;
+      <footer class="hm-site-footer">
+        <div class="hm-ft-grid">
+          <div class="hm-ft-brand">
+            ${FX_BRAND.word({h: 18})}
+            <p>An independent film diary, curated 14,954-film archive, and quiet cineclub. Built for people who linger after the credits.</p>
+            ${ident}
+          </div>
+          <div class="hm-ft-col">
+            <h4>Explore</h4>
+            <a href="/discover/shelf" data-app>The Shelf</a>
+            <a href="/discover/collection/gems" data-app>Hidden Gems</a>
+            <a href="/discover?section=series" data-app>Four in Focus</a>
+            <a href="/discover?section=movements" data-app>Movements &amp; Eras</a>
+            <a href="/discover?section=countries" data-app>World Cinema</a>
+          </div>
+          <div class="hm-ft-col">
+            <h4>Community</h4>
+            <a href="/discuss" data-app>Discussions</a>
+            <a href="/discuss?screenings=1" data-app>Cinémathèque Screenings</a>
+            <a href="/clubs" data-app>Cinema Clubs</a>
+            <a href="/rooms" data-app>Film Rooms</a>
+            <a href="/activity/people" data-app>Members</a>
+          </div>
+          <div class="hm-ft-col">
+            <h4>Your Diary</h4>
+            <a href="/diary" data-app>Diary</a>
+            <a href="/stats" data-app>Stats</a>
+            <a href="/activity/tonight" data-app>Film Picker</a>
+            <a href="/editorial" data-app>Editorial</a>
+            <a href="/settings" data-app>Settings</a>
+          </div>
+        </div>
+        <div class="hm-ft-bottom">
+          <span>TVC15 · Independent Cinema Diary &amp; Archive</span>
+          <span>Film data and posters from TMDB. Not endorsed or certified by TMDB.</span>
+        </div>
+      </footer></div>`;
   }
 
   function click(button) {

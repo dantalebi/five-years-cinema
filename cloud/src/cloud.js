@@ -75,16 +75,46 @@
       const r = await CloudSync.config(); cfg = r.ok ? r.j : {verification:true,mail:false};
     }
     if (authMode === 'welcome' && (cfg.verification || cfg.club)) {
-      shell(`<main class="welcome-inner">
-        <div class="welcome-art">${FX_BRAND.mark({h:224,id:'welcome'})}</div>
-        <section class="welcome-copy">
-          ${FX_BRAND.word({h:23})}
-          <h1>A film club<br><em>for friends.</em></h1>
-          <p>Discover a film, read a friend’s review or find a screening. Keep a diary if you like.</p>
-          <div class="welcome-actions"><button class="fx-btn primary" data-amode="in">Log in</button>
-          <button class="fx-btn" data-amode="up">Sign up</button></div>
-          <a class="fx-muted fx-small" href="/about">Help and about</a> <a class="fx-muted fx-small" href="/editorial">Editorial</a>
-        </section></main>`, 'welcome');
+      shell(`<main class="welcome-flagship">
+        <section class="wf-hero">
+          <div class="wf-copy">
+            <div class="wf-brand">${FX_BRAND.word({h:22})}</div>
+            <h1>A quieter home for <em>cinema</em>.</h1>
+            <p>Keep your personal film diary, explore 14,954 hand-indexed films across 61 movements and 153 countries, browse tactile editions on The Shelf, and gather with friends after the credits.</p>
+            <div class="welcome-actions">
+              <button class="fx-btn primary" data-amode="up">Join TVC15</button>
+              <button class="fx-btn" data-amode="in">Log in</button>
+            </div>
+            <div class="wf-nums">
+              <div><b>14,954</b><span>Curated films</span></div>
+              <div><b>61</b><span>Movements &amp; waves</span></div>
+              <div><b>153</b><span>National cinemas</span></div>
+            </div>
+          </div>
+          <div class="wf-art">${FX_BRAND.mark({h:180,id:'welcome'})}</div>
+        </section>
+        <section class="wf-bento" aria-label="What is inside TVC15">
+          <article>
+            <small>The Shelf</small>
+            <h2>Tactile box-set editions</h2>
+            <p>Browse curated ten-film programmes as physical spines with hand-written notes and custom artwork.</p>
+          </article>
+          <article>
+            <small>Diary &amp; Stats</small>
+            <h2>Track your cinema history</h2>
+            <p>Every film you log maps your progress through movements, eras, directors, and national cinemas.</p>
+          </article>
+          <article>
+            <small>Community</small>
+            <h2>Screenings, Clubs &amp; Rooms</h2>
+            <p>Join weekly Cinémathèque screenings, build a Cinema Club, or vote privately in a Film Room.</p>
+          </article>
+        </section>
+        <footer class="wf-foot">
+          <a class="fx-link" href="/editorial">Read Editorial →</a>
+          <a class="fx-link" href="/about">Help and about</a>
+        </footer>
+      </main>`, 'welcome');
       root.addEventListener('click', e => {
         const mode = e.target.closest('[data-amode]')?.dataset.amode;
         if (mode) { authMode = mode; authScreen(); }
@@ -699,7 +729,22 @@
       items[index]?.focus();
     }
   });
-  document.addEventListener('focusin', e => {
+  if (typeof document !== 'undefined' && !document.getElementById('fx-top-btn')) {
+    const tb = document.createElement('button');
+    tb.id = 'fx-top-btn'; tb.type = 'button'; tb.className = 'fx-top-btn';
+    tb.setAttribute('aria-label', 'Back to top'); tb.textContent = '↑'; tb.hidden = true;
+    document.body.append(tb);
+    let tbTick = false;
+    window.addEventListener('scroll', () => {
+      if (tbTick) return; tbTick = true;
+      requestAnimationFrame(() => { tbTick = false; tb.hidden = (window.scrollY || 0) < 560; });
+    }, {passive: true});
+    tb.addEventListener('click', () => {
+      const red = document.documentElement.dataset.motion === 'reduced' || (document.documentElement.dataset.motion !== 'standard' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+      window.scrollTo({top: 0, behavior: red ? 'auto' : 'smooth'});
+    });
+  }
+    document.addEventListener('focusin', e => {
     if (AC && !e.target.closest('.av-top')) AC.closeMenu();
   });
   // links to the app's own screens stay inside the app (a new tab, with ⌘ or Ctrl, still works)
