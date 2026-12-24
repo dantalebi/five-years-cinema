@@ -221,7 +221,11 @@ const Repertory = (() => {
         continue;
       }
       if (mk.seen(g)) continue;
-      const score=basis+(note?24:0)+g.rec/65-3*prefs.penalty(g);
+      const sameCountry = shared(f.c || [], g.c || []).length > 0 ? 1.6 : 0;
+      const decDiff = f.dec && g.dec ? Math.abs(f.dec - g.dec) : 99;
+      const eraBoost = decDiff === 0 ? 0.9 : decDiff === 10 ? 0.45 : 0;
+      const multiAxis = matches.length >= 2 ? Math.min(1.6, (matches.length - 1) * 0.8) : 0;
+      const score=basis+sameCountry+eraBoost+multiAxis+(note?24:0)+g.rec/85-3*prefs.penalty(g);
       if (score>0) candidates.push({film:g,thread:link?.thread || matches[0]?.label || 'Double Feature',note,score});
     }
     return diverse(candidates,limit,omit);
@@ -259,7 +263,7 @@ const Repertory = (() => {
         continue;
       }
       if (!thread || score<=0 || base+score<=0) continue;
-      const row={film:f,thread,score:score+base,note:'A connection with '+source+' — '+thread+'.'};
+      const row={film:f,thread,score:score*1.35+base*0.75,note:'A connection with '+source+' — '+thread+'.'};
       if (key[0]==='a' && f.dec && (!decades.has(f.dec) || (f.c.length && f.c.every(c=>!countries.has(c))))) {
         different.push({...row,score:base+Math.min(score,1.3),note:'A thread from '+source+' in '+(!decades.has(f.dec)?'another decade':'a different national cinema')+'.'});
       }

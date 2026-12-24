@@ -964,3 +964,7 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
   #root .fx .hm-shelf-fan{grid-template-columns:repeat(3,minmax(0,1fr))}
   #root .fx .hm-shelf-card:nth-child(n+4){display:none}
 }
+
+/* Overhaul Step 3: Visual For You band in Discover */
+#root .fx .dx-foryou-band{display:grid;gap:12px}
+#root .fx .dx-fy-sub{margin:-4px 0 4px;font-size:14.5px}
