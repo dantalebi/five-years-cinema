@@ -992,3 +992,29 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
 #root .fx .ct-side-item:hover strong{color:var(--osd)}
 #root .fx .ct-side-item span{font-size:13.5px;line-height:1.45;color:var(--muted)}
 #root .fx .ct-side-links{display:flex;flex-wrap:wrap;gap:8px 18px;padding:4px 2px;font-size:13.5px}
+
+/* Overhaul Step 5: Four in Focus Visual Teaser & Member Taste Overlap */
+#root .fx .dx-four-band{margin-top:28px;padding-top:24px;border-top:1px solid var(--line);display:grid;gap:14px}
+#root .fx .pr-teaser-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:860px){#root .fx .pr-teaser-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}}
+#root .fx .pr-tcard{display:grid;gap:12px;padding:14px;border:1px solid var(--line);border-radius:3px;background:var(--surface);color:var(--ink);text-decoration:none;align-content:start;transition:border-color var(--t-out,150ms) var(--ease-cinema,ease)}
+#root .fx .pr-tcard:hover{border-color:var(--osd)}
+#root .fx .pr-tcard:hover b{color:var(--osd)}
+#root .fx .pr-tstrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#root .fx .pr-tstrip > span{display:block;aspect-ratio:2/3;border-radius:2px;overflow:hidden;background:var(--bg)}
+#root .fx .pr-tstrip .dx-p,#root .fx .pr-tstrip img{width:100%;height:100%;display:block;object-fit:cover;margin:0;border-radius:0}
+#root .fx .pr-tstrip .dx-p *{font-size:0!important;color:transparent!important}
+#root .fx .pr-tcopy{display:grid;gap:4px}
+#root .fx .pr-tcopy small{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+#root .fx .pr-tcopy b{font-size:16px;font-weight:600;line-height:1.25;transition:color var(--t-out,150ms) var(--ease-cinema,ease)}
+#root .fx .pr-tcopy p{margin:2px 0 0;font-size:13.5px;line-height:1.48;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+#root .fx .pr-overlap{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0 0 20px;padding:16px 20px;border:1px solid var(--line);border-radius:3px;background:var(--surface)}
+@media(min-width:780px){#root .fx .pr-overlap{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}}
+#root .fx .pr-ov-col{display:grid;gap:4px}
+#root .fx .pr-ov-k{font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+#root .fx .pr-ov-k b{color:var(--osd);font-variant-numeric:tabular-nums}
+#root .fx .pr-ov-col p{margin:0;font-size:14px;line-height:1.5;color:var(--ink)}
+#root .fx .pr-ov-col p a{color:var(--ink);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--line) 90%,transparent);text-underline-offset:3px}
+#root .fx .pr-ov-col p a:hover{color:var(--osd);text-decoration-color:var(--osd)}
+#root .fx .pr-ov-col p a.fx-link{margin-inline-start:8px;color:var(--osd);text-decoration:none}

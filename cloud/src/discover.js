@@ -235,7 +235,7 @@ function fxDiscover(o) {
       <p><a class="fx-link" href="/discover/shelf">The Shelf · ${esc(typeof fxSiteContent !== 'undefined' ? fxSiteContent.shelfTitle('After dark') : 'After dark')} →</a></p>
       <div class="dx-sh"><h2>In Focus</h2>${CloudSync.me()?.owner ? link('/admin/editorial/in-focus','Curate In Focus','fx-link') : ''}</div>
       <div data-focus-slot>${feature ? InFocus.render(feature,o.home) : '<p role="status">Loading In Focus…</p>'}</div>
-      ${Programmes.available() ? link('/discover?section=series','Four in Focus · Browse the programmes →','fx-link') : ''}</section>`;
+      ${Programmes.available() ? `<div class="dx-four-band"><div class="dx-sh"><h2>Four in Focus</h2>${link('/discover?section=series','All programmes →','fx-link')}</div>${Programmes.teaser(3)}</div>` : ''}</section>`;
   }
   function personal() {
     const mk=U.marks(WL), prefs=Repertory.feedback(C);
