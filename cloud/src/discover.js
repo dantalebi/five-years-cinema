@@ -185,7 +185,7 @@ function fxDiscover(o) {
   }
 
   // ---- views ----
-  const label = (dim, v) => dim==='maker' ? C.dirs[v] : AXES.includes(dim) ? C.tags[v].name : dim === 'lens' ? (C.lenses[v] || {}).name : dim === 'group' ? (C.groups[v] || {}).name : dim === 'theme' ? ((C.themes || [])[v] || {}).name : dim === 'country' ? C.cnames[v] : dim === 'genre' ? C.gname[v]
+  const label = (dim, v) => dim==='maker' ? C.dirs[v] : AXES.includes(dim) ? C.tags[v].name : dim === 'lens' ? lensName(C.lenses[v]) : dim === 'group' ? (C.groups[v] || {}).name : dim === 'theme' ? ((C.themes || [])[v] || {}).name : dim === 'country' ? C.cnames[v] : dim === 'genre' ? C.gname[v]
     : dim === 'decade' ? v + 's' : (LENGTHS.find(l => l[0] === v) || [])[1];
   const filmsN = n => num(n) + (n === 1 ? ' film' : ' films');
   const link = (href, body, cls) => `<a${cls ? ` class="${cls}"` : ''} href="${esc(href)}" data-app>${body}</a>`;
@@ -510,7 +510,7 @@ function fxDiscover(o) {
         partial();
         const tab=root.querySelector('[data-channel][aria-pressed="true"]');
         tab?.focus({preventScroll:true});
-        tab?.closest('nav').scrollIntoView({block:'start'});
+        // Keep current scroll position stable when switching Archive tabs
         return true;
       }
       return false;
