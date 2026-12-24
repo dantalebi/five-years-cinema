@@ -2,6 +2,7 @@
 // screening schedule + calendar export, spoiler-protected discussion, and host moderation.
 function fxRooms(CS, redraw) {
   const U = fxCat, esc = U.esc;
+  const L = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
   let list = null, current = null, roomId = 0, busy = false, err = '', note = '';
   let pickQuery = '', pickNote = '', showCreate = false, showJoin = false, revealSpoilers = new Set();
 
@@ -91,17 +92,17 @@ function fxRooms(CS, redraw) {
   }
 
   function indexView() {
-    const sc = typeof fxSiteContent !== 'undefined' ? fxSiteContent.page('rooms', 'Film Rooms', 'Private, invite-only gatherings to nominate films, vote together, and talk after the credits.') : {title: 'Film Rooms', intro: 'Private, invite-only gatherings to nominate films, vote together, and talk after the credits.'};
+    const sc = typeof fxSiteContent !== 'undefined' ? fxSiteContent.page('rooms', L('Film Rooms', 'نشست‌های خصوصی'), 'Private, invite-only gatherings to nominate films, vote together, and talk after the credits.') : {title: 'Film Rooms', intro: 'Private, invite-only gatherings to nominate films, vote together, and talk after the credits.'};
     let h = `<header class="fx-head rm-head"><div class="fx-hrow"><h1 class="fx-h1">${esc(sc.title)}</h1>
       <div class="fx-row"><button type="button" class="fx-btn primary" data-rm-toggle="create">New room</button>
       <button type="button" class="fx-btn" data-rm-toggle="join">Join with invite</button></div></div>
       <p class="fx-muted">${esc(sc.intro)}</p></header>`;
     h += `<nav class="ct-tabs ct-hub-tabs" aria-label="Community">
-      <a class="ct-tab" href="/discuss">Discussions</a>
-      <a class="ct-tab" href="/discuss?screenings=1">Screenings</a>
-      <a class="ct-tab" href="/clubs">Clubs</a>
-      <a class="ct-tab active" href="/rooms">Rooms</a>
-      <a class="ct-tab" href="/activity/people">Members</a>
+      <a class="ct-tab" href="/discuss">${L('Discussions', 'گفتگوها')}</a>
+      <a class="ct-tab" href="/discuss?screenings=1">${L('Screenings', 'اکران‌ها')}</a>
+      <a class="ct-tab" href="/clubs">${L('Clubs', 'کلوب‌ها')}</a>
+      <a class="ct-tab active" href="/rooms">${L('Rooms', 'نشست‌های خصوصی')}</a>
+      <a class="ct-tab" href="/activity/people">${L('Members', 'اعضا')}</a>
     </nav>`;
     if (err) h += `<p class="fx-note bad" role="alert">${esc(err)}</p>`;
     if (showCreate) {

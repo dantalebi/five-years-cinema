@@ -1,7 +1,8 @@
 // Member discussions, polls and the Cinémathèque use one feed and one permalink per conversation.
 function fxDiscuss(CS, redraw) {
   const U = fxCat, esc = U.esc, base = '/discuss';
-  const kinds = {discussion:'Start a discussion',screening:'Schedule a screening',poll:'Create a poll'};
+  const L = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
+  const kindLabel = k => ({discussion:L('Start a discussion','آغاز گفتگو'),screening:L('Schedule a screening','ثبت اکران'),poll:L('Create a poll','ساخت نظرسنجی')})[k] || L('Start a discussion','آغاز گفتگو');
   const cache = new Map();
   let id = 0, q = new URLSearchParams(), compose = '', draft = {}, busy = false, error = '', filmRef = null, catRequested = false;
   const text = (t,opts) => new Intl.DateTimeFormat('en-GB',opts).format(new Date(t));
@@ -41,8 +42,8 @@ function fxDiscuss(CS, redraw) {
       : '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4m8-4v4m-7 8h6m-3-3v6"/></svg>';
     return `<a class="club-feature ct-ticket" href="${t ? permalink(t) : base+'/new/screening'}">
       <span class="ct-main"><span class="ct-line">TVC15 Cinémathèque</span>
-      <strong dir="auto">${t ? esc(t.title) : 'Host a screening'}</strong>
-      <span class="ct-by">${t ? esc((t.starts<Date.now()?'Now screening':time(t.starts))+' · Discussion '+(date(t.starts)===date(t.talk)?time(t.talk):full(t.talk))) : 'Pick a film and a time to talk it over.'}</span></span>
+      <strong dir="auto">${t ? esc(t.title) : L('Host a screening', 'میزبانی یک اکران')}</strong>
+      <span class="ct-by">${t ? esc((t.starts<Date.now()?'Now screening':time(t.starts))+' · Discussion '+(date(t.starts)===date(t.talk)?time(t.talk):full(t.talk))) : L('Pick a film and a time to talk it over.', 'فیلمی انتخاب کنید و زمانی برای گفتگو بگذارید.')}</span></span>
       ${stub}</a>`;
   }
   function row(t) {
@@ -70,37 +71,37 @@ function fxDiscuss(CS, redraw) {
   const loading = c => c.missing?'<p>This discussion is no longer available.</p>':c.pending?'<p class="fx-muted">Loading…</p>':'<p>Couldn’t load the conversation. <button class="fx-link" data-ct-retry>Try again</button></p>';
   function index() {
     const c = load(address()), d = c.data, followed = q.has('following'), screenings = q.has('screenings'), trending = q.has('trending');
-    const sc = typeof fxSiteContent !== 'undefined' ? fxSiteContent.page('community', 'Community') : {title: 'Community', intro: ''};
+    const sc = typeof fxSiteContent !== 'undefined' ? fxSiteContent.page('community', L('Community', 'انجمن')) : {title: 'Community', intro: ''};
     const navTabs = `<nav class="ct-tabs ct-hub-tabs" aria-label="Community">
-      ${link(base,'Discussions','ct-tab'+(!screenings?' active':''))}
-      ${link(base+'?screenings=1','Screenings','ct-tab'+(screenings?' active':''))}
-      ${link('/clubs','Clubs','ct-tab')}
-      ${link('/rooms','Rooms','ct-tab')}
-      ${link('/activity/people','Members','ct-tab')}
+      ${link(base,L('Discussions','گفتگوها'),'ct-tab'+(!screenings?' active':''))}
+      ${link(base+'?screenings=1',L('Screenings','اکران‌ها'),'ct-tab'+(screenings?' active':''))}
+      ${link('/clubs',L('Clubs','کلوب‌ها'),'ct-tab')}
+      ${link('/rooms',L('Rooms','نشست‌های خصوصی'),'ct-tab')}
+      ${link('/activity/people',L('Members','اعضا'),'ct-tab')}
     </nav>`;
-    const tools = `<div class="ct-head"><h1 class="fx-h1">${esc(sc.title)}</h1><details class="ct-new"><summary class="fx-btn primary">+ New</summary><div>${actions()}</div></details></div>${sc.intro ? `<p class="fx-page-intro">${esc(sc.intro)}</p>` : ''}${navTabs}`;
+    const tools = `<div class="ct-head"><h1 class="fx-h1">${esc(sc.title)}</h1><details class="ct-new"><summary class="fx-btn primary">${L('+ New', '+ جدید')}</summary><div>${actions()}</div></details></div>${sc.intro ? `<p class="fx-page-intro">${esc(sc.intro)}</p>` : ''}${navTabs}`;
     const film = q.has('film'), first = !q.has('offset') && !film;
     const sortBar = !screenings && !film ? `<nav class="ct-sort" aria-label="Sort discussions">
-      ${link(base,'Latest','ct-sort-a'+(!trending&&!followed?' active':''))}
-      ${link(base+'?trending=1','Trending','ct-sort-a'+(trending&&!followed?' active':''))}
-      ${link(base+'?following=1','Following','ct-sort-a'+(followed?' active':''))}
+      ${link(base,L('Latest','تازه‌ترین'),'ct-sort-a'+(!trending&&!followed?' active':''))}
+      ${link(base+'?trending=1',L('Trending','داغ‌ترین'),'ct-sort-a'+(trending&&!followed?' active':''))}
+      ${link(base+'?following=1',L('Following','دنبال‌شده‌ها'),'ct-sort-a'+(followed?' active':''))}
     </nav>` : '';
     const all = d ? d.topics : [];
     const next = d && first && screenings && all[0]?.talk>Date.now() ? all[0]:null;
     const intro = film ? link(base,'All films ×') : first && screenings ? '<p class="fx-muted">Watch the film on your own, then meet here to discuss it. Times shown in '+esc(zone())+'.</p>':'';
-    const empty = followed ? 'Follow a member or a discussion to see it here.' : film ? 'Be the first to discuss this film.' : screenings ? 'No screenings scheduled yet.' : 'What stayed with you after the credits?';
+    const empty = followed ? L('Follow a member or a discussion to see it here.', 'عضوی یا گفتگویی را دنبال کنید تا اینجا نمایش داده شود.') : film ? L('Be the first to discuss this film.', 'نخستین نفر باشید که درباره این فیلم می‌نویسد.') : screenings ? L('No screenings scheduled yet.', 'هنوز اکرانی ثبت نشده است.') : L('What stayed with you after the credits?', 'پس از تیتراژ چه چیزی در ذهنتان ماند؟');
     const main = sortBar + intro + (!d
       ? `<section class="ct-blank ct-loading">${loading(c)}</section>`
       : (next?ticket(next):'') + (all.length
         ? `<div class="ct-list">${all.filter(t=>t!==next).map(row).join('')}</div>`
-        : `<section class="ct-blank"><h2>${empty}</h2><p class="fx-muted">${screenings ? 'Pick a film and a time — everyone watches their own copy, then meets here to talk.' : 'Open a thread on a film, a director, or a movement to get the room talking.'}</p><div class="fx-row">${followed ? link('/activity/people','Browse members','fx-btn') : `${link(base+'/new/'+(screenings?'screening':'discussion')+(film?'?film='+q.get('film'):''),screenings?'Schedule a screening':'Start a discussion','fx-btn primary')}${!screenings?link(base+'/new/poll','Create a poll','fx-btn'):''}`}</div></section>`) + paging(d,20));
+        : `<section class="ct-blank"><h2>${empty}</h2><p class="fx-muted">${screenings ? L('Pick a film and a time — everyone watches their own copy, then meets here to talk.', 'فیلم و زمان را تعیین کنید؛ هر کس نسخه خودش را می‌بیند و بعد اینجا گفتگو می‌کنیم.') : L('Open a thread on a film, a director, or a movement to get the room talking.', 'درباره یک فیلم، فیلم‌ساز یا جریان سینمایی گفتگویی باز کنید.')}</p><div class="fx-row">${followed ? link('/activity/people',L('Browse members','مشاهده اعضا'),'fx-btn') : `${link(base+'/new/'+(screenings?'screening':'discussion')+(film?'?film='+q.get('film'):''),screenings?L('Schedule a screening','ثبت اکران'):L('Start a discussion','آغاز گفتگو'),'fx-btn primary')}${!screenings?link(base+'/new/poll',L('Create a poll','ساخت نظرسنجی'),'fx-btn'):''}`}</div></section>`) + paging(d,20));
     const side = `<aside class="ct-side" aria-label="Gatherings and activity">
       ${!next ? ticket(null) : ''}
-      <section class="ct-side-box"><h3>Ways to gather</h3>
-        <a class="ct-side-item" href="/clubs"><strong>Cinema Clubs →</strong><span>Ongoing clubs with recurring screenings and shared film collections.</span></a>
-        <a class="ct-side-item" href="/rooms"><strong>Film Rooms →</strong><span>Private, invite-only room to nominate and vote on tonight’s film.</span></a>
+      <section class="ct-side-box"><h3>${L('Ways to gather', 'راه‌های هم‌تماشایی')}</h3>
+        <a class="ct-side-item" href="/clubs"><strong>${L('Cinema Clubs →', 'کلوب‌ها ←')}</strong><span>${L('Ongoing clubs with recurring screenings and shared film collections.', 'کلوب‌های دائم با اکران‌های دوره‌ای و فهرست‌های مشترک.')}</span></a>
+        <a class="ct-side-item" href="/rooms"><strong>${L('Film Rooms →', 'نشست‌های خصوصی ←')}</strong><span>${L('Private, invite-only room to nominate and vote on tonight’s film.', 'نشست خصوصی با لینک دعوت برای پیشنهاد و رأی‌گیری فیلم امشب.')}</span></a>
       </section>
-      <nav class="ct-side-links" aria-label="More in Community">${link('/activity','Friends’ activity')}${link('/activity/tonight','Film Picker')}${link('/activity/people','All members')}</nav>
+      <nav class="ct-side-links" aria-label="More in Community">${link('/activity',L('Friends’ activity','فعالیت دوستان'))}${link('/activity/tonight',L('Film Picker','قرعه‌ی امشب'))}${link('/activity/people',L('All members','همه اعضا'))}</nav>
     </aside>`;
     return tools + `<div class="ct-hub-grid"><div class="ct-hub-main">${main}</div>${side}</div>`;
   }

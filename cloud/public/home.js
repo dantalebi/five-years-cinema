@@ -2,6 +2,7 @@
 // The owner preview uses the same rendering functions with an isolated draft.
 function fxHome(o) {
   const U = fxCat, esc = U.esc;
+  const L = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
   const FR = o.FR || null;
   const stars = r => r ? '★'.repeat(Math.floor(r / 2)) + (r % 2 ? '½' : '') : '';
   const okPoster = p => typeof p === 'string' && /^https:\/\/image\.tmdb\.org\/t\/p\/w\d+\/[A-Za-z0-9._-]+$/.test(p);
@@ -58,7 +59,7 @@ function fxHome(o) {
   const dayLink = h => `<a href="${esc(filmHref(h.f))}" data-app dir="auto">${esc(U.bare(String(h.f.t)))}</a>`;
   function onThisDay(hits) {
     if (!hits.length) return '';
-    return sec('hm-otd', 'On This Day', '', `<ul class="hm-days">${hits.map(h =>
+    return sec('hm-otd', L('On This Day', 'فلاش‌بک'), '', `<ul class="hm-days">${hits.map(h =>
       `<li><b>${h.yr}</b><span>${dayLink(h)}<small>${h.ago === 1 ? 'A year ago' : h.ago + ' years ago'}${h.e.r ? ` <span class="fp-st">${stars(h.e.r)}</span>` : ''}</small></span></li>`).join('')}</ul>`);
   }
 
@@ -270,7 +271,7 @@ function fxHome(o) {
       ${run.intro ? `<p dir="auto">${esc(run.intro)}</p>` : ''}
       ${run.end ? `<small>${esc(through(run.end))}</small>` : ''}
       </header>${frame(film(run.film),run,true)}</div>` : data.manual ? cover('Selected films','Explore the catalogue','/discover') : ch ? cover(label,ch.name,'/discover/' + ch.key) : cover('Catalogue','Explore films','/discover');
-    return `<section class="hm-sec hm-ch" aria-label="Today’s Channel"><div class="hm-sh"><h2>Today’s Channel</h2></div>${heading}
+    return `<section class="hm-sec hm-ch" aria-label="Today’s Channel"><div class="hm-sh"><h2>${L('Today’s Channel', 'روی آنتن امروز')}</h2></div>${heading}
       <ul class="dx-row film-gallery" tabindex="0" aria-label="Channel films, scroll horizontally">${picks.map(f => U.cell(f,mk)).join('')}</ul></section>`;
   }
   const skeleton = () => `<section class="hm-sec hm-chw" aria-busy="true"><div class="hm-sh"><h2>Today’s Channel</h2></div><div class="hm-cover sk"></div>
@@ -278,11 +279,11 @@ function fxHome(o) {
   function community(club) {
     const {entry, list} = club || {};
     const by = row => `<a href="/u/${esc(row.username)}"><bdi>${esc(row.name || '@' + row.username)}</bdi></a>`;
-    return sec('hm-fr hm-club','Around the club',more('/activity/people','Members'),
+    return sec('hm-fr hm-club',L('Around the club', 'در انجمن'),more('/activity/people',L('Members', 'اعضا')),
       (entry ? `<div>${by(entry)} ${entry.excerpt ? 'on' : 'watched'} <a href="/u/${esc(entry.username)}#${esc(entry.id)}"><cite dir="auto">${esc(entry.title)}</cite></a>
         ${entry.excerpt ? `<blockquote dir="auto">${esc(entry.excerpt)}${entry.excerpt.length === 180 ? '…' : ''}</blockquote>` : ''}</div>` : '')
       + (list ? `<div><a href="/u/${esc(list.username)}/list/${esc(list.slug)}" dir="auto">${esc(list.title)}</a> · A list by ${by(list)}</div>` : '')
-      + `<div class="hm-club-links">${more('/discuss','Discussions')}${more('/discuss?screenings=1','Screenings')}${more('/activity','Activity')}</div>`);
+      + `<div class="hm-club-links">${more('/discuss',L('Discussions','گفتگوها'))}${more('/discuss?screenings=1',L('Screenings','اکران‌ها'))}${more('/activity',L('Activity','فعالیت‌ها'))}</div>`);
   }
 
   // Recheck local midnight after sleep or a timezone change. Calendar
@@ -312,10 +313,10 @@ function fxHome(o) {
     scheduleDay();
     const f=r.tm && film(r.tm);
     if (!f) return '<p data-daily class="fx-muted">No more films for tonight.</p>';
-    return sec('hm-daily','Tonight',more('/activity/tonight','Film Picker'),`<div class="daily-film" data-daily="${f.tm}">
+    return sec('hm-daily',L('Tonight','پیشنهاد امشب'),more('/activity/tonight',L('Film Picker','قرعه‌ی امشب')),`<div class="daily-film" data-daily="${f.tm}">
       <a data-app href="${esc(filmHref(f))}">${U.poster(f,'w185')}
         <span><b dir="auto">${esc(f.t)}</b><small>${esc(data.C.dirs[f.d[0]] || '')} · ${f.y}</small></span></a>
-      ${r.used<Personal.LIMIT?'<button type="button" class="fx-link" data-another>Another film</button>':''}</div>`);
+      ${r.used<Personal.LIMIT?`<button type="button" class="fx-link" data-another>${L('Another film','فیلمی دیگر')}</button>`:''}</div>`);
   }
 
   function compose(source, week, preview = false, first = false) {
@@ -354,10 +355,10 @@ function fxHome(o) {
     ).join('') : '';
     const shelfStage = hc.showShelf ? `<section class="hm-shelf-stage" aria-label="The Shelf"><a data-app class="hm-shelf-hero" href="/discover/shelf">
       <div class="hm-shelf-copy">
-        <div class="hm-kicker">${ident}The Shelf · ${shelfCount} ${shelfCount === 1 ? 'film' : 'films'}</div>
+        <div class="hm-kicker">${ident}${L('The Shelf', 'قفسه')} · ${shelfCount} ${L(shelfCount === 1 ? 'film' : 'films', 'فیلم')}</div>
         ${shelfHeading}
         <p>${esc(shelfIntro)}</p>
-        <span class="hm-shelf-cta">Enter The Shelf →</span>
+        <span class="hm-shelf-cta">${L('Enter The Shelf →', 'ورود به قفسه ←')}</span>
       </div>
       ${shelfThumbs ? `<div class="hm-shelf-fan" aria-hidden="true">${shelfThumbs}</div>` : ''}
     </a></section>` : '';
@@ -370,32 +371,32 @@ function fxHome(o) {
         <div class="hm-ft-grid">
           <div class="hm-ft-brand">
             ${FX_BRAND.word({h: 18})}
-            <p>An independent film diary, curated 14,954-film archive, and quiet cineclub. Built for people who linger after the credits.</p>
+            <p>${L('An independent film diary, curated 14,954-film archive, and quiet cineclub. Built for people who linger after the credits.', 'دفترچه مستقل تماشای فیلم، آرشیو دست‌چین‌شده ۱۴٬۹۵۴ فیلم و انجمنی آرام برای آنهایی که پس از تیتراژ هم می‌مانند.')}</p>
             ${ident}
           </div>
           <div class="hm-ft-col">
-            <h4>Explore</h4>
-            <a href="/discover/shelf" data-app>The Shelf</a>
-            <a href="/discover/collection/gems" data-app>Hidden Gems</a>
-            <a href="/discover?section=series" data-app>Four in Focus</a>
-            <a href="/discover?section=movements" data-app>Movements &amp; Eras</a>
-            <a href="/discover?section=countries" data-app>World Cinema</a>
+            <h4>${L('Explore', 'پرسه')}</h4>
+            <a href="/discover/shelf" data-app>${L('The Shelf', 'قفسه')}</a>
+            <a href="/discover/collection/gems" data-app>${L('Hidden Gems', 'کمتر دیده‌شده‌ها')}</a>
+            <a href="/discover?section=series" data-app>${L('Four in Focus', 'مسیرهای چهارفیلمه')}</a>
+            <a href="/discover?section=movements" data-app>${L('Movements &amp; Eras', 'جریان‌ها و دوره‌ها')}</a>
+            <a href="/discover?section=countries" data-app>${L('World Cinema', 'سینمای جهان')}</a>
           </div>
           <div class="hm-ft-col">
-            <h4>Community</h4>
-            <a href="/discuss" data-app>Discussions</a>
-            <a href="/discuss?screenings=1" data-app>Cinémathèque Screenings</a>
-            <a href="/clubs" data-app>Cinema Clubs</a>
-            <a href="/rooms" data-app>Film Rooms</a>
-            <a href="/activity/people" data-app>Members</a>
+            <h4>${L('Community', 'انجمن')}</h4>
+            <a href="/discuss" data-app>${L('Discussions', 'گفتگوها')}</a>
+            <a href="/discuss?screenings=1" data-app>${L('Cinémathèque Screenings', 'اکران‌ها')}</a>
+            <a href="/clubs" data-app>${L('Cinema Clubs', 'کلوب‌ها')}</a>
+            <a href="/rooms" data-app>${L('Film Rooms', 'نشست‌های خصوصی')}</a>
+            <a href="/activity/people" data-app>${L('Members', 'اعضا')}</a>
           </div>
           <div class="hm-ft-col">
-            <h4>Your Diary</h4>
-            <a href="/diary" data-app>Diary</a>
-            <a href="/stats" data-app>Stats</a>
-            <a href="/activity/tonight" data-app>Film Picker</a>
-            <a href="/editorial" data-app>Editorial</a>
-            <a href="/settings" data-app>Settings</a>
+            <h4>${L('Your Diary', 'دفترچه شما')}</h4>
+            <a href="/diary" data-app>${L('Diary', 'دفترچه تماشا')}</a>
+            <a href="/stats" data-app>${L('Stats', 'کارنامه تماشا')}</a>
+            <a href="/activity/tonight" data-app>${L('Film Picker', 'قرعه‌ی امشب')}</a>
+            <a href="/editorial" data-app>${L('Editorial', 'نوشته‌ها')}</a>
+            <a href="/settings" data-app>${L('Settings', 'تنظیمات')}</a>
           </div>
         </div>
         <div class="hm-ft-bottom">

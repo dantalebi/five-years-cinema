@@ -93,7 +93,7 @@ const FX_STR = {
     add: '+ یه فیلم اضافه کن', addH: 'یه فیلم به این هفته اضافه کن', replace: 'عوض کن', replaceH: t => 'به‌جای ' + t + '…', insteadOf: t => 'به‌جای ' + t, added: 'اضافه',
     remove: 'بردار', cancel: 'بی‌خیال', addPh: 'تو برنامه بگرد یا هر اسمی رو بنویس', addAsIs: t => '«' + t + '» رو همین‌طوری اضافه کن', noMatch: 'تو برنامه چیزی با این اسم نیست؛ همین‌طوری اضافه‌ش کن.',
     diaryH: 'دفتر', diaryEye: (n, h, avg) => n + ' فیلم · ' + h + (avg ? ' · میانگین ★' + avg : ''),
-    logFilm: '+ ثبت یه فیلم', logH: 'ثبت یه فیلم', allYears: 'همه', watchedLbl: 'دیدم',
+    logFilm: '+ ثبت تماشا', logH: 'ثبت تماشا', allYears: 'همه', watchedLbl: 'دیدم',
     inPlan: 'تو برنامه', fromTmdb: 'از TMDB', searching: 'دارم تو TMDB می‌گردم…',
     favH: 'فیلم‌های محبوب', favP: 'چهار فیلمی که سلیقه‌ت رو می‌سازن؛ بالای پروفایلت نشون داده می‌شن.', favAdd: 'افزودن', favPick: n => 'محبوب شماره‌ی ' + n, favRemove: 'برداشتن',
     rewatch: 'دوباره‌دیدن', spoilers: 'اسپویل داره', withL: 'با کی دیدم', withPh: 'مثلاً سارا، علی', tagsL: 'تگ‌ها', tagsPh: 'با کاما جدا کن، مثلاً سینما، ۳۵ میلی‌متری',
@@ -113,7 +113,7 @@ const FX_STR = {
     lbAuto: (ago, n) => 'هر چی توی لترباکس ثبت کنی، تا چند ساعت بعد خودش میاد اینجا. آخرین بررسی ' + ago + (n ? ' · دفعه‌ی قبل ' + n + ' مورد جدید' : '') + '.', lbAutoOff: 'هر چی توی لترباکس ثبت کنی، تا چند ساعت بعد خودش میاد اینجا.',
     changePoster: 'عوض کردن پوستر', posterH: 'یه پوستر انتخاب کن', posterDefault: 'پیش‌فرض', imgsLoading: 'دارم از TMDB میارم…', imgsNone: 'TMDB برای این فیلم پوستر دیگه‌ای نداره.', imgsFail: 'الان به TMDB وصل نشد.',
     bdH: 'بک‌دراپ', bdP: 'یه نمای عریض از هر فیلمی، بالای پروفایلت و بالای همین اپ.', bdChoose: 'انتخاب فیلم', bdChange: 'یه فیلم دیگه', bdRemove: 'برداشتن', bdFrom: t => 'نماهای ' + t, bdNone: 'TMDB برای این فیلم نمایی نداره.', bdPick: 'فیلم بک‌دراپ رو انتخاب کن',
-    navWeek: 'این هفته', navDiary: 'دفتر', navSettings: 'تنظیمات', preview: 'دیدن صفحه ↗', linkL: 'لینک صفحه‌ت', cfgSave: 'ذخیره', cfgSaved: 'ذخیره شد.',
+    navWeek: 'این هفته', navDiary: 'دفترچه تماشا', navSettings: 'تنظیمات', preview: 'دیدن صفحه ↗', linkL: 'لینک صفحه‌ت', cfgSave: 'ذخیره', cfgSaved: 'ذخیره شد.',
     diaryEmpty: 'هنوز چیزی ثبت نشده. هر فیلمی که تیک بزنی خودش اینجا میاد، یا خودت یکی ثبت کن.', edit: 'ویرایش', watchedOn: 'تاریخ دیدن', done: 'تموم', unlog: 'حذف از دفتر',
     logOnLb: 'لترباکس ↗', logToLb: 'ثبت در لترباکس ↗', copyPost: 'کپی پست', postCopied: 'کپی شد؛ تو کانالت بچسبون.',
     syncH: 'همگام‌سازی', syncOn: login => 'وصلی به گیت‌هاب' + (login ? ' با حساب ' + login : '') + '.', syncBusy: 'در حال همگام‌سازی…', syncAt: a => 'آخرین همگام‌سازی: ' + a + '.',
@@ -486,7 +486,7 @@ function mountFocus(root, D, S, opts) {
   let WK = fxCompact(D), KEYIDX = fxKeyIdx(D);
   const P = opts.posters || null, ST = opts.settings || null, LS = opts.list || null;
   const seen = () => S.all();
-  const L = () => fxLang(seen()), T = () => FX_STR[L()];
+  const L = () => typeof fxLocale !== 'undefined' ? fxLocale.get() : 'en', T = () => FX_STR[L()] || FX_STR.en;
   const fa = n => fxNum(L())(n);
   const fa1 = n => L() === 'fa' ? Number(n).toLocaleString('fa-IR', {minimumFractionDigits: 1, maximumFractionDigits: 1}) : Number(n).toFixed(1);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -661,45 +661,48 @@ function mountFocus(root, D, S, opts) {
     if (opts.primaryNav) {
       const active = ({friends:'discuss',rooms:'discuss',clubs:'discuss',stats:'diary',popular:'discover',director:'discover',film:'discover',settings:'profile',list:'week',plan:'week',build:'week'})[view] || view;
       const dot = (opts.tabs || []).find(x=>x.id==='friends')?.dot?.();
+      const T2 = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
+      const navNames = {week: T2('Home', 'پیش‌خوان'), discover: T2('Discover', 'پرسه'), editorial: T2('Editorial', 'نوشته‌ها'), discuss: T2('Community', 'انجمن')};
       const mega = {
-        discover: `<div class="nav-mega" role="region" aria-label="Discover menu">
-          <div class="nav-mega-col"><h4>Curated</h4>
-            <a href="/discover/shelf"><span>The Shelf</span><small>Box sets</small></a>
-            <a href="/discover?section=series"><span>Four in Focus</span><small>5 programmes</small></a>
-            <a href="/discover/collection/gems"><span>Hidden Gems</span><small>2,240 films</small></a>
-            <a href="/discover?section=you"><span>For You</span><small>Personalised</small></a>
+        discover: `<div class="nav-mega" role="region" aria-label="${T2('Discover menu', 'منوی پرسه')}">
+          <div class="nav-mega-col"><h4>${T2('Curated', 'برگزیده‌ها')}</h4>
+            <a href="/discover/shelf"><span>${T2('The Shelf', 'قفسه')}</span><small>${T2('Box sets', 'کلکسیونی')}</small></a>
+            <a href="/discover?section=series"><span>${T2('Four in Focus', 'مسیرهای چهارفیلمه')}</span><small>${T2('5 programmes', '۵ برنامه')}</small></a>
+            <a href="/discover/collection/gems"><span>${T2('Hidden Gems', 'کمتر دیده‌شده‌ها')}</span><small>${T2('2,240 films', '۲٬۲۴۰ فیلم')}</small></a>
+            <a href="/discover?section=you"><span>${T2('For You', 'پیشنهاد برای شما')}</span><small>${T2('Personalised', 'شخصی‌سازی‌شده')}</small></a>
           </div>
-          <div class="nav-mega-col"><h4>Movements &amp; Eras</h4>
-            <a href="/discover/movement/iranian-new-wave"><span>Iranian New Wave</span><small>1969–2000</small></a>
-            <a href="/discover/movement/taiwan-new-cinema"><span>Taiwan New Cinema</span><small>1982–1996</small></a>
-            <a href="/discover/movement/french-new-wave"><span>French New Wave</span><small>1958–1967</small></a>
-            <a href="/discover/movement/slow-cinema"><span>Slow Cinema</span><small>1980–now</small></a>
+          <div class="nav-mega-col"><h4>${T2('Movements &amp; Eras', 'جریان‌ها و دوره‌ها')}</h4>
+            <a href="/discover/movement/iranian-new-wave"><span>${T2('Iranian New Wave', 'موج نوی ایران')}</span><small>1969–2000</small></a>
+            <a href="/discover/movement/taiwan-new-cinema"><span>${T2('Taiwan New Cinema', 'سینمای نوین تایوان')}</span><small>1982–1996</small></a>
+            <a href="/discover/movement/french-new-wave"><span>${T2('French New Wave', 'موج نوی فرانسه')}</span><small>1958–1967</small></a>
+            <a href="/discover/movement/slow-cinema"><span>${T2('Slow Cinema', 'سینمای آهسته')}</span><small>1980–now</small></a>
           </div>
-          <div class="nav-mega-col"><h4>Open Archive</h4>
-            <a href="/discover"><span>Collections</span><small>9 doors</small></a>
-            <a href="/discover?section=countries"><span>World Cinema</span><small>153 countries</small></a>
-            <a href="/discover?section=makers"><span>Filmmakers</span><small>4,308</small></a>
-            <a href="/discover/all"><span>Browse all films →</span></a>
+          <div class="nav-mega-col"><h4>${T2('Open Archive', 'آرشیو باز')}</h4>
+            <a href="/discover"><span>${T2('Collections', 'مجموعه‌ها')}</span><small>${T2('9 doors', '۹ دروازه')}</small></a>
+            <a href="/discover?section=countries"><span>${T2('World Cinema', 'سینمای جهان')}</span><small>${T2('153 countries', '۱۵۳ کشور')}</small></a>
+            <a href="/discover?section=makers"><span>${T2('Filmmakers', 'فیلم‌سازان')}</span><small>4,308</small></a>
+            <a href="/discover/all"><span>${T2('Browse all films →', 'همه‌ی فیلم‌ها ←')}</span></a>
           </div>
         </div>`,
-        discuss: `<div class="nav-mega nav-mega-sm" role="region" aria-label="Community menu">
-          <div class="nav-mega-col"><h4>Town Square</h4>
-            <a href="/discuss"><span>Discussions</span><small>Latest &amp; trending</small></a>
-            <a href="/discuss?screenings=1"><span>Screenings</span><small>Cinémathèque</small></a>
-            <a href="/activity/people"><span>Members</span><small>Directory</small></a>
+        discuss: `<div class="nav-mega nav-mega-sm" role="region" aria-label="${T2('Community menu', 'منوی انجمن')}">
+          <div class="nav-mega-col"><h4>${T2('Town Square', 'میدان گفتگو')}</h4>
+            <a href="/discuss"><span>${T2('Discussions', 'گفتگوها')}</span><small>${T2('Latest &amp; trending', 'تازه‌ترین')}</small></a>
+            <a href="/discuss?screenings=1"><span>${T2('Screenings', 'اکران‌ها')}</span><small>${T2('Cinémathèque', 'سینماتک')}</small></a>
+            <a href="/activity/people"><span>${T2('Members', 'اعضا')}</span><small>${T2('Directory', 'فهرست')}</small></a>
           </div>
-          <div class="nav-mega-col"><h4>Gatherings</h4>
-            <a href="/clubs"><span>Cinema Clubs</span><small>Ongoing clubs</small></a>
-            <a href="/rooms"><span>Film Rooms</span><small>Private vote</small></a>
+          <div class="nav-mega-col"><h4>${T2('Gatherings', 'هم‌تماشایی')}</h4>
+            <a href="/clubs"><span>${T2('Cinema Clubs', 'کلوب‌ها')}</span><small>${T2('Ongoing clubs', 'کلوب‌های دائم')}</small></a>
+            <a href="/rooms"><span>${T2('Film Rooms', 'نشست‌های خصوصی')}</span><small>${T2('Private vote', 'رأی‌گیری خصوصی')}</small></a>
           </div>
-          <div class="nav-mega-col"><h4>Your Circle</h4>
-            <a href="/activity"><span>Friends’ activity</span></a>
-            <a href="/activity/tonight"><span>Film Picker</span><small>Filter tonight</small></a>
+          <div class="nav-mega-col"><h4>${T2('Your Circle', 'حلقه شما')}</h4>
+            <a href="/activity"><span>${T2('Friends’ activity', 'فعالیت دوستان')}</span></a>
+            <a href="/activity/tonight"><span>${T2('Film Picker', 'قرعه‌ی امشب')}</span><small>${T2('Filter tonight', 'فیلتر امشب')}</small></a>
           </div>
         </div>`,
       };
       return `<nav class="fx-tabbar primary-nav" aria-label="Main"><div>${opts.primaryNav.map(([id,label,path])=>{
-        const btn = `<button type="button" data-nav="${id}" aria-current="${active===id?'page':'false'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${label}${id==='discuss' && dot?'<i class="fx-ndot" aria-label="New activity"></i>':''}</button>`;
+        const lbl = navNames[id] || label;
+        const btn = `<button type="button" data-nav="${id}" aria-current="${active===id?'page':'false'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${lbl}${id==='discuss' && dot?'<i class="fx-ndot" aria-label="New activity"></i>':''}</button>`;
         return mega[id] ? `<div class="nav-item has-mega">${btn}${mega[id]}</div>` : btn;
       }).join('')}</div></nav>`;
     }

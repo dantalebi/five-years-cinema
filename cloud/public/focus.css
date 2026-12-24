@@ -3543,3 +3543,29 @@ html{scrollbar-gutter:stable}
 }
 .fx-top-btn:hover{border-color:var(--osd);color:var(--osd);transform:translateY(-2px)}
 @media(max-width:760px){.fx-top-btn{bottom:84px;right:16px;width:36px;height:36px}}
+
+/* Flagship Slice 2: Bilingual EN | FA Switcher & Full RTL Typography Polish */
+.fx-lang-sw{
+  display:inline-flex;align-items:center;padding:0;margin:0;
+  border:1px solid var(--line);border-radius:3px;overflow:hidden;
+  background:transparent;cursor:pointer;direction:ltr;font:600 11.5px/1 var(--font);
+}
+.fx-lang-sw span{padding:5px 7px;color:var(--muted);transition:background var(--t-out,150ms) var(--ease-cinema,ease),color var(--t-out,150ms) var(--ease-cinema,ease)}
+.fx-lang-sw span.on{background:color-mix(in srgb,var(--osd) 15%,transparent);color:var(--osd)}
+.wf-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+
+html[lang="fa"],html[lang="fa"] body,html[lang="fa"] #root .fx{
+  font-family:'Vazirmatn',system-ui,-apple-system,sans-serif;
+}
+html[lang="fa"] #root .fx .fx-brand{direction:ltr}
+html[lang="fa"] #root .fx .hm-display,
+html[lang="fa"] #root .fx .dx-ft,
+html[lang="fa"] #root .fx .dx-ct,
+html[lang="fa"] #root .fx .dx-fmain b{
+  font-family:var(--display,'Archivo',system-ui,sans-serif);
+}
+html[dir="rtl"] .fx-top-btn{right:auto;left:22px}
+@media(max-width:760px){html[dir="rtl"] .fx-top-btn{left:16px}}
+
+html[dir="rtl"] #root .fx .cinema-nav .fx-brand{margin-inline-end:auto;margin-inline-start:0}
+html[dir="rtl"] #root .fx .primary-nav button[aria-current="page"]{border:0;border-radius:0;border-bottom:2px solid var(--osd);background:transparent}
