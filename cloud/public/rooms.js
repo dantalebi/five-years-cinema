@@ -50,10 +50,10 @@ function fxRooms(CS, redraw) {
   }
 
   async function loadList() {
-    busy = true; err = '';
+    if (!list) busy = true; err = '';
     const r = await req('/api/rooms');
     busy = false;
-    if (r.ok) list = r.j.rooms || []; else err = 'Could not load Film Rooms.';
+    if (r.ok) list = r.j.rooms || []; else if (!list) err = 'Could not load Film Rooms.';
     redraw();
   }
 
@@ -96,6 +96,13 @@ function fxRooms(CS, redraw) {
       <div class="fx-row"><button type="button" class="fx-btn primary" data-rm-toggle="create">New room</button>
       <button type="button" class="fx-btn" data-rm-toggle="join">Join with invite</button></div></div>
       <p class="fx-muted">${esc(sc.intro)}</p></header>`;
+    h += `<nav class="ct-tabs ct-hub-tabs" aria-label="Community">
+      <a class="ct-tab" href="/discuss">Discussions</a>
+      <a class="ct-tab" href="/discuss?screenings=1">Screenings</a>
+      <a class="ct-tab" href="/clubs">Clubs</a>
+      <a class="ct-tab active" href="/rooms">Rooms</a>
+      <a class="ct-tab" href="/activity/people">Members</a>
+    </nav>`;
     if (err) h += `<p class="fx-note bad" role="alert">${esc(err)}</p>`;
     if (showCreate) {
       h += `<form class="rm-panel" data-rm-create><h2>Start a private room</h2>

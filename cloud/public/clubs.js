@@ -20,10 +20,10 @@ function fxClubs(CS, redraw) {
   };
 
   async function loadList() {
-    busy = true; err = '';
+    if (!data) busy = true; err = '';
     const r = await req('/api/clubs');
     busy = false;
-    if (r.ok) data = r.j; else err = 'Could not load Cinema Clubs.';
+    if (r.ok) data = r.j; else if (!data) err = 'Could not load Cinema Clubs.';
     redraw();
   }
 
@@ -73,6 +73,13 @@ function fxClubs(CS, redraw) {
       <div class="fx-row"><button type="button" class="fx-btn primary" data-cl-toggle="create">New club</button>
       <button type="button" class="fx-btn" data-cl-toggle="join">Join with invite</button></div></div>
       <p class="fx-muted">${esc(sc.intro)}</p></header>`;
+    h += `<nav class="ct-tabs ct-hub-tabs" aria-label="Community">
+      <a class="ct-tab" href="/discuss">Discussions</a>
+      <a class="ct-tab" href="/discuss?screenings=1">Screenings</a>
+      <a class="ct-tab active" href="/clubs">Clubs</a>
+      <a class="ct-tab" href="/rooms">Rooms</a>
+      <a class="ct-tab" href="/activity/people">Members</a>
+    </nav>`;
     if (err) h += `<p class="fx-note bad" role="alert">${esc(err)}</p>`;
     if (showCreate) {
       h += `<form class="rm-panel" data-cl-create><h2>Start a Cinema Club</h2>
