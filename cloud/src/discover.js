@@ -7,6 +7,7 @@
 // url() is the address of what's on screen; attach(root, render) adds the typing and dropdown handling.
 function fxDiscover(o) {
   const U = fxCat, esc = U.esc, num = U.num, norm = U.norm;
+  const DL = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
   const WL = (o && o.wl) || null;
   const ERAS = [[0, 'The Silent and Early Sound Era'], [1940, 'Postwar Cinema'], [1956, 'The New Waves'], [1980, 'Late Twentieth Century'], [2000, 'The Twenty-First Century']];
   const LENGTHS = [['short', 'Short films (under 40 min)', m => m > 0 && m < 40], ['u90', 'Under 90 minutes', m => m >= 40 && m < 90], ['mid', '90 minutes to 2 hours', m => m >= 90 && m <= 120],
@@ -199,12 +200,12 @@ function fxDiscover(o) {
     return `<p class="fx-muted dx-wait">Loading the catalog…</p>`;
   }
   function home() {
-    const sc = typeof fxSiteContent !== 'undefined' ? fxSiteContent.page('discover', 'Discover') : {title: 'Discover', intro: ''};
+    const sc = typeof fxSiteContent !== 'undefined' ? fxSiteContent.page('discover', DL('Discover', 'پرسه')) : {title: 'Discover', intro: ''};
     return `<header class="fx-head dx-head"><div class="fx-hrow"><h1 class="fx-h1">${esc(sc.title)}</h1></div>
       <p class="dx-lede">${sc.intro ? esc(sc.intro) : num(C.films.length) + ' films, from the silent era to now.'}</p></header>${search()}<div class="dx-dyn">${homeBody()}</div>`;
   }
   const gurl = g => '/discover/' + (g.kind === 'period' ? 'era' : 'movement') + '/' + g.id;
-  const lensName = l => l && l.id === 'gems' ? 'Hidden Gems' : (l ? l.name : '');
+  const lensName = l => l && l.id === 'gems' ? DL('Hidden Gems', 'کمتر دیده‌شده‌ها') : (l ? l.name : '');
   let edition, loading, feature, directory, limit=60;
   function refreshFrame() {
     const slot=root?.querySelector('[data-focus-slot]');
@@ -233,9 +234,9 @@ function fxDiscover(o) {
     feature=edition===undefined ? null : InFocus.resolve(C,edition) || InFocus.resolve(C,InFocus.automatic(C));
     return `<section class="dx-layer"><small class="hm-kicker">Curated discovery</small>
       <p><a class="fx-link" href="/discover/shelf">The Shelf · ${esc(typeof fxSiteContent !== 'undefined' ? fxSiteContent.shelfTitle('After dark') : 'After dark')} →</a></p>
-      <div class="dx-sh"><h2>In Focus</h2>${CloudSync.me()?.owner ? link('/admin/editorial/in-focus','Curate In Focus','fx-link') : ''}</div>
+      <div class="dx-sh"><h2>${DL('In Focus', 'در کانون')}</h2>${CloudSync.me()?.owner ? link('/admin/editorial/in-focus','Curate In Focus','fx-link') : ''}</div>
       <div data-focus-slot>${feature ? InFocus.render(feature,o.home) : '<p role="status">Loading In Focus…</p>'}</div>
-      ${Programmes.available() ? `<div class="dx-four-band"><div class="dx-sh"><h2>Four in Focus</h2>${link('/discover?section=series','All programmes →','fx-link')}</div>${Programmes.teaser(3)}</div>` : ''}</section>`;
+      ${Programmes.available() ? `<div class="dx-four-band"><div class="dx-sh"><h2>${DL('Four in Focus', 'مسیرهای چهارفیلمه برای پرسه در سینما')}</h2>${link('/discover?section=series','All programmes →','fx-link')}</div>${Programmes.teaser(3)}</div>` : ''}</section>`;
   }
   function personal() {
     const mk=U.marks(WL), prefs=Repertory.feedback(C);
@@ -255,7 +256,7 @@ function fxDiscover(o) {
     const tailored = sections.length && !['Staff Picks','From the archive'].includes(sections[0].title);
     const sub = tailored ? 'Matched to the films you’ve rated highly in your diary.' : 'A starting point from the archive — rate a few films to personalize.';
     return `<section class="dx-layer dx-foryou-band"><small class="hm-kicker">Personal discovery</small>
-      <div class="dx-sh"><h2>For You</h2>${link('/discover?section=you','See all recommendations →','fx-link')}</div>
+      <div class="dx-sh"><h2>${DL('For You', 'پیشنهاد برای شما')}</h2>${link('/discover?section=you','See all recommendations →','fx-link')}</div>
       <p class="fx-muted dx-fy-sub">${esc(sub)}</p>
       ${picks.length ? `<ul class="dx-row film-gallery" tabindex="0" aria-label="Recommended for you">${picks.map(f=>U.cell(f,mk)).join('')}</ul>` : ''}
     </section>`;
@@ -279,15 +280,15 @@ function fxDiscover(o) {
       return true;
     });
     const back=link('/discover','Discover','fx-link fx-bk');
-    if (channel==='you') return back+'<h2>For You</h2>'+Recommendations.forYou(C,U.marks(WL))+attr();
+    if (channel==='you') return back+'<h2>'+DL('For You', 'پیشنهاد برای شما')+'</h2>'+Recommendations.forYou(C,U.marks(WL))+attr();
     if (channel==='series') return back+Programmes.html(run)+attr();
     if (!available.some(([k]) => k === channel)) channel = 'picks';
     const index = `<nav class="dx-index" aria-label="Explore the catalog">
       ${available.map(([k, name]) => `<button type="button" data-channel="${k}" aria-pressed="${channel === k}">${name}</button>`).join('')}
-      ${link('/discover/all', 'All films →')}</nav>`;
+      ${link('/discover/all', DL('All films →', 'همه‌ی فیلم‌ها ←'))}</nav>`;
     const landing=channel==='picks';
     return (landing ? personal()+programme() : back) + `<section class="dx-layer">
-      <small class="hm-kicker">Open exploration</small><h2>Explore the Archive</h2>${index}
+      <small class="hm-kicker">Open exploration</small><h2>${DL('Explore the Archive', 'آرشیو باز')}</h2>${index}
       <div class="dx-section">${section(n)}</div></section>
       <nav class="dx-cross" aria-label="More ways to explore">
         ${link('/popular','Popular on TVC15')}${link('/discuss?trending=1','Trending discussions')}
