@@ -708,7 +708,7 @@
     if (e.target.closest('[data-find-film]')) { fxSearch(); return; }
     const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.target) return;
     const href = a.getAttribute('href');
-    if (!/^\/((u|film|director|discover|discuss|popular|activity|week|diary|stats|settings|plan|list|about|admin|editorial|guest-picks|invite|news)(\/|\?|#|$)|$)/.test(href)) return;
+    if (!/^\/((u|film|director|discover|discuss|rooms|clubs|popular|activity|week|diary|stats|settings|plan|list|about|admin|editorial|guest-picks|invite|news)(\/|\?|#|$)|$)/.test(href)) return;
     if (/^\/film\//.test(href)) seqFrom(a, href);
     e.preventDefault(); FX.closeSheet(); fxNav.open(href);
   });
@@ -837,7 +837,7 @@
         return true;
       },
       afterDelete: view => { if (view === 'profile' && location.hash) fxNav.replace(location.pathname); },
-      theme: TvTheme, topButton: AC ? on => AC.corner(on) : null, brand: (v, corner) => brandBar(corner), homeLabel: HM ? 'Home' : '', homeLeave: HM?.refresh, homeExtra: HM ? week => mounting ? '' : HM.html(week) : null, weekFold: HM ? 4 : 0, profileMore: true, onView: v => fxNav.note(pathOf(v)), onSettings: x => fxNav.note('/settings' + (x ? '/' + x : ''), x ? {fromIdx: 1} : {}),
+      theme: TvTheme, topButton: AC ? on => AC.corner(on) : null, brand: (v, corner) => brandBar(corner), homeLabel: HM ? 'Home' : '', homeExtra: HM ? week => mounting ? '' : HM.html(week) : null, weekFold: HM ? 4 : 0, profileMore: true, onView: v => fxNav.note(pathOf(v)), onSettings: x => fxNav.note('/settings' + (x ? '/' + x : ''), x ? {fromIdx: 1} : {}),
       // a section's back link: to the list it was opened from, or to Settings when it was opened some other way
       settingsBack: () => { if (fxNav.state().fromIdx) history.back(); else fxNav.open('/settings', 'replace'); }, modal: {open: fxNav.modal, close: fxNav.unmodal}});
     const logTo = (t, y, md) => FX && FX.logFilm(t, y, md);

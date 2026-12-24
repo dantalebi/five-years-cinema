@@ -66,17 +66,27 @@ function fxEditorial(CS, redraw, navigate) {
       }).join('')}</ol></section>` : ''}</article>`;
   }
 
+  const publicCache = new Map();
   function openPublic(path, params) {
     resetMetadata();
     const detail = path === '/editorial' ? '' : path.slice('/editorial/'.length);
     const type = Object.hasOwn(labels, params.get('type')) ? params.get('type') : '';
     const offset = Math.min(10000, Math.max(0, +params.get('offset') || 0));
-    const current = page = {detail, type, offset, result: null};
-    if (detail && !slug.test(detail)) { current.result = {status: 404}; return; }
+    if (detail && !slug.test(detail)) { page = {detail, type, offset, result: {status: 404}}; return; }
     const query = new URLSearchParams(type ? {type} : {});
     if (offset > 0) query.set('offset', offset);
-    CS.editorial(detail ? '/' + detail : '?' + query).then(result => { if (page === current) { current.result = result; redraw(); } });
+    const cacheKey = detail ? '/' + detail : '?' + query;
+    const hit = publicCache.get(cacheKey);
+    const current = page = {detail, type, offset, result: hit ? hit.result : null};
     loadCatalogue();
+    if (hit && Date.now() - hit.at < 60000) return;
+    CS.editorial(cacheKey).then(result => {
+      if (result.ok) {
+        if (publicCache.size > 40) publicCache.delete(publicCache.keys().next().value);
+        publicCache.set(cacheKey, {result, at: Date.now()});
+      }
+      if (page === current) { current.result = result; redraw(); }
+    });
   }
 
   function pagination(path, offset, more, filter = '') {

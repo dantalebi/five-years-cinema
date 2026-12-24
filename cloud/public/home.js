@@ -341,13 +341,29 @@ function fxHome(o) {
     const hc = typeof fxSiteContent !== 'undefined' ? fxSiteContent.home() : {showShelf: true, showTonight: true, showPopular: true, showOnThisDay: true, showNews: true};
     const popular = hc.showPopular ? (o.pop?.teaser('friends') || '') : '';
     const extra = (hc.showOnThisDay ? onThisDay(dayHits()) : '') + (hc.showNews ? (o.news?.card() || '') : '');
+    const DEFAULT_SHELF_IDS = [56616, 10843, 11553, 5511, 11305, 1092, 45706, 11220, 339, 76];
+    const scShelf = typeof fxSiteContent !== 'undefined' ? fxSiteContent.shelf() : {title: '', introduction: '', films: []};
     const shelfHeading = typeof fxSiteContent !== 'undefined' ? fxSiteContent.formatShelfTitle('After dark') : '<strong>After <em>dark</em></strong>';
-    const shelf = hc.showShelf ? `<a data-app class="hm-shelf" href="/discover/shelf"><span>THE SHELF</span>${shelfHeading}<span>Explore the collection →</span></a>` : '';
-    const left = tail + shelf + (hc.showTonight && data ? daily(data) : '') + (!wide() ? feed : '') + popular;
+    const shelfIntro = (scShelf.introduction || '').trim() || 'A cinema about to close. A train about to leave. Ten films for the hours in between.';
+    const shelfIds = scShelf.films && scShelf.films.length ? scShelf.films.map(x => x.tm) : DEFAULT_SHELF_IDS;
+    const shelfCount = shelfIds.length;
+    const shelfThumbs = C ? shelfIds.slice(0, 5).map(tm => film(tm)).filter(Boolean).map((f, idx) =>
+      `<span class="hm-shelf-card" style="--i:${idx}">${U.poster(f, 'w185')}</span>`
+    ).join('') : '';
+    const shelfStage = hc.showShelf ? `<section class="hm-shelf-stage" aria-label="The Shelf"><a data-app class="hm-shelf-hero" href="/discover/shelf">
+      <div class="hm-shelf-copy">
+        <div class="hm-kicker">${ident}The Shelf · ${shelfCount} ${shelfCount === 1 ? 'film' : 'films'}</div>
+        ${shelfHeading}
+        <p>${esc(shelfIntro)}</p>
+        <span class="hm-shelf-cta">Enter The Shelf →</span>
+      </div>
+      ${shelfThumbs ? `<div class="hm-shelf-fan" aria-hidden="true">${shelfThumbs}</div>` : ''}
+    </a></section>` : '';
+    const left = tail + (hc.showTonight && data ? daily(data) : '') + (!wide() ? feed : '') + popular;
     const right = (feed ? (wide() ? feed : '') : discovery) + personal + next + trending + extra;
     const lower = wide() && left ? `<div class="hm">${left}</div><aside class="hm-side" aria-label="Your week and the club">${right}</aside>`
       : `<div class="hm">${left}${right}</div>`;
-    return `<div class="hm-page">${CloudSync.me()?.owner ? more('/admin/editorial/home','Curate Home') : ''}${shared}<div class="hm-layout">${lower}</div>
+    return `<div class="hm-page">${CloudSync.me()?.owner ? more('/admin/editorial/home','Curate Home') : ''}${shared}${shelfStage}<div class="hm-layout">${lower}</div>
       <footer>${ident}<nav aria-label="More on TVC15">${more('/discover','Discover')}${more('/editorial','Editorial')}${feed ? more('/activity/people','Members') : ''}
       ${week?.includes('start-diary') ? '<button class="fx-link" data-first-log>Log a film</button><button class="fx-link" data-golist>Add films</button>' : ''}</nav></footer>${U.attr()}</div>`;
   }
