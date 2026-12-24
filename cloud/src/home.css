@@ -968,3 +968,27 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
 /* Overhaul Step 3: Visual For You band in Discover */
 #root .fx .dx-foryou-band{display:grid;gap:12px}
 #root .fx .dx-fy-sub{margin:-4px 0 4px;font-size:14.5px}
+
+/* Overhaul Step 4: Unified Community Hub (Built for 100 Cinephiles) */
+#root .fx .ct-hub-tabs{margin:12px 0 22px}
+#root .fx .ct-hub-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;align-items:start}
+@media(min-width:960px){
+  #root .fx .ct-hub-grid{grid-template-columns:minmax(0,1.6fr) 340px;column-gap:clamp(32px,4.5vw,60px)}
+}
+#root .fx .ct-hub-main{display:grid;gap:16px;align-content:start}
+#root .fx .ct-sort{display:flex;flex-wrap:wrap;gap:16px;padding-bottom:6px}
+#root .fx .ct-sort-a{font-size:13.5px;font-weight:500;color:var(--muted);text-decoration:none;padding-bottom:3px;border-bottom:1.5px solid transparent;transition:color var(--t-out,150ms) var(--ease-cinema,ease)}
+#root .fx .ct-sort-a:hover{color:var(--ink)}
+#root .fx .ct-sort-a.active{color:var(--ink);font-weight:600;border-bottom-color:var(--osd)}
+#root .fx .ct-blank{display:grid;gap:12px;padding:28px 24px;border:1px solid var(--line);border-radius:3px;background:var(--surface)}
+#root .fx .ct-blank h2{margin:0;font-size:1.35rem;letter-spacing:-.015em}
+#root .fx .ct-blank p{margin:0;max-width:54ch;font-size:14.5px;line-height:1.55}
+#root .fx .ct-side{display:grid;gap:18px;align-content:start}
+#root .fx .ct-side-box{display:grid;gap:12px;padding:18px 20px;border:1px solid var(--line);border-radius:3px;background:var(--surface)}
+#root .fx .ct-side-box h3{margin:0;font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+#root .fx .ct-side-item{display:grid;gap:3px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--line) 65%,transparent);color:var(--ink);text-decoration:none}
+#root .fx .ct-side-item:first-of-type{padding-top:2px;border-top:0}
+#root .fx .ct-side-item strong{font-size:14.5px;font-weight:600;color:var(--ink);transition:color var(--t-out,150ms) var(--ease-cinema,ease)}
+#root .fx .ct-side-item:hover strong{color:var(--osd)}
+#root .fx .ct-side-item span{font-size:13.5px;line-height:1.45;color:var(--muted)}
+#root .fx .ct-side-links{display:flex;flex-wrap:wrap;gap:8px 18px;padding:4px 2px;font-size:13.5px}

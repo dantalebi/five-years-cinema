@@ -69,20 +69,38 @@ function fxDiscuss(CS, redraw) {
   const actions = () => Object.entries(kinds).map(([k,n])=>link(base+'/new/'+k+(q.has('film')?'?film='+q.get('film'):''),n)).join('');
   const loading = c => c.missing?'<p>This discussion is no longer available.</p>':c.pending?'<p class="fx-muted">Loading…</p>':'<p>Couldn’t load the conversation. <button class="fx-link" data-ct-retry>Try again</button></p>';
   function index() {
-    const c = load(address()), d = c.data, followed = q.has('following'), screenings = q.has('screenings');
-    const tab = (label,patch,active) => link(base+address({...patch,offset:0}),label,'ct-tab'+(active?' active':''));
+    const c = load(address()), d = c.data, followed = q.has('following'), screenings = q.has('screenings'), trending = q.has('trending');
     const sc = typeof fxSiteContent !== 'undefined' ? fxSiteContent.page('community', 'Community') : {title: 'Community', intro: ''};
-    const tools = `<div class="ct-head"><h1 class="fx-h1">${esc(sc.title)}</h1><details class="ct-new"><summary class="fx-btn primary">+ New</summary><div>${actions()}</div></details></div>${sc.intro ? `<p class="fx-page-intro">${esc(sc.intro)}</p>` : ''}
-      <nav class="fx-row" aria-label="Community">${link('/activity','Activity')}${link('/activity/people','Members')}${link('/rooms','Film Rooms')}${link('/clubs','Cinema Clubs')}</nav>
-      <nav class="ct-tabs" aria-label="Discussions">${tab('Latest',{trending:0,screenings:0},!q.has('trending')&&!screenings)}${tab('Trending',{trending:1,screenings:0},q.has('trending'))}${tab('Cinémathèque',{screenings:1,trending:0},screenings)}
-      ${tab('Following',{following:followed?0:1},followed)}</nav>`;
+    const navTabs = `<nav class="ct-tabs ct-hub-tabs" aria-label="Community">
+      ${link(base,'Discussions','ct-tab'+(!screenings?' active':''))}
+      ${link(base+'?screenings=1','Screenings','ct-tab'+(screenings?' active':''))}
+      ${link('/clubs','Clubs','ct-tab')}
+      ${link('/rooms','Rooms','ct-tab')}
+      ${link('/activity/people','Members','ct-tab')}
+    </nav>`;
+    const tools = `<div class="ct-head"><h1 class="fx-h1">${esc(sc.title)}</h1><details class="ct-new"><summary class="fx-btn primary">+ New</summary><div>${actions()}</div></details></div>${sc.intro ? `<p class="fx-page-intro">${esc(sc.intro)}</p>` : ''}${navTabs}`;
     if (!d) return tools+loading(c);
     const all = d.topics, film = q.has('film'), first = !q.has('offset') && !film;
     const next = first && screenings && all[0]?.talk>Date.now() ? all[0]:null;
+    const sortBar = !screenings && !film ? `<nav class="ct-sort" aria-label="Sort discussions">
+      ${link(base,'Latest','ct-sort-a'+(!trending&&!followed?' active':''))}
+      ${link(base+'?trending=1','Trending','ct-sort-a'+(trending&&!followed?' active':''))}
+      ${link(base+'?following=1','Following','ct-sort-a'+(followed?' active':''))}
+    </nav>` : '';
     const intro = film ? link(base,'All films ×') : first && screenings ? '<p class="fx-muted">Watch the film on your own, then meet here to discuss it. Times shown in '+esc(zone())+'.</p>':'';
-    const empty = followed ? 'Follow a member or a discussion to see it here.' : film ? 'Be the first to discuss this film.' : screenings ? 'No screenings yet.' : 'What stayed with you after the credits?';
-    return tools+intro+(next?ticket(next):'')+(all.length?`<div class="ct-list">${all.filter(t=>t!==next).map(row).join('')}</div>`:
-      `<section class="ct-empty">${!followed&&!film?ticket(null):''}<h2>${empty}</h2>${followed?'':link(base+'/new/discussion'+(film?'?film='+q.get('film'):''),'Start a discussion')}</section>`)+paging(d,20);
+    const empty = followed ? 'Follow a member or a discussion to see it here.' : film ? 'Be the first to discuss this film.' : screenings ? 'No screenings scheduled yet.' : 'What stayed with you after the credits?';
+    const main = sortBar + intro + (next?ticket(next):'') + (all.length
+      ? `<div class="ct-list">${all.filter(t=>t!==next).map(row).join('')}</div>`
+      : `<section class="ct-blank"><h2>${empty}</h2><p class="fx-muted">${screenings ? 'Pick a film and a time — everyone watches their own copy, then meets here to talk.' : 'Open a thread on a film, a director, or a movement to get the room talking.'}</p><div class="fx-row">${followed ? link('/activity/people','Browse members','fx-btn') : `${link(base+'/new/'+(screenings?'screening':'discussion')+(film?'?film='+q.get('film'):''),screenings?'Schedule a screening':'Start a discussion','fx-btn primary')}${!screenings?link(base+'/new/poll','Create a poll','fx-btn'):''}`}</div></section>`) + paging(d,20);
+    const side = `<aside class="ct-side" aria-label="Gatherings and activity">
+      ${!next ? ticket(null) : ''}
+      <section class="ct-side-box"><h3>Ways to gather</h3>
+        <a class="ct-side-item" href="/clubs"><strong>Cinema Clubs →</strong><span>Ongoing clubs with recurring screenings and shared film collections.</span></a>
+        <a class="ct-side-item" href="/rooms"><strong>Film Rooms →</strong><span>Private, invite-only room to nominate and vote on tonight’s film.</span></a>
+      </section>
+      <nav class="ct-side-links" aria-label="More in Community">${link('/activity','Friends’ activity')}${link('/activity/tonight','Film Picker')}${link('/activity/people','All members')}</nav>
+    </aside>`;
+    return tools + `<div class="ct-hub-grid"><div class="ct-hub-main">${main}</div>${side}</div>`;
   }
   function form() {
     const screening = compose==='screening', poll = compose==='poll';
