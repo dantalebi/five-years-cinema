@@ -93,5 +93,17 @@ const Programmes = (() => {
         <b>${esc(f.t)}</b>${esc(note)}</span></a>`).join('')}</section>`;
   }
   const notes = new Map(series.flatMap(p=>p.stops));
-  return {html,add,get,notes,available:()=>series.some(p=>films(p).length)};
+  function teaser(limit = 3) {
+    const U = fxCat, esc = U.esc, mk = U.marks();
+    const items = series.map(p => ({p, rows: films(p)})).filter(x => x.rows.length).slice(0, limit);
+    if (!items.length) return '';
+    return `<div class="pr-teaser-grid">${items.map(({p, rows}) => {
+      const seenN = rows.filter(({film}) => mk.seen(film)).length;
+      return `<a href="/discover?section=series&amp;run=${p.id}" data-app class="pr-tcard">
+        <div class="pr-tstrip">${rows.map(({film}) => `<span>${U.poster(film, 'w154')}</span>`).join('')}</div>
+        <div class="pr-tcopy"><small>${seenN} of ${rows.length} seen</small><b>${esc(p.title)}</b><p>${esc(p.intro)}</p></div>
+      </a>`;
+    }).join('')}</div>`;
+  }
+  return {html,teaser,add,get,notes,available:()=>series.some(p=>films(p).length)};
 })();

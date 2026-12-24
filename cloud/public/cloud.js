@@ -1064,6 +1064,7 @@
       filmHref: me ? fxNav.film : null, dirHref: me ? fxNav.director : null,
       // on someone else's grids, the films you've seen too
       seenMine: f => !!mine && mine.has(+f.tm > 0 ? 'tm' + f.tm : norm(String(f.t || '').replace(/\s*\(\d{4}\)\s*$/, '')) + '|' + (+f.y || 0)),
+      wlMine: f => !!(FR && FR.wl && FR.wl.has(f)),
       avatar: d => typeof fxAvatar === 'function' ? fxAvatar(name, d.name, d.av, 'xl') : '',
       lang: () => 'en',
       // their lists, as a tab of the profile

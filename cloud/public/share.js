@@ -431,7 +431,36 @@ function fxProfile(root, id, focusId, opts) {
     const xtab = (opts.extraTabs || []).find(x => x.id === tab);
     const body = xtab ? xtab.view() : tab === 'diary' ? diaryView() : tab === 'films' ? filmsView() : tab === 'wl' ? wlView() : tab === 'reviews' ? reviewsView() : tab === 'stats' ? statsView() : tab === 'play' && PL ? PL.view() : nowView();
     const yn = xtab || tab === 'now' || tab === 'play' || tab === 'wl' || tab === 'films' ? '' : yearNav();
-    root.innerHTML = `<div class="fx fx-share fx-pub${withP ? ' fx-hasp' : ''}${hero() ? ' fx-withbd' : ''}" dir="${dir}">${hero()}${header()}${yn}${body}<footer class="fx-foot fx-muted" dir="ltr">${esc(t.attr)}</footer></div>`;
+    function tasteOverlap() {
+      if (opts.noWeek || !opts.seenMine || !data) return '';
+      const seenMap = new Map();
+      for (const f of (data.diary || []).concat(data.seen || [])) {
+        if (!f || !opts.seenMine(f)) continue;
+        const k = +f.tm > 0 ? 'tm' + f.tm : String(f.t || '').toLowerCase() + '|' + (+f.y || 0);
+        if (!seenMap.has(k)) seenMap.set(k, f);
+      }
+      const wlMap = new Map();
+      if (opts.wlMine) {
+        for (const f of (data.wl || [])) {
+          if (!f || !opts.wlMine(f)) continue;
+          const k = +f.tm > 0 ? 'tm' + f.tm : String(f.t || '').toLowerCase() + '|' + (+f.y || 0);
+          if (!wlMap.has(k)) wlMap.set(k, f);
+        }
+      }
+      const common = [...seenMap.values()], sharedWl = [...wlMap.values()];
+      if (!common.length && !sharedWl.length) return '';
+      const linkFilm = f => {
+        const href = opts.filmHref ? opts.filmHref(f) : '';
+        const title = esc(String(f.t || '').replace(/\s*\(\d{4}\)\s*$/, ''));
+        return href ? `<a href="${esc(href)}" data-app>${title}</a>` : title;
+      };
+      const chips = arr => arr.slice(0, 4).map(linkFilm).join(', ') + (arr.length > 4 ? ` +${arr.length - 4}` : '');
+      return `<section class="pr-overlap" aria-label="In common with you">
+        ${common.length ? `<div class="pr-ov-col"><span class="pr-ov-k">Films in common · <b>${common.length}</b></span><p>${chips(common)}</p></div>` : ''}
+        ${sharedWl.length ? `<div class="pr-ov-col"><span class="pr-ov-k">On both watchlists · <b>${sharedWl.length}</b></span><p>${chips(sharedWl)} <a class="fx-link" href="/rooms" data-app>Watch together →</a></p></div>` : ''}
+      </section>`;
+    }
+    root.innerHTML = `<div class="fx fx-share fx-pub${withP ? ' fx-hasp' : ''}${hero() ? ' fx-withbd' : ''}" dir="${dir}">${hero()}${header()}${tasteOverlap()}${yn}${body}<footer class="fx-foot fx-muted" dir="ltr">${esc(t.attr)}</footer></div>`;
     // the open tab in sight in a row of tabs that scrolls sideways (Their week sits near the end)
     const tn = root.querySelector('.fx-tabs'), ts = tn && tn.querySelector('[aria-selected="true"]');
     if (ts && (ts.offsetLeft < tn.scrollLeft || ts.offsetLeft + ts.offsetWidth > tn.scrollLeft + tn.clientWidth)) tn.scrollLeft = ts.offsetLeft - 16;
