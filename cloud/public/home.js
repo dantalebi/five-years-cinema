@@ -274,17 +274,8 @@ function fxHome(o) {
     return `<section class="hm-sec hm-ch" aria-label="Today’s Channel"><div class="hm-sh"><h2>${L('Today’s Channel', 'روی آنتن امروز')}</h2></div>${heading}
       <ul class="dx-row film-gallery" tabindex="0" aria-label="Channel films, scroll horizontally">${picks.map(f => U.cell(f,mk)).join('')}</ul></section>`;
   }
-  const skeleton = () => `<section class="hm-sec hm-chw" aria-busy="true"><div class="hm-sh"><h2>Today’s Channel</h2></div><div class="hm-cover sk"></div>
+  const skeleton = () => `<section class="hm-sec hm-chw" aria-busy="true"><div class="hm-sh"><h2>${L('Today’s Channel', 'روی آنتن امروز')}</h2></div><div class="hm-cover sk"></div>
     <ul class="dx-row sk-row" aria-hidden="true">${'<li><span class="sk sk-pos dx-cell"></span><span class="dx-ct"><i class="sk sk-t"></i></span><span class="dx-cy"><i class="sk sk-y"></i></span></li>'.repeat(6)}</ul></section>`;
-  function community(club) {
-    const {entry, list} = club || {};
-    const by = row => `<a href="/u/${esc(row.username)}"><bdi>${esc(row.name || '@' + row.username)}</bdi></a>`;
-    return sec('hm-fr hm-club',L('Around the club', 'در انجمن'),more('/activity/people',L('Members', 'اعضا')),
-      (entry ? `<div>${by(entry)} ${entry.excerpt ? 'on' : 'watched'} <a href="/u/${esc(entry.username)}#${esc(entry.id)}"><cite dir="auto">${esc(entry.title)}</cite></a>
-        ${entry.excerpt ? `<blockquote dir="auto">${esc(entry.excerpt)}${entry.excerpt.length === 180 ? '…' : ''}</blockquote>` : ''}</div>` : '')
-      + (list ? `<div><a href="/u/${esc(list.username)}/list/${esc(list.slug)}" dir="auto">${esc(list.title)}</a> · A list by ${by(list)}</div>` : '')
-      + `<div class="hm-club-links">${more('/discuss',L('Discussions','گفتگوها'))}${more('/discuss?screenings=1',L('Screenings','اکران‌ها'))}${more('/activity',L('Activity','فعالیت‌ها'))}</div>`);
-  }
 
   // Recheck local midnight after sleep or a timezone change. Calendar
   // arithmetic keeps 23- and 25-hour days aligned with the device clock.
@@ -313,65 +304,228 @@ function fxHome(o) {
     scheduleDay();
     const f=r.tm && film(r.tm);
     if (!f) return '<p data-daily class="fx-muted">No more films for tonight.</p>';
-    return sec('hm-daily',L('Tonight','پیشنهاد امشب'),more('/activity/tonight',L('Film Picker','قرعه‌ی امشب')),`<div class="daily-film" data-daily="${f.tm}">
+    return sec('hm-daily',L('Tonight','پیشنهاد امشب'),more('/activity/tonight',L('Tonight’s Draw','قرعه‌ی امشب')),`<div class="daily-film" data-daily="${f.tm}">
       <a data-app href="${esc(filmHref(f))}">${U.poster(f,'w185')}
         <span><b dir="auto">${esc(f.t)}</b><small>${esc(data.C.dirs[f.d[0]] || '')} · ${f.y}</small></span></a>
       ${r.used<Personal.LIMIT?`<button type="button" class="fx-link" data-another>${L('Another film','فیلمی دیگر')}</button>`:''}</div>`);
   }
 
-  function compose(source, week, preview = false, first = false) {
-    const programme = source?.programme || defaults();
-    const C = U.get();
-    const data = C && source ? select(C,programme,preview,source.items?.[0]?.coverFilm,source.channel) : null;
-    const loading = !source || !C && ['idle','loading'].includes(U.status());
-    const opening = data?.feature ? lead(data,programme) : loading
-      ? '<div class="hm-loading" role="status">Loading the programme…</div>'
-      : '<div class="hm-off"><h1>Explore TVC15</h1><p>The catalogue couldn’t load.</p><button class="fx-btn" data-home-retry>Try again</button></div>';
-    if (first) return opening;
-    const blocks = {
-      films: data ? lineup(data,programme) : '',
-      editorial: reading(source?.items || [], data?.feature),
-      channel: data ? channel(data) : loading ? skeleton() : '',
-    };
-    const order = programme.order.filter(key => blocks[key]);
-    const tail = order.at(-1) === 'channel' ? blocks[order.pop()] : '';
-    const shared = opening + order.map(k=>blocks[k]).join('');
-    if (preview) return shared + tail;
+  const fmtNum = n => typeof fxLocale !== 'undefined' && fxLocale.isFa() ? Number(n).toLocaleString('fa-IR') : Number(n).toLocaleString('en-US');
+  const MOVEMENT_FA = {
+    'iranian-new-wave': 'موج نوی ایران',
+    'french-new-wave': 'موج نوی فرانسه',
+    'taiwan-new-cinema': 'سینمای نوین تایوان',
+    'hong-kong-new-wave': 'موج نوی هنگ‌کنگ',
+    'italian-neorealism': 'نئورئالیسم ایتالیا',
+    'japanese-new-wave': 'موج نوی ژاپن',
+    'slow-cinema': 'سینمای آهسته',
+    'new-german-cinema': 'سینمای نوین آلمان',
+    'polish-film-school': 'مکتب سینمای لهستان',
+    'czechoslovak-new-wave': 'موج نوی چکسلواکی',
+  };
+  const mvName = m => (typeof fxLocale !== 'undefined' && fxLocale.isFa() && MOVEMENT_FA[m.id]) ? MOVEMENT_FA[m.id] : m.name;
 
-    const feed = friends(), discovery = community(source?.club);
-    const personal = week?.includes('start-diary') ? '' : week ? `<div class="hm-personal">${week.replaceAll('<h1 ', '<h2 ').replaceAll('</h1>', '</h2>')}</div>` : '';
-    const {next,trending} = o.discuss.home();
-    const hc = typeof fxSiteContent !== 'undefined' ? fxSiteContent.home() : {showShelf: true, showTonight: true, showPopular: true, showOnThisDay: true, showNews: true};
-    const popular = hc.showPopular ? (o.pop?.teaser('friends') || '') : '';
-    const extra = (hc.showOnThisDay ? onThisDay(dayHits()) : '') + (hc.showNews ? (o.news?.card() || '') : '');
+  function hero(C, programme, data) {
+    const filmsN = C?.films?.length || 14954;
+    const movsN = C?.groups ? C.groups.filter(g => g.kind === 'movement').length : 61;
+    const countriesN = C?.countries?.length || 153;
+    const chosen = !!(programme.film && film(programme.film));
+    const f = (chosen && film(programme.film)) || (C && film(843)) || data?.feature || null;
+    let rightCol = '';
+    if (f && C) {
+      const country = f.c?.length ? C.cnames[f.c[0]] : '';
+      const mv = f.m?.length ? C.groups[f.m[0]] : null;
+      const genre = f.g?.length ? C.gname[f.g[0]] : '';
+      const note = (chosen && programme.intro) ? programme.intro
+        : f.tm === 843 ? L('Two neighbours form a quiet bond in 1962 Hong Kong after suspecting their spouses of infidelity.', 'دو همسایه در هنگ‌کنگ ۱۹۶۲ پس از پی بردن به رازی مشترک، پیوندی آرام و ناگفته می‌سازند.')
+        : mv ? L(`A landmark of ${mv.name} from the TVC15 curated archive.`, `یکی از آثار شاخص ${mvName(mv)} در آرشیو دست‌چین‌شده TVC15.`)
+        : L('Hand-indexed in the TVC15 curated archive.', 'نمایه‌شده در آرشیو دست‌چین‌شده TVC15.');
+      const metaBits = [director(f), f.y, country, f.rt ? `${f.rt} min` : ''].filter(Boolean).join(' · ');
+      const tags = [
+        mv ? mvName(mv) : genre,
+        f.tm === 843 ? L('The Canon #5', 'شاهکارها #۵') : (f.canon || (f.cn && f.cn.length)) ? L('The Canon', 'از شاهکارها') : country,
+        f.rt ? `${fmtNum(f.rt)} ${L('min', 'دقیقه')}` : '',
+      ].filter(Boolean).slice(0, 3);
+      const trioIds = programme.films?.length >= 3 ? programme.films.map(x => x.tm) : [15804, 499, 11104];
+      const trio = [];
+      for (const tm of trioIds) {
+        const tf = film(tm);
+        if (tf && tf.tm !== f.tm && !trio.some(x => x.tm === tf.tm)) trio.push(tf);
+        if (trio.length === 3) break;
+      }
+      if (trio.length < 3 && data?.picks?.length) {
+        for (const pf of data.picks) {
+          if (pf && pf.tm !== f.tm && !trio.some(x => x.tm === pf.tm)) trio.push(pf);
+          if (trio.length === 3) break;
+        }
+      }
+      rightCol = `<div class="hm-hero-showcase">
+        <a class="hm-canon-card" href="${esc(filmHref(f))}" data-app>
+          <span class="hm-canon-poster">${U.poster(f, 'w342')}</span>
+          <div class="hm-canon-body">
+            <span class="hm-canon-kicker">${chosen ? L('Featured film', 'فیلم برگزیده') : L('Featured from the Canon', 'برگزیده از شاهکارها')}</span>
+            <h2 class="hm-canon-title"><bdi dir="ltr">${esc(chosen && programme.headline ? programme.headline : f.t)}</bdi></h2>
+            <p class="hm-canon-meta"><bdi dir="ltr">${esc(metaBits)}</bdi> · ${esc(note)}</p>
+            <div class="hm-canon-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>
+          </div>
+        </a>
+        ${trio.length ? `<div class="hm-hero-trio">${trio.map(tf => `<a class="hm-mini-card" href="${esc(filmHref(tf))}" data-app>
+          <span class="hm-mini-pos">${U.poster(tf, 'w154')}</span>
+          <span class="hm-mini-info"><b><bdi dir="ltr">${esc(tf.t)}</bdi></b><small><bdi dir="ltr">${esc(director(tf))}${tf.y ? ' · ' + tf.y : ''}</bdi></small></span>
+        </a>`).join('')}</div>` : ''}
+      </div>`;
+    } else {
+      rightCol = `<div class="hm-hero-showcase"><div class="hm-canon-card hm-canon-sk" aria-busy="true"><div class="hm-canon-body"><span class="hm-canon-kicker">${L('Featured from the Canon', 'برگزیده از شاهکارها')}</span><p class="hm-canon-meta">${L('Loading the archive…', 'در حال بارگذاری آرشیو…')}</p></div></div></div>`;
+    }
+    return `<section class="hm-hero" aria-label="${L('Introduction', 'معرفی')}">
+      <div class="hm-hero-copy">
+        <div class="hm-kicker">${ident}${L('Film Diary · Curated Archive · Editorial', 'دفترچه تماشا · آرشیو دست‌چین‌شده · نوشته‌ها')}</div>
+        <h1 class="hm-hero-title">${L('A quieter home for <em>cinema.</em>', 'خانه‌ای آرام‌تر برای <em>سینما.</em>')}</h1>
+        <p class="hm-hero-lede">${L('Keep your personal film diary, explore 14,954 hand-indexed films by movement and era, open tactile box-set editions on The Shelf, and read essays &amp; Guest Picks.', 'دفترچه تماشای خود را نگه دارید، میان ۱۴٬۹۵۴ فیلم نمایه‌شده بر اساس جریان و دوره پرسه بزنید، نسخه‌های کلکسیونی قفسه را ورق بزنید و جستارها و گزیده‌های مهمان را بخوانید.')}</p>
+        <div class="hm-hero-acts">
+          <a class="hm-btn-primary" href="/discover" data-app>${L('Explore the Archive →', 'پرسه در آرشیو ←')}</a>
+          <a class="hm-btn-ghost" href="/discover/shelf" data-app>${L('Open The Shelf', 'ورود به قفسه')}</a>
+        </div>
+        <div class="hm-hero-nums">
+          <div><b>${fmtNum(filmsN)}</b><span>${L('Curated films', 'فیلم نمایه‌شده')}</span></div>
+          <div><b>${fmtNum(movsN)}</b><span>${L('Movements &amp; waves', 'جریان و موج')}</span></div>
+          <div><b>${fmtNum(countriesN)}</b><span>${L('National cinemas', 'سینمای ملی')}</span></div>
+        </div>
+      </div>
+      ${rightCol}
+    </section>`;
+  }
+
+  function shelfShowcase(C, hc) {
+    if (!hc.showShelf) return '';
     const DEFAULT_SHELF_IDS = [56616, 10843, 11553, 5511, 11305, 1092, 45706, 11220, 339, 76];
     const scShelf = typeof fxSiteContent !== 'undefined' ? fxSiteContent.shelf() : {title: '', introduction: '', films: []};
     const shelfHeading = typeof fxSiteContent !== 'undefined' ? fxSiteContent.formatShelfTitle('After dark') : '<strong>After <em>dark</em></strong>';
-    const shelfIntro = (scShelf.introduction || '').trim() || 'A cinema about to close. A train about to leave. Ten films for the hours in between.';
+    const shelfIntro = (scShelf.introduction || '').trim()
+      || L('A cinema about to close. A train about to leave. Ten films for the hours in between — presented as tactile editions with spine browsing and programme notes.',
+           'سینمایی در آستانه تعطیلی. قطاری آماده حرکت. ده فیلم برای ساعت‌های میان آن دو — در قالب نسخه‌های لمسی با ورق زدن عطف‌ها و یادداشت‌های برنامه.');
     const shelfIds = scShelf.films && scShelf.films.length ? scShelf.films.map(x => x.tm) : DEFAULT_SHELF_IDS;
     const shelfCount = shelfIds.length;
     const shelfThumbs = C ? shelfIds.slice(0, 5).map(tm => film(tm)).filter(Boolean).map((f, idx) =>
       `<span class="hm-shelf-card" style="--i:${idx}">${U.poster(f, 'w185')}</span>`
     ).join('') : '';
-    const shelfStage = hc.showShelf ? `<section class="hm-shelf-stage" aria-label="The Shelf"><a data-app class="hm-shelf-hero" href="/discover/shelf">
+    return `<section class="hm-shelf-stage" aria-label="${L('The Shelf', 'قفسه')}"><a data-app class="hm-shelf-hero" href="/discover/shelf">
       <div class="hm-shelf-copy">
-        <div class="hm-kicker">${ident}${L('The Shelf', 'قفسه')} · ${shelfCount} ${L(shelfCount === 1 ? 'film' : 'films', 'فیلم')}</div>
-        ${shelfHeading}
+        <div class="hm-kicker">${ident}${L('The Shelf', 'قفسه')} · ${fmtNum(shelfCount)} ${L(shelfCount === 1 ? 'film' : 'films', 'فیلم')}</div>
+        <div class="hm-shelf-title"><bdi dir="ltr">${shelfHeading}</bdi></div>
         <p>${esc(shelfIntro)}</p>
         <span class="hm-shelf-cta">${L('Enter The Shelf →', 'ورود به قفسه ←')}</span>
       </div>
       ${shelfThumbs ? `<div class="hm-shelf-fan" aria-hidden="true">${shelfThumbs}</div>` : ''}
-    </a></section>` : '';
-    const left = tail + (hc.showTonight && data ? daily(data) : '') + (!wide() ? feed : '') + popular;
-    const right = (feed ? (wide() ? feed : '') : discovery) + personal + next + trending + extra;
-    const lower = wide() && left ? `<div class="hm">${left}</div><aside class="hm-side" aria-label="Your week and the club">${right}</aside>`
-      : `<div class="hm">${left}${right}</div>`;
-    return `<div class="hm-page">${CloudSync.me()?.owner ? more('/admin/editorial/home','Curate Home') : ''}${shared}${shelfStage}<div class="hm-layout">${lower}</div>
-      <footer class="hm-site-footer">
+    </a></section>`;
+  }
+
+  function bento(C, source, data, hc) {
+    // Left Bento: live movement map from FilmStats (combines dated diary + undated watched)
+    const FLAGSHIP_MOVS = ['iranian-new-wave', 'french-new-wave', 'taiwan-new-cinema', 'italian-neorealism', 'japanese-new-wave'];
+    let rows = [];
+    if (C && typeof FilmStats !== 'undefined' && typeof FilmStats.movements === 'function') {
+      const snap = typeof fxDiarySnapshot === 'function' ? fxDiarySnapshot(window.D || {F: [], W: [], WM: []}, Store.data) : {diary: [], seen: []};
+      const entries = [...(snap.diary || []), ...(snap.seen || [])];
+      const films = typeof FilmStats.filmsOf === 'function' ? FilmStats.filmsOf(entries) : entries;
+      const mv = FilmStats.movements(films, C);
+      const active = mv.movements.filter(m => m.seen > 0).slice(0, 3);
+      rows = [...active];
+      for (const id of FLAGSHIP_MOVS) {
+        if (rows.length >= 3) break;
+        const found = mv.movements.find(m => m.id === id);
+        if (found && !rows.some(x => x.id === found.id)) rows.push(found);
+      }
+      for (const m of mv.movements) {
+        if (rows.length >= 3) break;
+        if (!rows.some(x => x.id === m.id)) rows.push(m);
+      }
+    }
+    const movHtml = rows.length ? rows.map(m => `<a class="hm-mv-row" href="/discover/movement/${esc(m.id)}" data-app>
+      <div class="hm-mv-top"><b>${esc(mvName(m))}</b><span>${fmtNum(m.seen)} / ${fmtNum(m.total)} ${L('films', 'فیلم')} · ${fmtNum(m.pct)}%</span></div>
+      <span class="hm-mv-bar" aria-hidden="true"><i style="width:${Math.max(m.seen ? 4 : 0, Math.min(100, m.pct))}%"></i></span>
+    </a>`).join('') : `<p class="hm-bento-muted">${L('Loading your film history map…', 'در حال بارگذاری کارنامه جریان‌ها…')}</p>`;
+
+    // Right Bento: Latest Editorial / Guest Picks + Tonight's Pick
+    const firstEd = source?.items?.[0] || null;
+    const initials = s => String(s || 'GP').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'GP';
+    const edRow = firstEd ? `<a class="hm-bento-edrow" href="/editorial/${esc(firstEd.slug)}" data-app>
+      <span class="hm-ed-badge" aria-hidden="true">${esc(initials(firstEd.attribution || firstEd.title))}</span>
+      <span class="hm-bento-edcopy"><b dir="auto">${esc(firstEd.title)}</b><small dir="auto">${esc(firstEd.subtitle || firstEd.attribution || types[firstEd.type] || '')}</small></span>
+      <span class="hm-bento-go">${L('Read →', 'خواندن ←')}</span>
+    </a>` : `<a class="hm-bento-edrow" href="/editorial" data-app>
+      <span class="hm-ed-badge" aria-hidden="true">GP</span>
+      <span class="hm-bento-edcopy"><b>${L('Guest Picks &amp; Cinema Essays', 'گزیده مهمان و جستارها')}</b><small>${L('Invited 10-film lists and essays from cinephiles &amp; writers', 'فهرست‌های ده‌فیلمه مهمانان و یادداشت‌های سینمایی')}</small></span>
+      <span class="hm-bento-go">${L('Read →', 'خواندن ←')}</span>
+    </a>`;
+
+    let tonightRow = '';
+    if (hc.showTonight && C) {
+      const me = CloudSync.me();
+      let tf = null;
+      if (me && data) {
+        const channelFilms = new Set([data.run?.film, ...data.picks.map(f => f.tm)]);
+        const r = Personal.select(data.C, data.mk, Store.data, me.username, today(), data.feature?.tm, false, channelFilms);
+        if (r !== Store.data[Personal.DAILY]) Store.set(Personal.DAILY, r);
+        scheduleDay();
+        tf = r.tm && film(r.tm);
+      }
+      tf = tf || film(30017) || data?.feature || null;
+      if (tf) {
+        tonightRow = `<div class="hm-bento-tonight" data-daily="${tf.tm}">
+          <a class="hm-tn-film" href="${esc(filmHref(tf))}" data-app>
+            <span class="hm-tn-pos">${U.poster(tf, 'w154')}</span>
+            <span class="hm-tn-copy">
+              <small class="hm-tn-kicker">${L('Tonight’s Pick', 'پیشنهاد امشب')}</small>
+              <span class="hm-tn-line"><b dir="ltr">${esc(tf.t)}</b> <span dir="ltr">${esc(director(tf))}${tf.y ? ' · ' + tf.y : ''}</span></span>
+            </span>
+          </a>
+          <a class="hm-tn-btn" href="/activity/tonight" data-app>${L('Tonight’s Draw →', 'قرعه‌ی امشب ←')}</a>
+        </div>`;
+      }
+    }
+
+    return `<section class="hm-bento" aria-label="${L('Your map and tonight', 'کارنامه و پیشنهاد امشب')}">
+      <article class="hm-bento-card">
+        <div class="hm-bento-head">
+          <span class="hm-bento-kicker">${L('Diary &amp; Statistics', 'دفترچه و کارنامه تماشا')}</span>
+          <h2><a href="/stats" data-app>${L('Watch your map of film history grow.', 'نقشه تاریخ سینمای خود را کامل کنید.')}</a></h2>
+          <p>${L('Every film you log (or import from Letterboxd) updates your progress across 61 movements, 8 eras, and 153 countries.', 'هر فیلمی که ثبت یا از لترباکسد وارد کنید، پیشرفت شما را در ۶۱ جریان، ۸ دوره و ۱۵۳ کشور به‌روز می‌کند.')}</p>
+        </div>
+        <div class="hm-bento-panel hm-mv-list">${movHtml}</div>
+      </article>
+      <article class="hm-bento-card">
+        <div class="hm-bento-head">
+          <span class="hm-bento-kicker">${L('Editorial &amp; Tonight’s Pick', 'نوشته‌ها و پیشنهاد امشب')}</span>
+          <h2><a href="/editorial" data-app>${L('Guest Picks, essays &amp; what to watch tonight.', 'گزیده مهمان، جستارها و فیلم امشب.')}</a></h2>
+          <p>${L('Read invited film lists curated under each contributor’s own name, or draw one tailored film for tonight.', 'فهرست فیلم‌های محبوب مهمانان و جستارها را بخوانید، یا یک فیلم دقیق برای امشب قرعه بکشید.')}</p>
+        </div>
+        <div class="hm-bento-panel hm-bento-split">${edRow}${tonightRow}</div>
+      </article>
+    </section>`;
+  }
+
+  function programmesBand() {
+    if (typeof Programmes === 'undefined' || !Programmes.available()) return '';
+    return `<section class="hm-prog-band" aria-label="${L('Four in Focus', 'مسیرهای چهارفیلمه')}">
+      <div class="hm-prog-head">
+        <div>
+          <span class="hm-bento-kicker">${L('Curated Programmes', 'برنامه‌های دست‌چین‌شده')}</span>
+          <h2>${L('Four in Focus', 'مسیرهای چهارفیلمه')}</h2>
+        </div>
+        <a class="hm-prog-all" href="/discover?section=series" data-app>${L('All 5 programmes →', 'هر ۵ برنامه ←')}</a>
+      </div>
+      ${Programmes.teaser(3)}
+    </section>`;
+  }
+
+  function siteFooter() {
+    return `<footer class="hm-site-footer">
+      <div class="hm-ft-inner">
         <div class="hm-ft-grid">
           <div class="hm-ft-brand">
             ${FX_BRAND.word({h: 18})}
-            <p>${L('An independent film diary, curated 14,954-film archive, and quiet cineclub. Built for people who linger after the credits.', 'دفترچه مستقل تماشای فیلم، آرشیو دست‌چین‌شده ۱۴٬۹۵۴ فیلم و انجمنی آرام برای آنهایی که پس از تیتراژ هم می‌مانند.')}</p>
+            <p>${L('An independent film diary, curated 14,954-film archive, and editorial publication. Built for people who linger after the credits.', 'دفترچه مستقل تماشای فیلم، آرشیو دست‌چین‌شده ۱۴٬۹۵۴ فیلم و نشریه‌ای برای آنهایی که پس از تیتراژ هم می‌مانند.')}</p>
             ${ident}
           </div>
           <div class="hm-ft-col">
@@ -383,27 +537,57 @@ function fxHome(o) {
             <a href="/discover?section=countries" data-app>${L('World Cinema', 'سینمای جهان')}</a>
           </div>
           <div class="hm-ft-col">
-            <h4>${L('Community', 'انجمن')}</h4>
-            <a href="/discuss" data-app>${L('Discussions', 'گفتگوها')}</a>
-            <a href="/discuss?screenings=1" data-app>${L('Cinémathèque Screenings', 'اکران‌ها')}</a>
-            <a href="/clubs" data-app>${L('Cinema Clubs', 'کلوب‌ها')}</a>
-            <a href="/rooms" data-app>${L('Film Rooms', 'نشست‌های خصوصی')}</a>
-            <a href="/activity/people" data-app>${L('Members', 'اعضا')}</a>
+            <h4>${L('Editorial', 'نوشته‌ها')}</h4>
+            <a href="/editorial?type=guest-picks" data-app>${L('Guest Picks', 'گزیده مهمان')}</a>
+            <a href="/editorial?type=essay" data-app>${L('Essays', 'جستارها')}</a>
+            <a href="/editorial?type=editors-picks" data-app>${L('Editor’s Picks', 'انتخاب سردبیر')}</a>
+            <a href="/guest-picks" data-app>${L('Contribute a piece', 'ارسال نوشته یا گزیده')}</a>
           </div>
           <div class="hm-ft-col">
             <h4>${L('Your Diary', 'دفترچه شما')}</h4>
-            <a href="/diary" data-app>${L('Diary', 'دفترچه تماشا')}</a>
-            <a href="/stats" data-app>${L('Stats', 'کارنامه تماشا')}</a>
-            <a href="/activity/tonight" data-app>${L('Film Picker', 'قرعه‌ی امشب')}</a>
-            <a href="/editorial" data-app>${L('Editorial', 'نوشته‌ها')}</a>
-            <a href="/settings" data-app>${L('Settings', 'تنظیمات')}</a>
+            <a href="/stats" data-app>${L('Profile &amp; Stats', 'پروفایل و کارنامه')}</a>
+            <a href="/diary" data-app>${L('Watchlist', 'در نوبت تماشا')}</a>
+            <a href="/activity" data-app>${L('Friends’ Activity', 'فعالیت دوستان')}</a>
+            <a href="/activity/tonight" data-app>${L('Tonight’s Draw', 'قرعه‌ی امشب')}</a>
+            <a href="/settings" data-app>${L('Settings &amp; Theme', 'تنظیمات و تم')}</a>
           </div>
         </div>
         <div class="hm-ft-bottom">
-          <span>TVC15 · Independent Cinema Diary &amp; Archive</span>
-          <span>Film data and posters from TMDB. Not endorsed or certified by TMDB.</span>
+          <span>${L('© TVC15 · Independent Cinema Diary &amp; Archive', '© TVC15 · دفترچه و آرشیو مستقل سینما')}</span>
+          <span>${L('Film data and posters from TMDB. Not endorsed or certified by TMDB.', 'اطلاعات و پوستر فیلم‌ها از TMDB. بدون وابستگی رسمی به TMDB.')}</span>
         </div>
-      </footer></div>`;
+      </div>
+    </footer>`;
+  }
+
+  function compose(source, week, preview = false, first = false) {
+    const programme = source?.programme || defaults();
+    const C = U.get();
+    const data = C && source ? select(C,programme,preview,source.items?.[0]?.coverFilm,source.channel) : null;
+    const loading = !source || !C && ['idle','loading'].includes(U.status());
+    if (preview) {
+      const opening = data?.feature ? lead(data,programme) : loading
+        ? '<div class="hm-loading" role="status">Loading the programme…</div>'
+        : '<div class="hm-off"><h1>Explore TVC15</h1><p>The catalogue couldn’t load.</p><button class="fx-btn" data-home-retry>Try again</button></div>';
+      const blocks = {
+        films: data ? lineup(data,programme) : '',
+        editorial: reading(source?.items || [], data?.feature),
+        channel: data ? channel(data) : loading ? skeleton() : '',
+      };
+      const order = programme.order.filter(key => blocks[key]);
+      return opening + order.map(k=>blocks[k]).join('');
+    }
+    if (first) return hero(C, programme, data);
+
+    const hc = typeof fxSiteContent !== 'undefined' ? fxSiteContent.home() : {showShelf: true, showTonight: true, showPopular: true, showOnThisDay: true};
+    const feed = friends();
+    const popular = hc.showPopular ? (o.pop?.teaser('friends') || '') : '';
+    const extra = hc.showOnThisDay ? onThisDay(dayHits()) : '';
+    const chBlock = data?.run ? channel(data) : '';
+    const quietParts = [feed, popular, extra, chBlock].filter(Boolean);
+    const quietBand = quietParts.length ? `<div class="hm-quiet-band">${quietParts.join('')}</div>` : '';
+    const ownerBar = CloudSync.me()?.owner ? `<div class="hm-owner-bar">${more('/admin/editorial/home', L('Curate Home', 'چیدمان پیش‌خوان'))}</div>` : '';
+    return `<div class="hm-page hm-home-v2">${ownerBar}${hero(C, programme, data)}${shelfShowcase(C, hc)}${bento(C, source, data, hc)}${programmesBand()}${quietBand}${siteFooter()}</div>`;
   }
 
   function click(button) {
@@ -449,7 +633,7 @@ function fxHome(o) {
       document.body.append(dialog); dialog.showModal();
       return true;
     }
-    return !!o.news?.click(button);
+    return false;
   }
   return {click, frame, refresh, defaults, channels,
     channelPreview(run) {

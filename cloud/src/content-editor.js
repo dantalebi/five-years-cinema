@@ -114,16 +114,12 @@ function fxContentEditor(CS, redraw) {
   const PAGES = [
     {key: 'discover', label: 'Discover', defTitle: 'Discover', hint: 'Main archive & exploration screen.'},
     {key: 'editorial', label: 'Editorial', defTitle: 'Editorial', hint: 'Essays, lists, and guest selections.'},
-    {key: 'community', label: 'Community', defTitle: 'Community', hint: 'Discussions, screenings, and member threads.'},
-    {key: 'rooms', label: 'Film Rooms', defTitle: 'Film Rooms', hint: 'Private group decision rooms.'},
-    {key: 'clubs', label: 'Cinema Clubs', defTitle: 'Cinema Clubs', hint: 'Persistent cinephile clubs & recurring screenings.'},
   ];
   const HOME_TOGGLES = [
     {key: 'showShelf', label: 'The Shelf card', desc: 'Feature the curated Shelf collection inside Home.'},
     {key: 'showTonight', label: 'Tonight’s recommendation', desc: 'Show the daily personal film suggestion from the archive.'},
-    {key: 'showPopular', label: 'Popular with friends', desc: 'Show what followed members have been watching lately.'},
+    {key: 'showPopular', label: 'Popular among friends', desc: 'Show the popular-among-friends row when available.'},
     {key: 'showOnThisDay', label: 'On this day', desc: 'Surface diary entries logged on this calendar date in past years.'},
-    {key: 'showNews', label: 'Site announcements', desc: 'Show published owner news cards in the Home sidebar.'},
   ];
 
   let st = null;

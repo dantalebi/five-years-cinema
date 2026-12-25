@@ -8,7 +8,7 @@ stage = tempfile.TemporaryDirectory(dir=HERE)
 OUT = stage.name + '/'
 
 # One ordered list drives the HTML, the output assets and offline shell.
-scripts = ('config.js', 'brand.js', 'store.js', 'posters.js', 'fxcal.js', 'focus.js', 'diary.js', 'fxlb.js', 'play.js', 'statistics.js', 'wrapped.js', 'share.js', 'fxlist.js', 'cloudsync.js', 'content-editor.js', 'nav.js', 'catalog.js', 'atlas.js', 'geography.js', 'programmes.js', 'recommender.js', 'recommendations.js', 'personal.js', 'first-take.js', 'friends.js', 'search.js', 'discuss.js', 'rooms.js', 'clubs.js', 'home.js', 'in-focus.js', 'home-editor.js', 'lists.js', 'popular.js', 'admin.js', 'editorial.js', 'invites.js', 'news.js', 'planmap.js', 'discover.js', 'filmpage.js', 'planner.js', 'avatar.js', 'account.js', 'cloud.js')
+scripts = ('config.js', 'i18n.js', 'brand.js', 'store.js', 'posters.js', 'fxcal.js', 'focus.js', 'diary.js', 'fxlb.js', 'play.js', 'statistics.js', 'wrapped.js', 'share.js', 'fxlist.js', 'cloudsync.js', 'content-editor.js', 'nav.js', 'catalog.js', 'atlas.js', 'geography.js', 'programmes.js', 'recommender.js', 'recommendations.js', 'personal.js', 'first-take.js', 'friends.js', 'search.js', 'home.js', 'in-focus.js', 'home-editor.js', 'lists.js', 'popular.js', 'admin.js', 'editorial.js', 'invites.js', 'planmap.js', 'discover.js', 'filmpage.js', 'planner.js', 'avatar.js', 'account.js', 'cloud.js')
 for f in (*scripts[1:], 'theme.js', 'app.css', 'focus.css', 'sample-plan.json'):
     shared = SRC + f
     shutil.copy(shared if os.path.isfile(shared) else HERE + 'src/' + f, OUT + f)
@@ -42,7 +42,7 @@ const FY_CONFIG = {{siteName: '{NAME}', siteNameFa: '{NAME}', lang: 'en'}};
 if (location.hostname === '{MOVED_FROM}') location.replace('{MOVED_TO}' + location.pathname + location.search + location.hash);
 ''' if MOVED_TO else ''))
 
-DESC = 'A film diary and a cineclub. Follow friends, find films and join the conversation after the credits.'
+DESC = 'A quieter home for cinema. Keep your personal film diary, explore 14,954 hand-indexed films by movement and era, open tactile editions on The Shelf, and read essays & Guest Picks.'
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
        # connect-src: the offline worker fetches posters and fonts itself, and the worker obeys the policy sent with sw.js
        "img-src 'self' data: blob: https://image.tmdb.org; connect-src 'self' https://image.tmdb.org https://fonts.googleapis.com https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; frame-ancestors 'none'")
@@ -52,14 +52,14 @@ fonts = ('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n
 BOOT = subprocess.run(['node', '-e', "process.stdout.write(require(process.argv[1]).mark({h: 77, id: 'boot'}))", HERE + 'src/brand.js'], capture_output=True, text=True, check=True).stdout
 # absolute paths throughout: the same page also answers at /u/<name>
 index = f'''<!doctype html>
-<html dir="ltr" lang="en">
+<html dir="ltr" lang="en" data-palette="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="{CSP.replace("; frame-ancestors 'none'", '')}">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#EDEFEA" data-palette="light" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121D1B" data-palette="dark" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F8F7F2" data-palette="light" media="all">
+<meta name="theme-color" content="#141918" data-palette="dark" media="not all">
 <script src="/theme.js"></script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -90,14 +90,14 @@ assert 'dantalebi' not in index and 'Danial' not in index
 open(OUT + 'index.html', 'w').write(index)
 
 man = json.load(open(SRC + 'manifest.webmanifest'))
-man.update({'name': NAME, 'short_name': NAME, 'description': DESC, 'start_url': '/', 'scope': '/', 'background_color': '#121D1B', 'theme_color': '#121D1B'})
+man.update({'name': NAME, 'short_name': NAME, 'description': DESC, 'start_url': '/', 'scope': '/', 'background_color': '#F8F7F2', 'theme_color': '#F8F7F2'})
 for ic in man.get('icons', []):
     ic['src'] = '/' + ic['src'].lstrip('./')
 json.dump(man, open(OUT + 'manifest.webmanifest', 'w'), ensure_ascii=False, indent=1)
 
 # Cloudflare Pages: headers for every file
 # every screen has an address (nav.js); all of them are the same page
-APP_PATHS = ['/discuss', '/discuss/*', '/rooms', '/rooms/*', '/clubs', '/clubs/*', '/u/*', '/plan/*', '/film/*', '/director/*', '/discover', '/discover/*', '/popular', '/popular/*', '/admin', '/admin/content', '/admin/editorial', '/admin/editorial/*', '/editorial', '/editorial/*', '/guest-picks', '/guest-picks/*', '/invite', '/news', '/join/*', '/reset/*', '/verify-email/*', '/forgot', '/activity', '/activity/*', '/week', '/diary', '/stats', '/settings', '/settings/*', '/plan', '/list', '/about']
+APP_PATHS = ['/u/*', '/plan/*', '/film/*', '/director/*', '/discover', '/discover/*', '/popular', '/popular/*', '/admin', '/admin/content', '/admin/editorial', '/admin/editorial/*', '/editorial', '/editorial/*', '/guest-picks', '/guest-picks/*', '/invite', '/join/*', '/reset/*', '/verify-email/*', '/forgot', '/activity', '/activity/*', '/week', '/diary', '/stats', '/settings', '/settings/*', '/plan', '/list', '/about']
 # (an exact path rewritten to /index.html gets redirected to / by Pages' pretty URLs, so those go to / itself)
 open(OUT + '_redirects', 'w').write(''.join(f'{p}  {"/index.html" if p.endswith("*") else "/"}  200\n' for p in APP_PATHS))
 open(OUT + '_headers', 'w').write(f'''/*

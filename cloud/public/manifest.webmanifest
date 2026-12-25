@@ -6,9 +6,9 @@
  "start_url": "/",
  "scope": "/",
  "display": "standalone",
- "background_color": "#121D1B",
- "theme_color": "#121D1B",
- "description": "A film diary and a cineclub. Follow friends, find films and join the conversation after the credits.",
+ "background_color": "#F8F7F2",
+ "theme_color": "#F8F7F2",
+ "description": "A quieter home for cinema. Keep your personal film diary, explore 14,954 hand-indexed films by movement and era, open tactile editions on The Shelf, and read essays & Guest Picks.",
  "icons": [
   {
    "src": "/icon192.png",

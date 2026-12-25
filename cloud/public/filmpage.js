@@ -184,7 +184,6 @@ function fxFilmPages(o) {
       h += `<section class="fx-card dx-sec"><h2>People you follow</h2><ul class="fp-fr">${fp.friends.slice(0, 12).map(e => `<li><a class="fx-who" href="/u/${esc(e.u)}${e.id ? '#' + esc(e.id) : ''}">${typeof fxAvatar === 'function' ? fxAvatar(e.u, e.n, e.a, 's') : ''}<b dir="auto">${esc(e.n || '@' + e.u)}</b></a>`
         + `<span class="fx-mini" dir="ltr">${stars(+e.r)}</span>${e.h ? '<i class="fx-ico lk"></i>' : ''}${e.w ? `<span class="fx-muted">${esc(U.longDay(e.w))}</span>` : ''}${e.rx ? `<p dir="auto">${esc(fxExcerpt(String(e.rx),200))}</p>` : ''}</li>`).join('')}</ul></section>`;
     }
-    if (o.discuss) h += o.discuss.film(F);
     if (F.tag || F.ov) h += `<section class="dx-ov">${F.tag ? `<p class="dx-tag">${esc(F.tag)}</p>` : ''}${F.ov ? `<p>${esc(F.ov)}</p>` : ''}${F.cast.length ? `<p class="fx-muted">Starring ${esc(F.cast.join(', '))}</p>` : ''}</section>`;
     const f = F.f;
     if (f && C) {

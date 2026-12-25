@@ -659,50 +659,55 @@ function mountFocus(root, D, S, opts) {
   }
   function tabbar() {
     if (opts.primaryNav) {
-      const active = ({friends:'discuss',rooms:'discuss',clubs:'discuss',stats:'diary',popular:'discover',director:'discover',film:'discover',settings:'profile',list:'week',plan:'week',build:'week'})[view] || view;
+      const active = ({friends:'diary',stats:'diary',profile:'diary',settings:'diary',shelf:'discover',popular:'discover',director:'discover',film:'discover',list:'week',plan:'week',build:'week'})[view] || view;
       const dot = (opts.tabs || []).find(x=>x.id==='friends')?.dot?.();
       const T2 = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
-      const navNames = {week: T2('Home', 'پیش‌خوان'), discover: T2('Discover', 'پرسه'), editorial: T2('Editorial', 'نوشته‌ها'), discuss: T2('Community', 'انجمن')};
+      const navNames = {week: T2('Home', 'پیش‌خوان'), discover: T2('Discover', 'پرسه'), editorial: T2('Editorial', 'نوشته‌ها'), diary: T2('My Diary', 'دفترچه من')};
+      const shelfFirstTm = (typeof fxSiteContent !== 'undefined' && fxSiteContent.shelf()?.films?.[0]?.tm) || 56616;
+      const shelfFilm = typeof fxCat !== 'undefined' && fxCat.get() ? fxCat.find({tm: shelfFirstTm}) : null;
+      const shelfPoster = shelfFilm && shelfFilm.p && /^\/[A-Za-z0-9._-]+$/.test(shelfFilm.p)
+        ? `<img src="https://image.tmdb.org/t/p/w154${shelfFilm.p}" alt="" loading="lazy">`
+        : `<span class="nav-shelf-ph" aria-hidden="true"><span>After<br><em>dark</em></span></span>`;
+      const shelfTitle = typeof fxSiteContent !== 'undefined' ? fxSiteContent.formatShelfTitle('After dark') : '<strong>After <em>dark</em></strong>';
       const mega = {
         discover: `<div class="nav-mega" role="region" aria-label="${T2('Discover menu', 'منوی پرسه')}">
-          <div class="nav-mega-col"><h4>${T2('Curated', 'برگزیده‌ها')}</h4>
-            <a href="/discover/shelf"><span>${T2('The Shelf', 'قفسه')}</span><small>${T2('Box sets', 'کلکسیونی')}</small></a>
-            <a href="/discover?section=series"><span>${T2('Four in Focus', 'مسیرهای چهارفیلمه')}</span><small>${T2('5 programmes', '۵ برنامه')}</small></a>
-            <a href="/discover/collection/gems"><span>${T2('Hidden Gems', 'کمتر دیده‌شده‌ها')}</span><small>${T2('2,240 films', '۲٬۲۴۰ فیلم')}</small></a>
-            <a href="/discover?section=you"><span>${T2('For You', 'پیشنهاد برای شما')}</span><small>${T2('Personalised', 'شخصی‌سازی‌شده')}</small></a>
-          </div>
-          <div class="nav-mega-col"><h4>${T2('Movements &amp; Eras', 'جریان‌ها و دوره‌ها')}</h4>
-            <a href="/discover/movement/iranian-new-wave"><span>${T2('Iranian New Wave', 'موج نوی ایران')}</span><small>1969–2000</small></a>
-            <a href="/discover/movement/taiwan-new-cinema"><span>${T2('Taiwan New Cinema', 'سینمای نوین تایوان')}</span><small>1982–1996</small></a>
-            <a href="/discover/movement/french-new-wave"><span>${T2('French New Wave', 'موج نوی فرانسه')}</span><small>1958–1967</small></a>
-            <a href="/discover/movement/slow-cinema"><span>${T2('Slow Cinema', 'سینمای آهسته')}</span><small>1980–now</small></a>
-          </div>
-          <div class="nav-mega-col"><h4>${T2('Open Archive', 'آرشیو باز')}</h4>
-            <a href="/discover"><span>${T2('Collections', 'مجموعه‌ها')}</span><small>${T2('9 doors', '۹ دروازه')}</small></a>
-            <a href="/discover?section=countries"><span>${T2('World Cinema', 'سینمای جهان')}</span><small>${T2('153 countries', '۱۵۳ کشور')}</small></a>
-            <a href="/discover?section=makers"><span>${T2('Filmmakers', 'فیلم‌سازان')}</span><small>4,308</small></a>
-            <a href="/discover/all"><span>${T2('Browse all films →', 'همه‌ی فیلم‌ها ←')}</span></a>
-          </div>
-        </div>`,
-        discuss: `<div class="nav-mega nav-mega-sm" role="region" aria-label="${T2('Community menu', 'منوی انجمن')}">
-          <div class="nav-mega-col"><h4>${T2('Town Square', 'میدان گفتگو')}</h4>
-            <a href="/discuss"><span>${T2('Discussions', 'گفتگوها')}</span><small>${T2('Latest &amp; trending', 'تازه‌ترین')}</small></a>
-            <a href="/discuss?screenings=1"><span>${T2('Screenings', 'اکران‌ها')}</span><small>${T2('Cinémathèque', 'سینماتک')}</small></a>
-            <a href="/activity/people"><span>${T2('Members', 'اعضا')}</span><small>${T2('Directory', 'فهرست')}</small></a>
-          </div>
-          <div class="nav-mega-col"><h4>${T2('Gatherings', 'هم‌تماشایی')}</h4>
-            <a href="/clubs"><span>${T2('Cinema Clubs', 'کلوب‌ها')}</span><small>${T2('Ongoing clubs', 'کلوب‌های دائم')}</small></a>
-            <a href="/rooms"><span>${T2('Film Rooms', 'نشست‌های خصوصی')}</span><small>${T2('Private vote', 'رأی‌گیری خصوصی')}</small></a>
-          </div>
-          <div class="nav-mega-col"><h4>${T2('Your Circle', 'حلقه شما')}</h4>
-            <a href="/activity"><span>${T2('Friends’ activity', 'فعالیت دوستان')}</span></a>
-            <a href="/activity/tonight"><span>${T2('Film Picker', 'قرعه‌ی امشب')}</span><small>${T2('Filter tonight', 'فیلتر امشب')}</small></a>
+          <div class="nav-mega-inner">
+            <div class="nav-mega-col"><h4>${T2('Curated', 'برگزیده‌ها')}</h4>
+              <a href="/discover/shelf"><span>${T2('The Shelf', 'قفسه')}</span><small>${T2('Box sets', 'کلکسیونی')}</small></a>
+              <a href="/discover?section=series"><span>${T2('Four in Focus', 'مسیرهای چهارفیلمه')}</span><small>${T2('5 programmes', '۵ برنامه')}</small></a>
+              <a href="/discover/collection/gems"><span>${T2('Hidden Gems', 'کمتر دیده‌شده‌ها')}</span><small>${T2('2,240 films', '۲٬۲۴۰ فیلم')}</small></a>
+              <a href="/popular"><span>${T2('Popular on TVC15', 'محبوب‌ترین‌ها')}</span><small>${T2('Most watched', 'پربیننده')}</small></a>
+              <a href="/activity/tonight"><span>${T2('Tonight’s Draw', 'قرعه‌ی امشب')}</span><small>${T2('One film tonight', 'انتخاب امشب')}</small></a>
+            </div>
+            <div class="nav-mega-col"><h4>${T2('Movements &amp; Eras', 'جریان‌ها و دوره‌ها')}</h4>
+              <a href="/discover/movement/iranian-new-wave"><span>${T2('Iranian New Wave', 'موج نوی ایران')}</span><small dir="ltr">1969–2000</small></a>
+              <a href="/discover/movement/taiwan-new-cinema"><span>${T2('Taiwan New Cinema', 'سینمای نوین تایوان')}</span><small dir="ltr">1982–1996</small></a>
+              <a href="/discover/movement/french-new-wave"><span>${T2('French New Wave', 'موج نوی فرانسه')}</span><small dir="ltr">1958–1967</small></a>
+              <a href="/discover/movement/slow-cinema"><span>${T2('Slow Cinema', 'سینمای آهسته')}</span><small dir="ltr">1980–now</small></a>
+              <a class="nav-mega-all" href="/discover?section=waves"><span>${T2('All 61 movements &amp; eras →', 'همه‌ی ۶۱ جریان و ۸ دوره ←')}</span></a>
+            </div>
+            <div class="nav-mega-col"><h4>${T2('Open Archive', 'آرشیو باز')}</h4>
+              <a href="/discover?section=picks"><span>${T2('Collections', 'مجموعه‌ها')}</span><small>${T2('9 doors', '۹ دروازه')}</small></a>
+              <a href="/discover?section=eras"><span>${T2('Eras &amp; Golden Ages', 'دوره‌ها و عصرهای طلایی')}</span><small>${T2('8 eras', '۸ دوره')}</small></a>
+              <a href="/discover?section=countries"><span>${T2('World Cinema', 'سینمای جهان')}</span><small>${T2('153 countries', '۱۵۳ کشور')}</small></a>
+              <a href="/discover?section=makers"><span>${T2('Filmmakers', 'فیلم‌سازان')}</span><small>${T2('4,308', '۴٬۳۰۸')}</small></a>
+              <a class="nav-mega-all" href="/discover/all"><span>${T2('Browse all films →', 'همه‌ی فیلم‌ها ←')}</span></a>
+            </div>
+            <a class="nav-mega-card" href="/discover/shelf">
+              <span class="nav-mega-thumb">${shelfPoster}</span>
+              <span class="nav-mega-cbody">
+                <small class="nav-mega-ckicker">${T2('On the Shelf', 'روی قفسه')}</small>
+                <span class="nav-mega-ctitle"><bdi dir="ltr">${shelfTitle}</bdi></span>
+                <span class="nav-mega-cdesc">${T2('Ten nocturnal films presented as tactile editions. Scroll the spines or open the notes.', 'ده فیلم شبانه در قالب نسخه‌های لمسی؛ عطف‌ها را ورق بزنید و یادداشت‌ها را بخوانید.')}</span>
+              </span>
+            </a>
           </div>
         </div>`,
       };
-      return `<nav class="fx-tabbar primary-nav" aria-label="Main"><div>${opts.primaryNav.map(([id,label,path])=>{
+      return `<nav class="fx-tabbar primary-nav" aria-label="${T2('Main', 'منوی اصلی')}"><div>${opts.primaryNav.map(([id,label,path])=>{
         const lbl = navNames[id] || label;
-        const btn = `<button type="button" data-nav="${id}" aria-current="${active===id?'page':'false'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>${lbl}${id==='discuss' && dot?'<i class="fx-ndot" aria-label="New activity"></i>':''}</button>`;
+        const caret = mega[id] ? '<i class="nav-caret" aria-hidden="true">▾</i>' : '';
+        const btn = `<button type="button" data-nav="${id}" aria-current="${active===id?'page':'false'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span>${lbl}</span>${caret}${id==='diary' && dot?'<i class="fx-ndot" aria-label="New activity"></i>':''}</button>`;
         return mega[id] ? `<div class="nav-item has-mega">${btn}${mega[id]}</div>` : btn;
       }).join('')}</div></nav>`;
     }
@@ -969,11 +974,14 @@ function mountFocus(root, D, S, opts) {
         ['account', me.rk === false ? 'Make a recovery key, password, devices' : 'Password, recovery key, where you’re signed in'],
         ['data', 'Backups and downloads'],
       ];
+      const T2 = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
+      const curApp = ['light','dark','system'].includes(seen()['cfg:appearance']) ? seen()['cfg:appearance'] : 'light';
+      const curMot = ['standard','reduced','system'].includes(seen()['cfg:motion']) ? seen()['cfg:motion'] : 'system';
       return `<header class="fx-head"><div class="fx-hrow"><h1 class="fx-h1">${t.settings}</h1></div></header>${opts.accountUI('summary')}
-        ${opts.theme ? `<label class="fx-field"><span>Appearance</span><select data-cfg="cfg:appearance">${[['system','Use device settings'],['light','Light'],['dark','Dark']].map(([key,title]) => `<option value="${key}"${seen()['cfg:appearance'] === key ? ' selected' : ''}>${title}</option>`).join('')}</select></label>` : ''}
-        ${opts.theme && opts.theme.applyMotion ? `<label class="fx-field"><span>Motion</span><select data-cfg="cfg:motion">${[['system','Use device settings'],['standard','Standard'],['reduced','Reduced (faster on older devices)']].map(([key,title]) => `<option value="${key}"${seen()['cfg:motion'] === key ? ' selected' : ''}>${title}</option>`).join('')}</select></label>` : ''}
-        <nav class="st-nav" aria-label="Settings">${rows.map(([k, d]) => `<button type="button" class="st-row${k === 'account' && me.rk === false ? ' st-warn' : ''}" data-sset="${k}"><span><b>${NAMES[k]}</b><small>${esc(d)}</small></span><i aria-hidden="true"></i></button>`).join('')}
-        <a class="st-row" href="/about" data-app><span><b>About ${esc(site)}</b><small>What the site keeps about you, and credits</small></span><i aria-hidden="true"></i></a></nav>${opts.accountUI('signout')}`;
+        ${opts.theme ? `<label class="fx-field"><span>${T2('Appearance', 'نمایه و رنگ')}</span><select data-cfg="cfg:appearance">${[['light', T2('Light (Warm Paper)', 'روشن (کاغذ گرم)')],['dark', T2('Dark', 'تیره')],['system', T2('Use device settings', 'مطابق سیستم')]].map(([key,title]) => `<option value="${key}"${curApp === key ? ' selected' : ''}>${title}</option>`).join('')}</select></label>` : ''}
+        ${opts.theme && opts.theme.applyMotion ? `<label class="fx-field"><span>${T2('Motion', 'حرکت و انیمیشن')}</span><select data-cfg="cfg:motion">${[['system', T2('Use device settings', 'مطابق سیستم')],['standard', T2('Standard', 'عادی')],['reduced', T2('Reduced', 'کاهش‌یافته')]].map(([key,title]) => `<option value="${key}"${curMot === key ? ' selected' : ''}>${title}</option>`).join('')}</select></label>` : ''}
+        <nav class="st-nav" aria-label="${T2('Settings', 'تنظیمات')}">${rows.map(([k, d]) => `<button type="button" class="st-row${k === 'account' && me.rk === false ? ' st-warn' : ''}" data-sset="${k}"><span><b>${NAMES[k]}</b><small>${esc(d)}</small></span><i aria-hidden="true"></i></button>`).join('')}
+        <a class="st-row" href="/about" data-app><span><b>${T2('About ' + esc(site), 'درباره ' + esc(site))}</b><small>${T2('What the site keeps about you, and credits', 'اطلاعات ذخیره‌شده و منابع سایت')}</small></span><i aria-hidden="true"></i></a></nav>${opts.accountUI('signout')}`;
     }
     let h = `<header class="fx-head st-head"><div class="fx-hrow"><button type="button" class="fx-link fx-bk" data-sset-back>${t.settings}</button></div><h1 class="fx-h1">${NAMES[sec]}</h1></header>`;
     if (sec === 'profile') {
@@ -1117,16 +1125,22 @@ function mountFocus(root, D, S, opts) {
       // A late Home update can replace the still button just after Escape.
       const focusedFrame = app.querySelector('[data-enlarge]:focus')?.closest('[data-frame]')?.dataset.frame;
       const keep = new Set();
-      // Keep the native file chooser attached while account sync redraws Settings.
+      // Keep the native file chooser and hovered/focused primary-nav attached while background sync redraws.
       for (const selector of [':scope > .cinema-nav', ':scope > .primary-nav', ':scope > .hm-page', ':scope > .he-wrap', ':scope > [data-lb-panel]']) {
         const old = app.querySelector(selector), fresh = next.querySelector(selector);
-        if (old && fresh && old.isEqualNode(fresh)) keep.add(old);
+        if (!old || !fresh) continue;
+        if (old.isEqualNode(fresh)) { keep.add(old); continue; }
+        if (selector === ':scope > .primary-nav' && old.getAttribute('aria-label') === fresh.getAttribute('aria-label') && old.matches(':hover, :focus-within')) {
+          const oldThumb = old.querySelector('.nav-mega-thumb'), freshThumb = fresh.querySelector('.nav-mega-thumb');
+          if (oldThumb && freshThumb && oldThumb.innerHTML !== freshThumb.innerHTML) oldThumb.innerHTML = freshThumb.innerHTML;
+          keep.add(old);
+        }
       }
       for (const attr of next.attributes) app.setAttribute(attr.name, attr.value);
       for (const child of [...app.childNodes]) if (!keep.has(child)) child.remove();
       let anchor = app.firstChild;
       for (const child of [...next.childNodes]) {
-        if (anchor && anchor.isEqualNode(child)) anchor = anchor.nextSibling;
+        if (anchor && (anchor.isEqualNode(child) || (keep.has(anchor) && anchor.nodeType === 1 && child.nodeType === 1 && anchor.tagName === child.tagName && anchor.className === child.className))) anchor = anchor.nextSibling;
         else app.insertBefore(child, anchor);
       }
       if (focusedFrame && document.activeElement === document.body) {

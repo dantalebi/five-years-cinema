@@ -192,15 +192,15 @@ function fxAccount(CS, o) {
     const n = esc(siteName());
     const question = (title, answer) => `<details><summary>${title}</summary><p>${answer}</p></details>`;
     return `<article class="club-guide"><header class="fx-head"><div class="fx-hrow"><button type="button" class="fx-link fx-bk" data-ac-back>Back</button></div><h1 class="fx-h1">Help and about</h1>
-      <p class="dx-lede">${n} is a small film club. Members keep a film diary, share reviews and lists, and get together for screenings and discussions.</p>
-      ${n === 'TVC15' ? '<p class="fx-muted">The club takes its name from “TVC 15” on David Bowie’s 1976 album <i>Station to Station</i>.</p>' : ''}</header>
-      <section class="ac-doc ac-help" id="help"><h2>Joining the club</h2><div class="guide-rows">
-        ${question('How do I join?', 'Membership is currently by invitation. Follow the link a member sends you, or choose <b>Sign up</b> and enter your invite code. You’ll need a username and password. No email address is required.')}
+      <p class="dx-lede">${n} is an independent film diary, curated archive, and editorial publication. Keep track of every film you watch, map your cinema history across movements and countries, read Guest Picks, and quietly follow friends.</p>
+      ${n === 'TVC15' ? '<p class="fx-muted">The site takes its name from “TVC 15” on David Bowie’s 1976 album <i>Station to Station</i>.</p>' : ''}</header>
+      <section class="ac-doc ac-help" id="help"><h2>Joining ${n}</h2><div class="guide-rows">
+        ${question('How do I join?', 'Follow an invite link or choose <b>Sign up</b>. You’ll need a username and password. Keep your recovery key somewhere safe in case you forget your password.')}
         ${question('Can I invite a friend?', 'Open the menu under your picture and choose <b>Invite friends</b>. If you have invitations available, create a link and send it directly to your friend. Each link works once and expires in two weeks.')}
         ${question('I’ve forgotten my password. How do I get back in?', 'Choose <b>Log in → Forgot password?</b> and use your username and recovery key to set a new password. Save the new key when it appears. The old one won’t work again.')}
       </div></section>
       <section class="ac-doc ac-help"><h2>Keeping a diary</h2><div class="guide-rows">
-        ${question('How do I log a film or a rewatch?', 'Choose <b>+ Log</b>, find the film and enter the date you watched it. Log each viewing separately to keep a record of how your impressions have changed. Ratings and reviews are optional.')}
+        ${question('How do I log a film or a rewatch?', 'Choose <b>+ Log film</b>, find the film and enter the date you watched it. Log each viewing separately to keep a record of how your impressions have changed. Ratings and reviews are optional.')}
         ${question('Who can read my private notes?', 'Only you. Private notes sync across your devices and stay off your profile, even when you share a review.')}
         ${question('Can I remove a review without losing my rating?', 'Open the entry in <b>Diary</b>, choose <b>Edit → Remove review</b> and save. Deleting the whole entry also removes its rating and private note.')}
         ${question('Where are my films and reviews?', 'Open <b>Profile → Films</b> to see the titles you’ve watched, or <b>Reviews</b> to read what you wrote. <b>Diary</b> lists individual viewings by date.')}
@@ -210,21 +210,18 @@ function fxAccount(CS, o) {
         ${question('Why was this film recommended to me?', 'In <b>Discover</b>, tap the line beneath a suggestion to see the connection. Choose <b>Not interested</b> to hide the film or <b>Show me less like this</b> for fewer similar picks. You can change your mind under <b>Manage hidden films</b>.')}
         ${question('Can I put together a weekly programme?', 'Choose <b>Build a plan</b> from your account menu and set your own pace. You can also save individual films to your <b>Watchlist</b> without setting a date.')}
       </div></section>
-      <section class="ac-doc ac-help"><h2>Friends and discussions</h2><div class="guide-rows">
-        ${question('How do I find my friends?', 'Open <b>Activity → Members</b> from your account menu. Search by username and choose <b>Follow</b>. Their shared diary entries, reviews and public list updates will appear under <b>Friends</b>.')}
-        ${question('What does Following show in Community?', 'You’ll find conversations started by people you follow, along with any individual threads you’ve chosen to follow.')}
-        ${question('How does a screening work?', 'In <b>Community</b>, choose <b>+ New → Schedule a screening</b>. Pick a film and a time. Screening times appear in your local time zone. Everyone watches their own copy of the film and returns to the same thread for the discussion.')}
-        ${question('Who can read my comments?', 'All members can read posts and replies in <b>Community</b>. A comment on a diary entry is visible to anyone who can read that entry. Please mark spoilers in reviews.')}
+      <section class="ac-doc ac-help"><h2>Friends &amp; Editorial</h2><div class="guide-rows">
+        ${question('How do I follow friends?', 'Open <b>Friends’ Activity → Members</b> from your account menu. Search by username and choose <b>Follow</b>. Their shared diary entries, ratings, reviews and public lists will appear in your quiet activity feed.')}
+        ${question('How do Guest Picks work?', 'In <b>Editorial</b>, invited cinephiles, critics and filmmakers publish curated selections and essays under their own name and profile.')}
       </div></section>
       <section class="ac-doc ac-help"><h2>Privacy and account settings</h2><div class="guide-rows">
-        ${question('Who can see my diary?', 'Anyone with the link can see a public profile. In <b>Settings → Privacy</b>, turn off <b>Diary and ratings</b> to hide entries and reviews. This week’s films may still appear. You can hide your watchlist separately or make your entire profile private.')}
+        ${question('Who can see my diary?', 'Anyone with the link can see a public profile. In <b>Settings → Privacy</b>, turn off <b>Diary and ratings</b> to hide entries and reviews. You can hide your watchlist separately or make your entire profile private.')}
         ${question('Why is an entry missing on my other device?', 'Check the connection on the device you used to log the film. Leave the app open until it finishes syncing. Before signing out or clearing browser data, save a backup under <b>Settings → Your data</b>.')}
         ${question('How do I sign out on another device?', 'Open <b>Settings → Account</b> to see where you’re signed in. If you don’t recognise a device, sign it out and change your password.')}
       </div></section>
       <section class="ac-doc ac-help"><h2>What ${n} keeps</h2><div class="guide-rows">
-        ${question('What information do you store?', 'We keep your account details, any email address you provide and a record of active sessions. We store your password and recovery key as hashes. Your diary, notes, lists, preferences, social connections, posts, reactions, poll choices and screening responses are stored so you can use them across devices.')}
-        ${question('What can the site owner see?', 'The site owner can see account details such as your username, join date, last activity and usage counts. They can moderate discussions and suspend accounts. You can block a member to hide your profile from them while they’re signed in. A public link still works for signed-out visitors.')}
-        ${question('Which services does the club use?', 'A cookie keeps you signed in. Cloudflare hosts the site. Your browser may request posters from TMDB and fonts from Google Fonts. If you connect Letterboxd, we read your public feed. When enabled, Resend delivers account emails.')}
+        ${question('What information do you store?', 'We keep your account details, any email address you provide and a record of active sessions. We store your password and recovery key as hashes. Your diary, notes, lists, preferences and follows are stored so you can use them across devices.')}
+        ${question('Which services does the site use?', 'A cookie keeps you signed in. Cloudflare hosts the site. Your browser may request posters from TMDB and fonts from Google Fonts. If you connect Letterboxd, we read your public feed. When enabled, Resend delivers account emails.')}
         ${question('How do I download my data or delete my account?', 'In <b>Settings → Your data</b>, download a copy of your diary and settings, including private notes. Store it securely. You can also delete your account in Settings. Deletion is permanent.')}
       </div></section>
       <p class="fx-muted dx-attr">This product uses the TMDB API but is not endorsed or certified by TMDB.</p></article>`;
@@ -233,14 +230,24 @@ function fxAccount(CS, o) {
   async function file(f, render) { const v = await fxAvatarEditor.open(f); if (v != null) { st.note.av = ['ok', 'Picture saved.']; render(); typeof fxOSD === 'function' && fxOSD('Picture saved'); } }
   // Account shortcuts. Films and reviews live on Profile.
   function corner(onSettings) {
+    const L = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
     const me = CS.me() || {}, sync = CS.status ? CS.status() : {}, u = '/u/' + esc(me.username || '');
     const here = location.pathname.replace(/\/+$/, '') || '/';
     const item = ([href, label]) => `<a role="menuitem" href="${href}"${here === href || (href === '/' && here === '/week') ? ' aria-current="page"' : ''}>${label}</a>`;
-    const yours = [[u, 'Profile'], ['/diary', 'Diary'], ['/activity', 'Activity'], [u + '/watchlist', 'Watchlist'], [u + '/lists', 'Lists'], ['/stats', 'Stats'], ['/plan/new', 'Build a plan']];
-    return `<div class="av-top"><button type="button" class="av-me${onSettings ? ' on' : ''}" data-ac-menu aria-haspopup="menu" aria-expanded="${st.menu}" aria-label="Your account" title="Your account">${pic(me.username, me.name, me.av, 's')}${sync.state === 'err' ? '<i class="av-err" aria-hidden="true"></i>' : ''}</button>
-      ${me.username ? `<div class="av-menu${st.menu ? ' on' : ''}" role="menu"${st.menu ? '' : ' inert'}><div class="av-mh"><b dir="auto">${esc(me.name || me.username || '')}</b><span>@${esc(me.username || '')}</span></div>
+    const yours = [
+      [u, L('Profile', 'پروفایل')],
+      ['/diary', L('Diary', 'دفترچه تماشا')],
+      ['/stats', L('Stats', 'کارنامه تماشا')],
+      [u + '/watchlist', L('Watchlist', 'در نوبت تماشا')],
+      [u + '/lists', L('Lists', 'فهرست‌ها')],
+      ['/activity', L('Friends’ Activity', 'فعالیت دوستان')],
+      ['/activity/people', L('Members', 'اعضا')],
+      ['/activity/tonight', L('Tonight’s Draw', 'قرعه‌ی امشب')],
+    ];
+    return `<div class="av-top"><button type="button" class="av-me${onSettings ? ' on' : ''}" data-ac-menu aria-haspopup="menu" aria-expanded="${st.menu}" aria-label="${L('Your account', 'حساب کاربری')}" title="${L('Your account', 'حساب کاربری')}">${pic(me.username, me.name, me.av, 's')}${sync.state === 'err' ? '<i class="av-err" aria-hidden="true"></i>' : ''}</button>
+      ${me.username ? `<div class="av-menu${st.menu ? ' on' : ''}" role="menu"${st.menu ? '' : ' inert'}><div class="av-mh"><b dir="auto">${esc(me.name || me.username || '')}</b><span dir="ltr">@${esc(me.username || '')}</span></div>
         <div class="av-mg">${yours.map(item).join('')}</div>
-        <div class="av-mg av-msys">${(me.owner ? [['/admin', 'Your site']] : []).concat([['/invite', 'Invite friends'], ['/settings', 'Settings'], ['/about', 'Help and about']]).map(item).join('')}<button type="button" role="menuitem" data-ac-out>Sign out</button></div></div>` : ''}</div>`;
+        <div class="av-mg av-msys">${(me.owner ? [['/admin', L('Your site', 'مدیریت سایت')]] : []).concat([['/invite', L('Invite friends', 'دعوت دوستان')], ['/settings', L('Settings', 'تنظیمات')], ['/about', L('Help and about', 'راهنما و درباره ما')]]).map(item).join('')}<button type="button" role="menuitem" data-ac-out>${L('Sign out', 'خروج')}</button></div></div>` : ''}</div>`;
   }
   // the menu opens and closes in place (a class, not a redraw), so it can turn back half way; false: not on the page
   function menuTo(open) {

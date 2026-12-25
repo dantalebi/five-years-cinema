@@ -457,7 +457,7 @@ function fxProfile(root, id, focusId, opts) {
       const chips = arr => arr.slice(0, 4).map(linkFilm).join(', ') + (arr.length > 4 ? ` +${arr.length - 4}` : '');
       return `<section class="pr-overlap" aria-label="In common with you">
         ${common.length ? `<div class="pr-ov-col"><span class="pr-ov-k">Films in common · <b>${common.length}</b></span><p>${chips(common)}</p></div>` : ''}
-        ${sharedWl.length ? `<div class="pr-ov-col"><span class="pr-ov-k">On both watchlists · <b>${sharedWl.length}</b></span><p>${chips(sharedWl)} <a class="fx-link" href="/rooms" data-app>Watch together →</a></p></div>` : ''}
+        ${sharedWl.length ? `<div class="pr-ov-col"><span class="pr-ov-k">On both watchlists · <b>${sharedWl.length}</b></span><p>${chips(sharedWl)}</p></div>` : ''}
       </section>`;
     }
     root.innerHTML = `<div class="fx fx-share fx-pub${withP ? ' fx-hasp' : ''}${hero() ? ' fx-withbd' : ''}" dir="${dir}">${hero()}${header()}${tasteOverlap()}${yn}${body}<footer class="fx-foot fx-muted" dir="ltr">${esc(t.attr)}</footer></div>`;

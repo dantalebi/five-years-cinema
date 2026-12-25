@@ -2,7 +2,7 @@
    Unlit glass and phosphor at night, daylight on a switched-off set by day; the plan's strands take the test card's
    colour bars; channel green means on: watched, saved, yours. One family, Archivo, at three widths. */
 :root{
-  --bg:#F8F7F2; --surface:#F3F1EA; --sunk:#EBE8DF; --raise:#FFFEFB; --ink:#171D1B; --muted:#525D58; --faint:#65706B; --line:#C9CCC5; --line2:#B8BCB4;
+  --bg:#F8F7F2; --nav-bg:#FFFFFF; --surface:#F3F1EA; --sunk:#EBE8DF; --raise:#FFFFFF; --ink:#171D1B; --muted:#525D58; --faint:#65706B; --line:#E0E2DB; --line2:#C9CCC5;
   --osd:#136040; --on-osd:#FFFFFF; --glow:transparent;
   --lH:#7A6200; --lA:#0A7480; --lC:#9E3A87; --lP:#BC3B2A; --lF:#3F52BD;
   --ready:#0F7538; --ready-soft:#DCEBDF; --need:#7A5200; --need-soft:#F1E6CC; --dl:#3F52BD; --dl-soft:#E1E5F6;
@@ -15,7 +15,7 @@
   color-scheme:light;
 }
 :root[data-palette=dark]{
-  --bg:#141918; --surface:#1B2120; --sunk:#222A28; --raise:#262F2D; --ink:#F4F2E9; --muted:#BAC4BD; --faint:#96A39B; --line:#46504B; --line2:#56625C;
+  --bg:#141918; --nav-bg:#141918; --surface:#1B2120; --sunk:#222A28; --raise:#262F2D; --ink:#F4F2E9; --muted:#BAC4BD; --faint:#96A39B; --line:#353E3A; --line2:#4A5650;
   --osd:#8DD9AE; --on-osd:#0E1E16; --glow:rgba(141,217,174,.24);
   --lH:#E8C547; --lA:#3FC1D0; --lC:#D978C4; --lP:#EF6B5A; --lF:#7D90F2;
   --ready:#4BE37E; --ready-soft:#173327; --need:#E8C547; --need-soft:#352E14; --dl:#9AA9F5; --dl-soft:#222A4A;
@@ -23,7 +23,7 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%; text-size-adjust:100%; scrollbar-color:var(--line2) transparent}
+html{-webkit-text-size-adjust:100%; text-size-adjust:100%; scrollbar-color:var(--line2) transparent; overflow-x:clip; scrollbar-gutter:stable}
 body{margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font-family:var(--text); font-size:15px; line-height:1.6; -webkit-tap-highlight-color:transparent; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; font-kerning:normal; font-optical-sizing:auto; text-rendering:optimizeLegibility; caret-color:var(--osd)}
 ::selection{background:color-mix(in srgb, var(--osd) 32%, transparent); color:inherit}
 #root .fx{padding-top:max(22px, calc(env(safe-area-inset-top) + 12px)); padding-bottom:max(28px, calc(env(safe-area-inset-bottom) + 16px)); padding-left:max(16px, env(safe-area-inset-left)); padding-right:max(16px, env(safe-area-inset-right))}
@@ -242,7 +242,7 @@ html{scroll-padding-top:70px}
 .ed-index a { color: inherit; text-decoration: none; }
 .ed-index a:hover h2 { color: var(--osd); }
 @keyframes fx-view-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-:root:not([data-motion=reduced]) #root .fx > :not(.cinema-nav):not(.primary-nav):not(.fx-sheetwrap) { animation: fx-view-in var(--t-in) var(--ease-cinema) both; }
+:root:not([data-motion=reduced]) #root .fx.fx-chan > :not(.cinema-nav):not(.primary-nav):not(.fx-sheetwrap) { animation: fx-view-in var(--t-in) var(--ease-cinema) both; }
 :root[data-motion=reduced] *, :root[data-motion=reduced] *::before, :root[data-motion=reduced] *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion=standard]) *, :root:not([data-motion=standard]) *::before, :root:not([data-motion=standard]) *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; } }
 .ed-by { color: var(--muted); font-size: .9rem; }
@@ -284,7 +284,7 @@ html{scroll-padding-top:70px}
 /* Shared editorial primitives: zero layout shift posters, tabular numerals, calm empty states */
 .fx-y, .fx-count, .st-detail, time, .ad-stats b, .dx-meta, .pf-cnt b{font-variant-numeric:tabular-nums}
 .fx img[src*="image.tmdb.org"], .dx-poster, .ed-selection img, .ed-index img{aspect-ratio:2/3;object-fit:cover;background:var(--sunk)}
-.ed-empty, .ct-empty{max-width:46ch;padding:28px 0 8px;color:var(--muted);font-size:1.02rem;line-height:1.6}
+.ed-empty{max-width:46ch;padding:28px 0 8px;color:var(--muted);font-size:1.02rem;line-height:1.6}
 .ed-empty strong{display:block;color:var(--ink);font-weight:600;margin-bottom:4px}
 .fx .ed-wrap{display:grid;gap:18px}
-.fx .ed-pagination .fx-btn, .ct-card, .st-row, .fx-btn{border-radius:3px}
+.fx .ed-pagination .fx-btn, .st-row, .fx-btn{border-radius:3px}

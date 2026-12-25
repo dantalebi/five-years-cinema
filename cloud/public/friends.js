@@ -6,7 +6,7 @@
 // fxFriendsTab(CloudSync) → a tab for mountFocus: {id, label, view(lang), click(button, render), submit(form, render), dot()}
 function fxFriendsTab(CS) {
   const T = {
-    h: 'Activity', segF: 'Friends', segN: 'Notifications', segP: 'Members', segT: 'Film Picker',
+    h: 'Activity', segF: 'Friends', segN: 'Notifications', segP: 'Members', segT: 'Tonight’s Draw',
     tH: 'What are we watching tonight?', tP: 'On your own, start with your watchlist. With friends, try a film you’ve all been meaning to see or introduce someone to a favourite.',
     tWho: 'Who’s watching', tYou: 'You', tNoFriends: 'Follow a few people first.', tGo: 'Pick a film', tBusy: 'Putting together a shortlist…', tNone: 'No films fit this selection. Try a longer running time or add a few titles to your watchlist.',
     tAgain: 'Show me another', tAlso: 'Other options', tLen: 'Running time', tAny: 'Any', tShort: 'Under 2 hours', tWant: 'Add to watchlist',

@@ -1,9 +1,3 @@
-/discuss  /  200
-/discuss/*  /index.html  200
-/rooms  /  200
-/rooms/*  /index.html  200
-/clubs  /  200
-/clubs/*  /index.html  200
 /u/*  /index.html  200
 /plan/*  /index.html  200
 /film/*  /index.html  200
@@ -21,7 +15,6 @@
 /guest-picks  /  200
 /guest-picks/*  /index.html  200
 /invite  /  200
-/news  /  200
 /join/*  /index.html  200
 /reset/*  /index.html  200
 /verify-email/*  /index.html  200

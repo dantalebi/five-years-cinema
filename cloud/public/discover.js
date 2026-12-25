@@ -127,9 +127,10 @@ function fxDiscover(o) {
     st.f = {}; st.primary = ''; st.fOpen = false;
     st.q = String(params.get('q') || '').slice(0, 80);
     if (!parts.length) {
-      channel = channels.find(([k]) => k === params.get('section'))?.[0] || 'picks';
-      if (params.get('section') === 'you') channel = 'you';
-      if (params.get('section') === 'series' && Programmes.available()) channel = 'series';
+      const sec = params.get('section') === 'movements' ? 'waves' : params.get('section');
+      channel = channels.find(([k]) => k === sec)?.[0] || 'picks';
+      if (sec === 'you') channel = 'you';
+      if (sec === 'series' && Programmes.available()) channel = 'series';
       run = Programmes.get(params.get('run'))?.id || '';
       st.page = st.q ? 'browse' : 'home'; }
     else {
@@ -188,21 +189,28 @@ function fxDiscover(o) {
   // ---- views ----
   const label = (dim, v) => dim==='maker' ? C.dirs[v] : AXES.includes(dim) ? C.tags[v].name : dim === 'lens' ? lensName(C.lenses[v]) : dim === 'group' ? (C.groups[v] || {}).name : dim === 'theme' ? ((C.themes || [])[v] || {}).name : dim === 'country' ? C.cnames[v] : dim === 'genre' ? C.gname[v]
     : dim === 'decade' ? v + 's' : (LENGTHS.find(l => l[0] === v) || [])[1];
-  const filmsN = n => num(n) + (n === 1 ? ' film' : ' films');
+  const fmtN = n => typeof fxLocale !== 'undefined' && fxLocale.isFa() ? Number(n).toLocaleString('fa-IR') : num(n);
+  const filmsN = n => fmtN(n) + ' ' + DL(n === 1 ? 'film' : 'films', 'فیلم');
   const link = (href, body, cls) => `<a${cls ? ` class="${cls}"` : ''} href="${esc(href)}" data-app>${body}</a>`;
   function search() {
-    return `<div class="dx-q"><input type="search" class="fx-pick-q" data-dx-q enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Search titles and directors" aria-label="Search titles and directors" value="${esc(st.q)}"></div>`;
+    return `<div class="dx-q dx-q-inline"><input type="search" class="fx-pick-q dx-search-input" data-dx-q enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="${DL('Search titles, directors, countries…', 'جستجوی فیلم، فیلم‌ساز، کشور…')}" aria-label="${DL('Search titles, directors, countries', 'جستجوی فیلم، فیلم‌ساز، کشور')}" value="${esc(st.q)}"><kbd class="dx-kbd" aria-hidden="true"><bdi dir="ltr">⌘K</bdi></kbd></div>`;
   }
   function waiting() {
     const s = U.status();
-    if (s === 'missing') return `<section class="fx-card"><h2>The catalog is on its way</h2><p class="fx-muted">It’s being put together right now. Check back in a little while.</p></section>`;
-    if (s === 'error') return `<section class="fx-card"><h2>The catalog didn’t load</h2><p class="fx-muted">Check your connection and try again.</p><div class="fx-row"><button type="button" class="fx-btn" data-dx-retry>Try again</button></div></section>`;
-    return `<p class="fx-muted dx-wait">Loading the catalog…</p>`;
+    if (s === 'missing') return `<section class="fx-card"><h2>${DL('The catalog is on its way', 'آرشیو در حال آماده‌سازی است')}</h2><p class="fx-muted">${DL('It’s being put together right now. Check back in a little while.', 'به‌زودی در دسترس خواهد بود.')}</p></section>`;
+    if (s === 'error') return `<section class="fx-card"><h2>${DL('The catalog didn’t load', 'آرشیو بارگذاری نشد')}</h2><p class="fx-muted">${DL('Check your connection and try again.', 'اتصال خود را بررسی و دوباره تلاش کنید.')}</p><div class="fx-row"><button type="button" class="fx-btn" data-dx-retry>${DL('Try again', 'تلاش مجدد')}</button></div></section>`;
+    return `<p class="fx-muted dx-wait">${DL('Loading the catalog…', 'در حال بارگذاری آرشیو…')}</p>`;
   }
   function home() {
     const sc = typeof fxSiteContent !== 'undefined' ? fxSiteContent.page('discover', DL('Discover', 'پرسه')) : {title: 'Discover', intro: ''};
-    return `<header class="fx-head dx-head"><div class="fx-hrow"><h1 class="fx-h1">${esc(sc.title)}</h1></div>
-      <p class="dx-lede">${sc.intro ? esc(sc.intro) : num(C.films.length) + ' films, from the silent era to now.'}</p></header>${search()}<div class="dx-dyn">${homeBody()}</div>`;
+    const movsN = C.groups.filter(g => g.kind === 'movement').length;
+    const erasN = C.groups.filter(g => g.kind === 'period').length;
+    const countriesN = C.countries.length;
+    const sub = sc.intro ? esc(sc.intro) : DL(
+      `${num(C.films.length)} hand-indexed films across ${movsN} movements, ${erasN} eras, and ${countriesN} countries.`,
+      `${fmtN(C.films.length)} فیلم نمایه‌شده در ${fmtN(movsN)} جریان، ${fmtN(erasN)} دوره و ${fmtN(countriesN)} کشور.`
+    );
+    return `<header class="dx-top-head"><div class="dx-top-copy"><h1 class="dx-main-title">${esc(sc.title)}</h1><p class="dx-lede">${sub}</p></div>${search()}</header><div class="dx-dyn">${homeBody()}</div>`;
   }
   const gurl = g => '/discover/' + (g.kind === 'period' ? 'era' : 'movement') + '/' + g.id;
   const lensName = l => l && l.id === 'gems' ? DL('Hidden Gems', 'کمتر دیده‌شده‌ها') : (l ? l.name : '');
@@ -232,11 +240,10 @@ function fxDiscover(o) {
       });
     }
     feature=edition===undefined ? null : InFocus.resolve(C,edition) || InFocus.resolve(C,InFocus.automatic(C));
-    return `<section class="dx-layer"><small class="hm-kicker">Curated discovery</small>
-      <p><a class="fx-link" href="/discover/shelf">The Shelf · ${esc(typeof fxSiteContent !== 'undefined' ? fxSiteContent.shelfTitle('After dark') : 'After dark')} →</a></p>
-      <div class="dx-sh"><h2>${DL('In Focus', 'در کانون')}</h2>${CloudSync.me()?.owner ? link('/admin/editorial/in-focus','Curate In Focus','fx-link') : ''}</div>
-      <div data-focus-slot>${feature ? InFocus.render(feature,o.home) : '<p role="status">Loading In Focus…</p>'}</div>
-      ${Programmes.available() ? `<div class="dx-four-band"><div class="dx-sh"><h2>${DL('Four in Focus', 'مسیرهای چهارفیلمه برای پرسه در سینما')}</h2>${link('/discover?section=series','All programmes →','fx-link')}</div>${Programmes.teaser(3)}</div>` : ''}</section>`;
+    return `<section class="dx-layer dx-curated-band">
+      ${Programmes.available() ? `<div class="dx-four-band"><div class="dx-sh"><div><small class="hm-kicker">${DL('Curated Programmes', 'برنامه‌های دست‌چین‌شده')}</small><h2>${DL('Four in Focus', 'مسیرهای چهارفیلمه')}</h2></div>${link('/discover?section=series', DL('All 5 programmes →', 'هر ۵ برنامه ←'), 'dx-more-link')}</div>${Programmes.teaser(3)}</div>` : ''}
+      <div class="dx-infocus-wrap"><div class="dx-sh"><div><small class="hm-kicker">${DL('Curated Discovery', 'در کانون')}</small><h2>${DL('In Focus', 'در کانون')}</h2></div>${CloudSync.me()?.owner ? link('/admin/editorial/in-focus','Curate In Focus','dx-more-link') : link('/discover/shelf', DL('The Shelf · After dark →', 'قفسه · After dark ←'), 'dx-more-link')}</div>
+      <div data-focus-slot>${feature ? InFocus.render(feature,o.home) : `<p role="status">${DL('Loading In Focus…', 'در حال بارگذاری…')}</p>`}</div></div></section>`;
   }
   function personal() {
     const mk=U.marks(WL), prefs=Repertory.feedback(C);
@@ -248,17 +255,38 @@ function fxDiscover(o) {
         if (r.film && !seenIds.has(r.film.tm)) {
           seenIds.add(r.film.tm);
           picks.push(r.film);
-          if (picks.length===7) break;
+          if (picks.length===6) break;
         }
       }
-      if (picks.length===7) break;
+      if (picks.length===6) break;
     }
-    const tailored = sections.length && !['Staff Picks','From the archive'].includes(sections[0].title);
-    const sub = tailored ? 'Matched to the films you’ve rated highly in your diary.' : 'A starting point from the archive — rate a few films to personalize.';
-    return `<section class="dx-layer dx-foryou-band"><small class="hm-kicker">Personal discovery</small>
-      <div class="dx-sh"><h2>${DL('For You', 'پیشنهاد برای شما')}</h2>${link('/discover?section=you','See all recommendations →','fx-link')}</div>
-      <p class="fx-muted dx-fy-sub">${esc(sub)}</p>
-      ${picks.length ? `<ul class="dx-row film-gallery" tabindex="0" aria-label="Recommended for you">${picks.map(f=>U.cell(f,mk)).join('')}</ul>` : ''}
+    return `<section class="dx-layer dx-foryou-band">
+      <div class="dx-sh">
+        <div><small class="hm-kicker">${DL('Personal Discovery', 'پیشنهاد برای شما')}</small><h2>${DL('For You', 'برای شما')}</h2></div>
+        ${link('/discover?section=you', DL('See all recommendations →', 'همه‌ی پیشنهادها ←'), 'dx-more-link')}
+      </div>
+      ${picks.length ? `<ul class="dx-foryou-grid" aria-label="${DL('Recommended for you', 'پیشنهاد برای شما')}">${picks.map(f => {
+        const dir = (f.d || []).map(i => C.dirs[i]).filter(Boolean)[0] || '';
+        return `<li><a class="dx-fy-card" href="${esc(fxNav.film(f))}" data-app>
+          <span class="dx-fy-pos">${U.poster(f, 'w342')}</span>
+          <b class="dx-fy-t"><bdi dir="ltr">${esc(f.t)}</bdi></b>
+          <small class="dx-fy-m"><bdi dir="ltr">${esc(dir)}${dir && f.y ? ' · ' : ''}${f.y || ''}</bdi></small>
+        </a></li>`;
+      }).join('')}</ul>` : ''}
+    </section>`;
+  }
+  function doorsGrid(n) {
+    const lenses = C.lenses.filter(l => n.lens.get(l.i));
+    return `<section class="dx-layer dx-doors-band">
+      <div class="dx-sh">
+        <div><small class="hm-kicker">${DL('Collections · 9 Doors', 'مجموعه‌ها · ۹ دروازه')}</small><h2>${DL('Where to start', 'از کجا شروع کنیم')}</h2></div>
+        <div class="dx-quick-jumps">${link('/discover?section=waves', DL('Movements &amp; Eras', 'جریان‌ها و دوره‌ها'))}<span>·</span>${link('/discover?section=makers', DL('Filmmakers', 'فیلم‌سازان'))}<span>·</span>${link('/discover?section=countries', DL('World Cinema →', 'سینمای جهان ←'))}</div>
+      </div>
+      <ul class="dx-doors-v2">${lenses.map(l => `<li><a class="dx-door-card${l.id === 'gems' ? ' is-gems' : ''}" href="/discover/collection/${esc(l.id)}" data-app>
+        <span class="dx-door-k">${esc(l.door)}</span>
+        <span class="dx-door-row"><b>${esc(lensName(l))}</b><small>${filmsN(n.lens.get(l.i))}</small></span>
+        <span class="dx-door-d">${esc(l.desc)}</span>
+      </a></li>`).join('')}</ul>
     </section>`;
   }
   function filmmakers(query='') {
@@ -268,10 +296,21 @@ function fxDiscover(o) {
       directory=[...counts].map(([i,n])=>({name:C.dirs[i],key:norm(C.dirs[i]),n})).sort((a,b)=>a.name.localeCompare(b.name,'en'));
     }
     const matches=directory.filter(d=>d.key.includes(query));
-    return `<p role="status">${num(matches.length)} filmmakers${matches.length>limit?' · Showing the first '+limit+'. Type to narrow the list.':''}</p>
-      <ul class="dx-list">${matches.slice(0,limit).map(d=>'<li>'+link(InFocus.directorUrl(C,d.name),esc(d.name)+' <span class="dx-n">'+num(d.n)+'</span>')+'</li>').join('')}</ul>
-      ${matches.length>limit ? '<button type="button" class="fx-btn" data-makers-more>Show more filmmakers</button>' : ''}`;
+    return `<p role="status" class="dx-count">${fmtN(matches.length)} ${DL('filmmakers', 'فیلم‌ساز')}${matches.length>limit?' · ' + DL('Showing the first '+limit+'. Type to narrow the list.', 'نمایش '+fmtN(limit)+' مورد نخست؛ برای فیلتر کردن تایپ کنید.'):''}</p>
+      <ul class="dx-list">${matches.slice(0,limit).map(d=>'<li>'+link(InFocus.directorUrl(C,d.name),`<b dir="ltr">${esc(d.name)}</b> <span class="dx-n">${fmtN(d.n)}</span>`)+'</li>').join('')}</ul>
+      ${matches.length>limit ? `<button type="button" class="fx-btn" data-makers-more>${DL('Show more filmmakers', 'نمایش فیلم‌سازان بیشتر')}</button>` : ''}`;
   }
+  const chName = k => ({
+    picks: DL('Collections', 'مجموعه‌ها'),
+    waves: DL('Movements', 'جریان‌ها'),
+    countries: DL('World Cinema', 'سینمای جهان'),
+    makers: DL('Filmmakers', 'فیلم‌سازان'),
+    themes: DL('Themes', 'موضوع‌ها'),
+    eras: DL('Eras', 'دوره‌ها'),
+    decades: DL('Decades', 'دهه‌ها'),
+    genres: DL('Genres & Forms', 'ژانر و فرم'),
+    recent: DL('New & Popular', 'تازه و پرطرفدار'),
+  }[k] || k);
   function homeBody() {
     const n = C.n;
     const available = channels.filter(([k]) => {
@@ -279,20 +318,30 @@ function fxDiscover(o) {
       if (k === 'eras') return C.groups.some(g => g.kind === 'period' && n.group.get(g.i));
       return true;
     });
-    const back=link('/discover','Discover','fx-link fx-bk');
-    if (channel==='you') return back+'<h2>'+DL('For You', 'پیشنهاد برای شما')+'</h2>'+Recommendations.forYou(C,U.marks(WL))+attr();
+    const back=link('/discover', DL('Discover', 'پرسه'), 'fx-link fx-bk');
+    if (channel==='you') return back+'<h2 class="dx-sub-h2">'+DL('For You', 'پیشنهاد برای شما')+'</h2>'+Recommendations.forYou(C,U.marks(WL))+attr();
     if (channel==='series') return back+Programmes.html(run)+attr();
     if (!available.some(([k]) => k === channel)) channel = 'picks';
-    const index = `<nav class="dx-index" aria-label="Explore the catalog">
-      ${available.map(([k, name]) => `<button type="button" data-channel="${k}" aria-pressed="${channel === k}">${name}</button>`).join('')}
+    const index = `<nav class="dx-index" aria-label="${DL('Explore the catalog', 'گشت‌وگذار در آرشیو')}">
+      ${available.map(([k]) => `<button type="button" data-channel="${k}" aria-pressed="${channel === k}">${chName(k)}</button>`).join('')}
+      ${link('/popular', DL('Popular', 'محبوب‌ترین‌ها'))}
       ${link('/discover/all', DL('All films →', 'همه‌ی فیلم‌ها ←'))}</nav>`;
     const landing=channel==='picks';
-    return (landing ? personal()+programme() : back) + `<section class="dx-layer">
-      <small class="hm-kicker">Open exploration</small><h2>${DL('Explore the Archive', 'آرشیو باز')}</h2>${index}
+    if (landing) {
+      return personal() + doorsGrid(n) + `<section class="dx-layer dx-open-band">
+        <div class="dx-sh"><div><small class="hm-kicker">${DL('Open Archive', 'آرشیو باز')}</small><h2>${DL('Explore by Movement, Era &amp; Country', 'گشت‌وگذار بر اساس جریان، دوره و کشور')}</h2></div></div>
+        ${index}
+      </section>` + programme() + `<nav class="dx-cross" aria-label="${DL('More ways to explore', 'مسیرهای دیگر')}">
+        ${link('/popular', DL('Popular on TVC15', 'محبوب‌ترین‌ها در TVC15'))}${link('/discover/shelf', DL('The Shelf', 'قفسه'))}
+        ${link('/discover?section=series', DL('Four in Focus', 'مسیرهای چهارفیلمه'))}${link('/editorial', DL('Editorial', 'نوشته‌ها'))}</nav>` + attr();
+    }
+    return back + `<section class="dx-layer dx-open-band">
+      <div class="dx-sh"><div><small class="hm-kicker">${DL('Open Archive', 'آرشیو باز')}</small><h2>${chName(channel)}</h2></div></div>
+      ${index}
       <div class="dx-section">${section(n)}</div></section>
-      <nav class="dx-cross" aria-label="More ways to explore">
-        ${link('/popular','Popular on TVC15')}${link('/discuss?trending=1','Trending discussions')}
-        ${link('/discuss?screenings=1','Cinémathèque screenings')}${link('/editorial','Editorial')}</nav>`+attr();
+      <nav class="dx-cross" aria-label="${DL('More ways to explore', 'مسیرهای دیگر')}">
+        ${link('/popular', DL('Popular on TVC15', 'محبوب‌ترین‌ها در TVC15'))}${link('/discover/shelf', DL('The Shelf', 'قفسه'))}
+        ${link('/discover?section=series', DL('Four in Focus', 'مسیرهای چهارفیلمه'))}${link('/editorial', DL('Editorial', 'نوشته‌ها'))}</nav>` + attr();
   }
   function tagsOf(axis) {
     return C.tags.filter(t=>t.axis===axis && t.count).sort((a,b)=>a.name.localeCompare(b.name,'en'));
@@ -309,11 +358,10 @@ function fxDiscover(o) {
   }
   function section(n) {
     if (channel==='recent') return freshRow(U.marks(WL));
-    if (channel==='makers') return `<section class="dx-sec"><h2>Filmmakers</h2>
-      <input type="search" class="dx-find" data-maker-find aria-label="Find a filmmaker" placeholder="Find a filmmaker…">
+    if (channel==='makers') return `<section class="dx-sec"><h2>${DL('Filmmakers', 'فیلم‌سازان')}</h2>
+      <input type="search" class="dx-find" data-maker-find aria-label="${DL('Find a filmmaker', 'جستجوی فیلم‌ساز')}" placeholder="${DL('Find a filmmaker…', 'جستجوی فیلم‌ساز…')}">
       <div data-directory>${filmmakers()}</div></section>`;
-    if (channel === 'picks') return `<section class="fx-card dx-sec"><h2>Where to start</h2><ul class="dx-doors">` + C.lenses.filter(l => n.lens.get(l.i)).map(l =>
-      `<li>${link('/discover/collection/' + l.id, `<span class="dx-door">${esc(l.door)}</span><b>${esc(lensName(l))}</b><span class="dx-dd">${esc(l.desc)}</span><span class="dx-n">${filmsN(n.lens.get(l.i))}</span>`)}</li>`).join('') + '</ul></section>';
+    if (channel === 'picks') return doorsGrid(n);
     // themes: what films are about; one in season comes first
     const today = new Date().toISOString().slice(0, 10), ths = (C.themes || []).filter(t => (n.theme.get(t.i) || 0) > 0)
       .sort((a, b) => U.inSeason(b, today) - U.inSeason(a, today) || a.name.localeCompare(b.name, 'en'));

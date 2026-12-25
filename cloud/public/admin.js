@@ -52,17 +52,6 @@ function fxAdmin(CS, o) {
       <button type="button" class="fx-link fx-warn" data-ad-del="${esc(x.username)}">Delete the account</button>
       <p class="fx-muted ad-help">${x.banned ? 'Suspended ' + esc(ago(x.banned)) + ': signed out, can’t sign in, and hidden from everyone. Restoring brings it all back.' : 'Suspending signs them out, stops them signing in and hides their profile, lists and comments. Nothing is deleted, and you can restore it.'}</p></div>`;
   }
-  function news(j) {
-    const list = (o.news && o.news()) || [];
-    const e = edit && edit !== 'new' ? list.find(p => p.id === edit) : null;
-    let h = `<section class="fx-card ad-sec ad-news"><h2>News</h2><p class="fx-muted ad-help">Posts show at the top of everyone’s Home until they read them. A blank line starts a new paragraph; lines starting with “- ” make a list.</p>`;
-    if (edit) h += `<div class="ad-compose"><input type="text" data-ad-nt maxlength="140" placeholder="Title" value="${esc(e ? e.title : '')}"><textarea data-ad-nb rows="8" placeholder="What’s new?">${esc(e ? e.body : '')}</textarea>
-      <div class="fx-row"><button type="button" class="fx-btn primary" data-ad-npub>${e ? 'Save' : 'Publish'}</button><button type="button" class="fx-link" data-ad-ncancel>Cancel</button></div></div>`;
-    else h += `<div class="fx-row"><button type="button" class="fx-btn primary" data-ad-nnew>Write a post</button></div>`;
-    if (list.length) h += `<ul class="ad-posts">${list.map(p => `<li><div><b>${esc(p.title)}</b><span class="fx-muted">${esc(day(p.at))}</span></div><div class="ad-pa"><button type="button" class="fx-link" data-ad-nedit="${p.id}">Edit</button>`
-      + `<button type="button" class="fx-link fx-warn" data-ad-ndel="${p.id}">${armed === 'n' + p.id ? 'Delete for good?' : 'Delete'}</button></div></li>`).join('')}</ul>`;
-    return h + '</section>';
-  }
   // how the site is doing: requests against Cloudflare's free limits, busy hours, errors, the database's size, email
   const bytes = b => b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB';
   function health() {
@@ -143,7 +132,7 @@ function fxAdmin(CS, o) {
     for (let k = 11; k >= 0; k--) { const d = new Date(d0.getFullYear(), d0.getMonth() - k, 1); ms.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')); }
     const cnt = ms.map(m => (j.months || {})[m] || 0), mx = Math.max(1, ...cnt);
     if (cnt.some(Boolean)) h += `<section class="fx-card ad-sec"><h2>Sign-ups</h2><div class="hm-months ad-months" role="img" aria-label="Sign-ups each month: ${cnt.join(', ')}">${ms.map((m, k) => `<div><i style="--h:${cnt[k] ? Math.max(6, Math.round(cnt[k] / mx * 100)) : 0}%" title="${cnt[k]}"></i><span>${'JFMAMJJASOND'[+m.slice(5) - 1]}</span></div>`).join('')}</div></section>`;
-    h += joining(j) + news(j);
+    h += joining(j);
     // everyone, public or private
     const by = {seen: (a, b) => b.seen - a.seen, joined: (a, b) => b.joined - a.joined, entries: (a, b) => b.entries - a.entries || b.seen - a.seen}[sort];
     // each account's counts read every key on the site, so they're made at most every half hour (Refresh: now)
@@ -196,16 +185,6 @@ function fxAdmin(CS, o) {
       if (b.hasAttribute('data-ad-delno')) { delAsk = ''; render(); return true; }
       if (d.adDelyes) { const c = val('[data-ad-delconfirm]').trim().toLowerCase(); if (c !== d.adDelyes) { note = 'Type the username exactly to delete the account.'; render(); return true; } act(CS.adminDo('delete', {username: d.adDelyes, confirm: c}), () => { manage = ''; delAsk = ''; if (typeof fxOSD === 'function') fxOSD('Deleted'); }); return true; }
       if (d.adUncomment) { if (armed !== 'c' + d.adUncomment) { armed = 'c' + d.adUncomment; render(); return true; } armed = ''; act(CS.adminDo('uncomment', {id: +d.adUncomment})); return true; }
-      if (b.hasAttribute('data-ad-nnew')) { edit = 'new'; render(); return true; }
-      if (d.adNedit) { edit = +d.adNedit; render(); return true; }
-      if (b.hasAttribute('data-ad-ncancel')) { edit = null; render(); return true; }
-      if (b.hasAttribute('data-ad-npub')) {
-        const title = val('[data-ad-nt]').trim(), text = val('[data-ad-nb]').trim();
-        if (!title || !text) { note = 'A post needs a title and some text.'; render(); return true; }
-        act(CS.newsPost(Object.assign({title, body: text}, edit !== 'new' ? {id: edit} : {})), () => { edit = null; if (o.onNews) o.onNews(); if (typeof fxOSD === 'function') fxOSD('Published'); });
-        return true;
-      }
-      if (d.adNdel) { if (armed !== 'n' + d.adNdel) { armed = 'n' + d.adNdel; render(); return true; } armed = ''; act(CS.newsDelete(+d.adNdel), () => o.onNews && o.onNews()); return true; }
       return false;
     },
   };

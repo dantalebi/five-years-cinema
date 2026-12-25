@@ -95,13 +95,15 @@ const Programmes = (() => {
   const notes = new Map(series.flatMap(p=>p.stops));
   function teaser(limit = 3) {
     const U = fxCat, esc = U.esc, mk = U.marks();
+    const L = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
+    const num = n => typeof fxLocale !== 'undefined' && fxLocale.isFa() ? Number(n).toLocaleString('fa-IR') : String(n);
     const items = series.map(p => ({p, rows: films(p)})).filter(x => x.rows.length).slice(0, limit);
     if (!items.length) return '';
     return `<div class="pr-teaser-grid">${items.map(({p, rows}) => {
       const seenN = rows.filter(({film}) => mk.seen(film)).length;
       return `<a href="/discover?section=series&amp;run=${p.id}" data-app class="pr-tcard">
-        <div class="pr-tstrip">${rows.map(({film}) => `<span>${U.poster(film, 'w154')}</span>`).join('')}</div>
-        <div class="pr-tcopy"><small>${seenN} of ${rows.length} seen</small><b>${esc(p.title)}</b><p>${esc(p.intro)}</p></div>
+        <div class="pr-tstrip">${rows.map(({film}) => `<span>${U.poster(film, 'w185')}</span>`).join('')}</div>
+        <div class="pr-tcopy"><small>${num(seenN)} ${L('of', 'از')} ${num(rows.length)} ${L('seen', 'دیده شده')}</small><b dir="ltr">${esc(p.title)}</b><p>${esc(p.intro)}</p></div>
       </a>`;
     }).join('')}</div>`;
   }

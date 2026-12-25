@@ -6,7 +6,7 @@ const TvTheme = (() => {
   const motionKey = 'tvc15-motion';
   let preference, motionPref;
   function paint() {
-    const dark = preference === 'dark' || (preference !== 'light' && system.matches);
+    const dark = preference === 'dark' || (preference === 'system' && system.matches);
     document.documentElement.dataset.palette = dark ? 'dark' : 'light';
     document.querySelectorAll('meta[name=theme-color]').forEach(meta => {
       meta.media = meta.dataset.palette === document.documentElement.dataset.palette ? 'all' : 'not all';
@@ -17,7 +17,7 @@ const TvTheme = (() => {
     document.documentElement.dataset.motion = reduced ? 'reduced' : 'standard';
   }
   function apply(value) {
-    const next = ['light','dark'].includes(value) ? value : 'system';
+    const next = ['light','dark','system'].includes(value) ? value : 'light';
     if (next === preference) return;
     preference = next;
     try { localStorage.setItem(key, next); } catch {}
