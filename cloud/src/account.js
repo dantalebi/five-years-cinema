@@ -230,24 +230,23 @@ function fxAccount(CS, o) {
   async function file(f, render) { const v = await fxAvatarEditor.open(f); if (v != null) { st.note.av = ['ok', 'Picture saved.']; render(); typeof fxOSD === 'function' && fxOSD('Picture saved'); } }
   // Account shortcuts. Films and reviews live on Profile.
   function corner(onSettings) {
-    const L = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
     const me = CS.me() || {}, sync = CS.status ? CS.status() : {}, u = '/u/' + esc(me.username || '');
     const here = location.pathname.replace(/\/+$/, '') || '/';
     const item = ([href, label]) => `<a role="menuitem" href="${href}"${here === href || (href === '/' && here === '/week') ? ' aria-current="page"' : ''}>${label}</a>`;
     const yours = [
-      [u, L('Profile', 'پروفایل')],
-      ['/diary', L('Diary', 'دفترچه تماشا')],
-      ['/stats', L('Stats', 'کارنامه تماشا')],
-      [u + '/watchlist', L('Watchlist', 'در نوبت تماشا')],
-      [u + '/lists', L('Lists', 'فهرست‌ها')],
-      ['/activity', L('Friends’ Activity', 'فعالیت دوستان')],
-      ['/activity/people', L('Members', 'اعضا')],
-      ['/activity/tonight', L('Tonight’s Draw', 'قرعه‌ی امشب')],
+      [u, 'Profile'],
+      ['/diary', 'Diary'],
+      ['/stats', 'Stats'],
+      [u + '/watchlist', 'Watchlist'],
+      [u + '/lists', 'Lists'],
+      ['/activity', 'Friends’ Activity'],
+      ['/activity/people', 'Members'],
+      ['/activity/tonight', 'Tonight’s Draw'],
     ];
-    return `<div class="av-top"><button type="button" class="av-me${onSettings ? ' on' : ''}" data-ac-menu aria-haspopup="menu" aria-expanded="${st.menu}" aria-label="${L('Your account', 'حساب کاربری')}" title="${L('Your account', 'حساب کاربری')}">${pic(me.username, me.name, me.av, 's')}${sync.state === 'err' ? '<i class="av-err" aria-hidden="true"></i>' : ''}</button>
+    return `<div class="av-top"><button type="button" class="av-me${onSettings ? ' on' : ''}" data-ac-menu aria-haspopup="menu" aria-expanded="${st.menu}" aria-label="Your account" title="Your account">${pic(me.username, me.name, me.av, 's')}${sync.state === 'err' ? '<i class="av-err" aria-hidden="true"></i>' : ''}</button>
       ${me.username ? `<div class="av-menu${st.menu ? ' on' : ''}" role="menu"${st.menu ? '' : ' inert'}><div class="av-mh"><b dir="auto">${esc(me.name || me.username || '')}</b><span dir="ltr">@${esc(me.username || '')}</span></div>
         <div class="av-mg">${yours.map(item).join('')}</div>
-        <div class="av-mg av-msys">${(me.owner ? [['/admin', L('Your site', 'مدیریت سایت')]] : []).concat([['/invite', L('Invite friends', 'دعوت دوستان')], ['/settings', L('Settings', 'تنظیمات')], ['/about', L('Help and about', 'راهنما و درباره ما')]]).map(item).join('')}<button type="button" role="menuitem" data-ac-out>${L('Sign out', 'خروج')}</button></div></div>` : ''}</div>`;
+        <div class="av-mg av-msys">${(me.owner ? [['/admin', 'Your site']] : []).concat([['/invite', 'Invite friends'], ['/settings', 'Settings'], ['/about', 'Help and about']]).map(item).join('')}<button type="button" role="menuitem" data-ac-out>Sign out</button></div></div>` : ''}</div>`;
   }
   // the menu opens and closes in place (a class, not a redraw), so it can turn back half way; false: not on the page
   function menuTo(open) {

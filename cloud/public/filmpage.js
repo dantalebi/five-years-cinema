@@ -160,7 +160,7 @@ function fxFilmPages(o) {
     const gen = F.g.filter(g => U.GENRES[g] && g !== 10770).map(g => `<a class="dx-a" href="/discover/genre/${genreSlug(U.GENRES[g])}" data-app>${esc(U.GENRES[g])}</a>`);
     if (F.bd) h += `<div class="dx-bd" aria-hidden="true"><img alt="" src="${img(F.bd, 'w780')}"></div>`;
     h += `<section class="dx-fh">${U.poster(F, 'w342', 'dx-fpos')}<div class="dx-fi">
-      <h1 class="dx-ft">${esc(F.t)}</h1>${F.ot ? `<p class="dx-ot">${esc(F.ot)}</p>` : ''}
+      <h1 class="dx-ft" dir="auto">${esc(F.t)}</h1>${F.ot ? `<p class="dx-ot" dir="auto">${esc(F.ot)}</p>` : ''}
       <p class="dx-by">${year ? `<span>${year}</span>` : ''}${dn.length ? `<span>Directed by ${dn.join(', ')}</span>` : ''}</p>
       ${meta.length ? `<p class="dx-meta">${meta.join('<i aria-hidden="true"></i>')}</p>` : ''}${gen.length ? `<p class="dx-meta">${gen.join('<i aria-hidden="true"></i>')}</p>` : ''}</div></section>`;
     const sequence = seqBar();

@@ -11,41 +11,27 @@ function fxProfile(root, id, focusId, opts) {
   const PL = typeof fxPlay === 'function' ? fxPlay({data: () => data, lang: () => lang, render: () => render(), feed: opts.feed || '', link: playLink, lbProxy: opts.lbProxy || '', mine: opts.mine || null}) : null;
   let wantPlay = (location.search.match(/[?&]play=(duel|tonight|match)\b/) || [])[1] || '';
   const TX = {
-    en: {diary: 'Film diary', title: 'Film diary', now: 'This week', theirWeek: 'Their week', tDiary: 'Diary', tReviews: 'Reviews', tStats: 'Stats', tPlay: 'Play', tFilms: 'Films', tWl: 'Watchlist',
-      fsorts: [['w', 'Last watched'], ['r', 'Rating'], ['y', 'Release year'], ['t', 'Title']], wsorts: [['a', 'Recently added'], ['y', 'Release year'], ['t', 'Title']],
-      noFilms: 'No films here yet.', noWl: 'Nothing on the watchlist.', showMore: 'Show more', ofN: (a, b) => a + ' of ' + b, wlN: n => n + (n === 1 ? ' film' : ' films') + ' to watch', seenByYou: 'You’ve seen it', updated: a => 'Updated ' + a,
-      prog: (n, of, rt) => of + (of === 1 ? ' film' : ' films') + (rt ? ', ' + rt : '') + (n ? ', ' + n + ' watched' : ''), end: 'Five-year plan complete.', rest: 'A week off. Nothing scheduled.',
-      watched: 'Watched', min: n => n, films: n => n + (n === 1 ? ' film' : ' films'), hours: n => Number(n).toLocaleString('en-US') + (n === 1 ? ' hour' : ' hours'), avg: a => '★ ' + a + ' average', likes: n => n + (n === 1 ? ' like' : ' likes'), reviews: n => n + (n === 1 ? ' review' : ' reviews'),
-      allYears: 'All time', tmatch: 'taste match', inCommon: n => n + (n === 1 ? ' film in common' : ' films in common'), favs: 'Favorite films', spoiler: 'This review may contain spoilers.', reveal: 'Show it anyway', readReview: 'Read review', open: 'Open entry', back: 'Back', backTo: n => '← ' + n, reviewBy: n => 'Review by ' + n, entryBy: n => 'Diary entry by ' + n, entry: 'Diary entry', watchedOn: 'Watched', rewatchedOn: 'Rewatched', spoilerTag: 'Spoilers', rewatch: 'Rewatch', withShort: n => 'with ' + n, cal: 'Watch calendar', perma: 'Copy link', copied: 'Link copied', more: 'Read more', less: 'Show less', noReviews: 'No reviews yet.', noDiary: 'Nothing logged yet.',
-      big: {films: 'Films', hours: 'Hours', dirs: 'Directors', countries: 'Countries', multi: 'Double-feature days'},
-      most: 'Most watched', best: 'Highest rated', gcl: 'Genres, countries & languages', genres: 'Genres', countries: 'Countries', languages: 'Languages',
-      dirsH: 'Directors', cast: 'Cast', few: 'Not enough ratings yet.',
-      spread: 'Ratings', byYear: 'Films per year', decades: 'Decades', directors: 'Most-watched directors', totals: 'Totals', rated: 'rated', liked: 'liked', reviewed: 'reviewed', runtime: 'watched',
-      bad: 'This link is broken', gone: 'This profile isn’t public', fail: 'Couldn’t load this page', later: 'Try again in a few minutes.',
-      ago: m => m < 1 ? 'just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago',
-      hmf: m => m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm', attr: 'Posters from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.',
-      inApp: 'app', links: {lb: 'Letterboxd', tg: 'Telegram', sp: 'Spotify', ig: 'Instagram', web: 'Website'}},
-    fa: {diary: 'دفتر فیلم', title: 'دفتر فیلم', now: 'این هفته', theirWeek: 'برنامه‌ی این هفته', tDiary: 'دفتر', tReviews: 'ریویوها', tStats: 'آمار', tPlay: 'بازی', tFilms: 'فیلم‌ها', tWl: 'واچ‌لیست',
-      fsorts: [['w', 'آخرین دیده‌شده'], ['r', 'امتیاز'], ['y', 'سال ساخت'], ['t', 'نام']], wsorts: [['a', 'تازه‌ترین'], ['y', 'سال ساخت'], ['t', 'نام']],
-      noFilms: 'هنوز فیلمی نیست.', noWl: 'واچ‌لیست خالیه.', showMore: 'بیشتر', ofN: (a, b) => a + ' از ' + b, wlN: n => n + ' فیلم برای دیدن', seenByYou: 'دیدی‌ش', updated: a => 'به‌روز شده ' + a,
-      prog: (n, of, rt) => n + ' از ' + of + ' دیده شد' + (rt ? ' · ' + rt : ''), end: 'برنامه‌ی پنج‌ساله تموم شده.', rest: 'این هفته برنامه نداره؛ هفته‌ی آزاده.',
-      watched: 'دیدمش', min: n => n + ' دقیقه', films: n => n + ' فیلم', hours: n => n + ' ساعت', avg: a => 'میانگین ★' + a, likes: n => n + ' ♥', reviews: n => n + ' ریویو',
-      discuss: 'گفت‌وگو تو کانال ↗', allYears: 'همه', tmatch: 'هم‌سلیقگی', inCommon: n => n + ' فیلم مشترک', favs: 'فیلم‌های محبوب', spoiler: 'این ریویو ممکنه داستان رو لو بده.', reveal: 'با این حال نشونم بده', readReview: 'خوندن ریویو', open: 'باز کردن', back: 'برگشت', backTo: n => '→ ' + n, reviewBy: n => 'ریویوی ' + n, entryBy: n => 'از دفتر ' + n, entry: 'از دفتر', watchedOn: 'دیده‌شده', rewatchedOn: 'دوباره دیده‌شده', spoilerTag: 'اسپویل', rewatch: 'دوباره‌دیدن', withShort: n => 'با ' + n, cal: 'تقویم تماشا', perma: 'کپی لینک', copied: 'لینک کپی شد', more: 'ادامه', less: 'کمتر', noReviews: 'هنوز ریویویی نیست.', noDiary: 'هنوز چیزی ثبت نشده.',
-      big: {films: 'فیلم', hours: 'ساعت', dirs: 'کارگردان', countries: 'کشور', multi: 'روزِ چندفیلمی'},
-      most: 'بیشترین', best: 'بالاترین امتیاز', gcl: 'ژانر، کشور و زبان', genres: 'ژانرها', countries: 'کشورها', languages: 'زبان‌ها',
-      dirsH: 'کارگردان‌ها', cast: 'بازیگرها', few: 'هنوز فیلم امتیازدارِ کافی این‌جا نیست.',
-      spread: 'پخش امتیازها', byYear: 'فیلم‌ها در هر سال', decades: 'به تفکیک دهه', directors: 'کارگردان‌های پرتکرار', totals: 'جمع', rated: 'امتیازدار', liked: 'قلب‌دار', reviewed: 'ریویودار', runtime: 'زمان کل',
-      bad: 'این لینک کامل نیست', gone: 'این صفحه دیگه منتشر نمی‌شه', fail: 'الان باز نشد', later: 'چند دقیقه‌ی دیگه دوباره امتحان کن.',
-      ago: m => m < 1 ? 'همین الان' : m < 60 ? m + ' دقیقه پیش' : m < 1440 ? Math.round(m / 60) + ' ساعت پیش' : Math.round(m / 1440) + ' روز پیش',
-      inApp: 'اپ', links: {lb: 'لترباکس', tg: 'تلگرام', sp: 'اسپاتیفای', ig: 'اینستاگرام', web: 'وب‌سایت'},
-      hmf: m => m >= 60 ? Math.floor(m / 60) + ' ساعت و ' + (m % 60) + ' دقیقه' : m + ' دقیقه', attr: 'پوسترها: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.'},
+    diary: 'Film diary', title: 'Film diary', now: 'This week', theirWeek: 'Their week', tDiary: 'Diary', tReviews: 'Reviews', tStats: 'Stats', tPlay: 'Play', tFilms: 'Films', tWl: 'Watchlist',
+    fsorts: [['w', 'Last watched'], ['r', 'Rating'], ['y', 'Release year'], ['t', 'Title']], wsorts: [['a', 'Recently added'], ['y', 'Release year'], ['t', 'Title']],
+    noFilms: 'No films here yet.', noWl: 'Nothing on the watchlist.', showMore: 'Show more', ofN: (a, b) => a + ' of ' + b, wlN: n => n + (n === 1 ? ' film' : ' films') + ' to watch', seenByYou: 'You’ve seen it', updated: a => 'Updated ' + a,
+    prog: (n, of, rt) => of + (of === 1 ? ' film' : ' films') + (rt ? ', ' + rt : '') + (n ? ', ' + n + ' watched' : ''), end: 'Five-year plan complete.', rest: 'A week off. Nothing scheduled.',
+    watched: 'Watched', min: n => n, films: n => n + (n === 1 ? ' film' : ' films'), hours: n => Number(n).toLocaleString('en-US') + (n === 1 ? ' hour' : ' hours'), avg: a => '★ ' + a + ' average', likes: n => n + (n === 1 ? ' like' : ' likes'), reviews: n => n + (n === 1 ? ' review' : ' reviews'),
+    allYears: 'All time', tmatch: 'taste match', inCommon: n => n + (n === 1 ? ' film in common' : ' films in common'), favs: 'Favorite films', spoiler: 'This review may contain spoilers.', reveal: 'Show it anyway', readReview: 'Read review', open: 'Open entry', back: 'Back', backTo: n => '← ' + n, reviewBy: n => 'Review by ' + n, entryBy: n => 'Diary entry by ' + n, entry: 'Diary entry', watchedOn: 'Watched', rewatchedOn: 'Rewatched', spoilerTag: 'Spoilers', rewatch: 'Rewatch', withShort: n => 'with ' + n, cal: 'Watch calendar', perma: 'Copy link', copied: 'Link copied', more: 'Read more', less: 'Show less', noReviews: 'No reviews yet.', noDiary: 'Nothing logged yet.',
+    big: {films: 'Films', hours: 'Hours', dirs: 'Directors', countries: 'Countries', multi: 'Double-feature days'},
+    most: 'Most watched', best: 'Highest rated', gcl: 'Genres, countries & languages', genres: 'Genres', countries: 'Countries', languages: 'Languages',
+    dirsH: 'Directors', cast: 'Cast', few: 'Not enough ratings yet.',
+    spread: 'Ratings', byYear: 'Films per year', decades: 'Decades', directors: 'Most-watched directors', totals: 'Totals', rated: 'rated', liked: 'liked', reviewed: 'reviewed', runtime: 'watched',
+    bad: 'This link is broken', gone: 'This profile isn’t public', fail: 'Couldn’t load this page', later: 'Try again in a few minutes.',
+    ago: m => m < 1 ? 'just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago',
+    hmf: m => m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm', attr: 'Posters from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.',
+    inApp: 'app', links: {lb: 'Letterboxd', tg: 'Telegram', sp: 'Spotify', ig: 'Instagram', web: 'Website'},
   };
-  const T = () => TX[lang];
-  const fa = n => lang === 'fa' ? Number(n).toLocaleString('fa-IR') : String(n);
-  const faDigits = s => lang === 'fa' ? String(s).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]) : String(s).replace(/\b\d{4,}\b/g, n => (n.length === 4 && /^(18|19|20)\d\d$/.test(n)) ? n : Number(n).toLocaleString('en-US'));
+  const T = () => TX;
+  const fa = n => String(n);
+  const faDigits = s => String(s).replace(/\b\d{4,}\b/g, n => (n.length === 4 && /^(18|19|20)\d\d$/.test(n)) ? n : Number(n).toLocaleString('en-US'));
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const day = /^\d{4}-\d\d-\d\d$/;
-  const fmt = (o) => new Intl.DateTimeFormat(lang === 'fa' ? 'fa-IR-u-ca-persian' : 'en-US', o);
+  const fmt = (o) => new Intl.DateTimeFormat('en-US', o);
   const pdate = v => { try { return day.test(v) ? fmt({day: 'numeric', month: 'short'}).format(new Date(v + 'T12:00:00')) : ''; } catch (e) { return ''; } };
   const ago = iso => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return !isFinite(m) ? '' : faDigits(T().ago(m)); };
   const okPoster = p => typeof p === 'string' && /^https:\/\/image\.tmdb\.org\/t\/p\/w\d+\/[A-Za-z0-9._-]+$/.test(p);
@@ -58,7 +44,7 @@ function fxProfile(root, id, focusId, opts) {
 
   function poster(f) {
     if (!withP) return '';
-    return `<span class="fx-pos${okPoster(f.p) ? '' : ' none'}" aria-hidden="true">${okPoster(f.p) ? `<img alt="" loading="lazy" src="${f.p}">` : ''}<span class="fx-pt" dir="ltr">${esc(f.t)}</span></span>`;
+    return `<span class="fx-pos${okPoster(f.p) ? '' : ' none'}" aria-hidden="true">${okPoster(f.p) ? `<img alt="" loading="lazy" src="${f.p}">` : ''}<span class="fx-pt" dir="auto">${esc(f.t)}</span></span>`;
   }
   const lbUser = () => (data && data.links && /^[A-Za-z0-9_]{1,40}$/.test(data.links.lb || '')) ? data.links.lb : '';
   const siteFilm = f => opts.filmHref ? opts.filmHref({slug: okSlug(f.l) ? f.l : '', tm: +f.tm || 0, t: String(f.t || '').replace(/\s*\(\d{4}\)\s*$/, ''), y: +f.y || 0}) : '';
@@ -66,10 +52,10 @@ function fxProfile(root, id, focusId, opts) {
     const u = lbUser(), link = okSlug(f.l) ? (own && u ? `https://letterboxd.com/${u}/film/${f.l}/` : `https://letterboxd.com/film/${f.l}/`) : (+f.tm > 0 ? `https://letterboxd.com/tmdb/${+f.tm}/` : '');
     const mm = String(f.t).match(/^(.*?)\s*\((\d{4})\)\s*$/), title = mm ? mm[1] : f.t, yr = f.y || (mm ? mm[2] : '');
     const sf = siteFilm(f);
-    const t = sf ? `<a class="fx-film" href="${esc(sf)}">${esc(title)}</a>` : link ? `<a class="fx-film" href="${link}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>` : `<span class="fx-film" dir="auto">${esc(title)}</span>`;
+    const t = sf ? `<a class="fx-film" href="${esc(sf)}" dir="auto">${esc(title)}</a>` : link ? `<a class="fx-film" href="${link}" target="_blank" rel="noopener noreferrer" dir="auto">${esc(title)}</a>` : `<span class="fx-film" dir="auto">${esc(title)}</span>`;
     return `<div class="fx-tl">${t}${yr ? `<span class="fx-y">${esc(yr)}</span>` : ''}</div>`;
   }
-  const subOf = f => (f.d || f.m) ? `<div class="fx-sub"><span class="fx-tw">${f.d ? `<bdi>${esc(f.d)}</bdi>` : ''}${f.m ? `<span>${lang === 'fa' ? faDigits(T().hmf(+f.m)) : T().hmf(+f.m)}</span>` : ''}</span></div>` : '';
+  const subOf = f => (f.d || f.m) ? `<div class="fx-sub"><span class="fx-tw">${f.d ? `<bdi>${esc(f.d)}</bdi>` : ''}${f.m ? `<span>${T().hmf(+f.m)}</span>` : ''}</span></div>` : '';
   function linksRow() {
     const t = T(), L = data.links || {}, out = [];
     const lb = lbUser();
@@ -85,7 +71,7 @@ function fxProfile(root, id, focusId, opts) {
     const pron = data.pron ? `<span class="fx-pron" dir="auto">${esc(String(data.pron).slice(0, 30))}</span>` : '';
     const bio = data.bio ? `<p class="fx-bio" dir="auto">${esc(String(data.bio).slice(0, 300))}</p>` : '';
     const loc = data.loc ? `<p class="fx-loc" dir="auto">${esc(String(data.loc).slice(0, 60))}</p>` : '';
-    const nm = `<div class="fx-hrow"><h1 class="fx-h1">${esc(name)}</h1>${pron}</div>`;
+    const nm = `<div class="fx-hrow"><h1 class="fx-h1" dir="auto">${esc(name)}</h1>${pron}</div>`;
     return pic ? `<div class="fx-pid">${pic}<div class="fx-pidt">${nm}${loc}</div></div>${bio}` : nm + bio + loc;
   }
   function header() {
@@ -103,7 +89,7 @@ function fxProfile(root, id, focusId, opts) {
       d.some(e => e.rv) ? t.reviews(d.filter(e => e.rv).length) : '',
     ].filter(Boolean) : [];
     const strip = stripItems.map(x => '<span>' + esc(faDigits(x)) + '</span>').join('');
-    const statsJump = all.length && tab !== 'stats' ? `<button type="button" class="fx-link pf-stats-jump" data-tab="stats">${lang === 'fa' ? 'آمار کامل ←' : 'View Stats →'}</button>` : '';
+    const statsJump = all.length && tab !== 'stats' ? `<button type="button" class="fx-link pf-stats-jump" data-tab="stats">View Stats →</button>` : '';
     const headHtml = `${opts.top || ''}<header class="fx-head">${opts.top !== undefined ? (updated ? `<div class="fx-eye">${esc(t.updated(ago(updated)))}</div>` : '') : `<div class="fx-eye">${esc(opts.site || t.diary)}${updated ? ', ' + esc(t.updated(ago(updated))) : ''}</div>`}${ident(name || t.title)}${strip ? `<div class="fx-strip"><span class="fx-tw">${strip}</span>${statsJump}</div>` : ''}${linksRow()}${opts.headerExtra ? opts.headerExtra(lang) : ''}${tasteChip()}</header>`;
     const fav = (Array.isArray(data.fav) ? data.fav : []).filter(f => f && typeof f.t === 'string').slice(0, 4);
     const favHtml = fav.length ? `<section class="fx-favrow" aria-label="${esc(t.favs)}"><div class="fx-eye">${t.favs}</div><div class="fx-favs">${fav.map(f => {
@@ -185,7 +171,7 @@ function fxProfile(root, id, focusId, opts) {
     </article>`;
   }
   // years as the reader counts them (Solar Hijri for Persian readers, unless they chose otherwise)
-  const jal = () => typeof fxJalOn === 'function' && fxJalOn(lang, {'cfg:cal': opts.cal ? opts.cal() : null});
+  const jal = () => false;
   const yw = e => { const w = String((e && e.w) || ''); return /^\d{4}-\d\d-\d\d$/.test(w) ? (jal() ? fxYearOf(w, true) : w.slice(0, 4)) : ''; };
   const years = () => [...new Set((data.diary || []).map(yw).filter(Boolean))].sort().reverse();
   const inYear = () => { const ys = years(); if (year === null || (year !== 'all' && !ys.includes(year))) year = ys.length > 1 ? ys[0] : 'all'; return year === 'all' ? (data.diary || []) : (data.diary || []).filter(e => yw(e) === year); };
@@ -211,13 +197,13 @@ function fxProfile(root, id, focusId, opts) {
     return '<ul class="fx-dl fx-revs">' + d.map(e => entry(e, true)).join('') + '</ul>';
   }
   // TMDB genre ids → names (the film list; TV genres were mapped onto these when looked up)
-  const GEN = {28: ['Action', 'اکشن'], 12: ['Adventure', 'ماجرایی'], 16: ['Animation', 'انیمیشن'], 35: ['Comedy', 'کمدی'], 80: ['Crime', 'جنایی'], 99: ['Documentary', 'مستند'],
-    18: ['Drama', 'درام'], 10751: ['Family', 'خانوادگی'], 14: ['Fantasy', 'فانتزی'], 36: ['History', 'تاریخی'], 27: ['Horror', 'وحشت'], 10402: ['Music', 'موسیقی'],
-    9648: ['Mystery', 'معمایی'], 10749: ['Romance', 'عاشقانه'], 878: ['Science Fiction', 'علمی‌تخیلی'], 10770: ['TV Movie', 'فیلم تلویزیونی'], 53: ['Thriller', 'هیجان‌انگیز'],
-    10752: ['War', 'جنگی'], 37: ['Western', 'وسترن']};
-  const dn = (type, code) => { try { return new Intl.DisplayNames([lang], {type}).of(code) || code; } catch (e) { return code; } };
-  const label = {g: id => (GEN[id] || [])[lang === 'fa' ? 1 : 0] || '', c: code => dn('region', code), l: code => dn('language', code === 'cn' ? 'yue' : code)};
-  const avgTxt = v => '★ ' + (lang === 'fa' ? Number(v).toLocaleString('fa-IR', {minimumFractionDigits: 1, maximumFractionDigits: 1}) : v.toFixed(1));
+  const GEN = {28: 'Action', 12: 'Adventure', 16: 'Animation', 35: 'Comedy', 80: 'Crime', 99: 'Documentary',
+    18: 'Drama', 10751: 'Family', 14: 'Fantasy', 36: 'History', 27: 'Horror', 10402: 'Music',
+    9648: 'Mystery', 10749: 'Romance', 878: 'Science Fiction', 10770: 'TV Movie', 53: 'Thriller',
+    10752: 'War', 37: 'Western'};
+  const dn = (type, code) => { try { return new Intl.DisplayNames(['en'], {type}).of(code) || code; } catch (e) { return code; } };
+  const label = {g: id => GEN[id] || '', c: code => dn('region', code), l: code => dn('language', code === 'cn' ? 'yue' : code)};
+  const avgTxt = v => '★ ' + v.toFixed(1);
   const seg = (key, opts) => `<div class="fx-years fx-seg" role="group">${opts.map(([v, l]) => `<button type="button" data-st="${key}:${v}" aria-pressed="${stv[key] === v}">${esc(l)}</button>`).join('')}</div>`;
   const {filmsOf, tally} = FilmStats;
   const minR = () => year === 'all' ? 3 : 2;
@@ -274,12 +260,12 @@ function fxProfile(root, id, focusId, opts) {
     const today = new Date(now.getTime() - now.getTimezoneOffset() * 6e4).toISOString().slice(0,10);
     const dated = d.filter(e => day.test(e.w));
     const months = [...new Set(dated.map(e => e.w.slice(0,7)))].sort().reverse();
-    const period = year === 'all' && months.length && months[0].slice(0,4) === months.at(-1).slice(0,4) && !jal()
+    const period = year === 'all' && months.length && months[0].slice(0,4) === months.at(-1).slice(0,4)
       ? months[0].slice(0,4) : year;
-    const calendar = fxCalendar(dated.map(e => e.w), period, lang, today, FX_CAL_L[lang], jal());
-    const label = lang !== 'en' ? t.cal : t.cal + ' · ' + (period === 'all' ? 'Last 12 months' : period);
+    const calendar = fxCalendar(dated.map(e => e.w), period, 'en', today, FX_CAL_L.en);
+    const label = t.cal + ' · ' + (period === 'all' ? 'Last 12 months' : period);
     const caption = `<h2>${esc(label)}</h2>`;
-    if (opts.only !== 'stats' || !months.length || lang !== 'en') {
+    if (opts.only !== 'stats' || !months.length) {
       return `<section class="fx-card">${caption}${calendar}</section>`;
     }
     const selected = months.includes(opts.keep.month) ? opts.keep.month : '';
@@ -353,24 +339,22 @@ function fxProfile(root, id, focusId, opts) {
     const hasMeta = films.some(f => Array.isArray(f.g) || Array.isArray(f.c));
     // the headline numbers
     const days = {}; d.forEach(e => { if (day.test(e.w)) days[e.w] = (days[e.w] || 0) + 1; });
-    const num = n => Number(n).toLocaleString(lang === 'fa' ? 'fa-IR' : 'en-US');
+    const num = n => Number(n).toLocaleString('en-US');
     const big = [[num(films.length), t.big.films], [num(Math.round(minutes / 60)), t.big.hours],
       [num(new Set(films.flatMap(dirsOf)).size), t.big.dirs]];
     if (hasMeta) big.push([num(new Set(films.flatMap(f => f.c || [])).size), t.big.countries]);
     big.push([num(Object.values(days).filter(n => n > 1).length), t.big.multi]);
     // each number sized to its own column, so four-digit ones (1,304 films) never run into their neighbours on a phone
-    let h = `<section class="fx-big" dir="${lang === 'fa' ? 'rtl' : 'ltr'}">${big.map(([n, l]) => `<div><b data-n="${Math.min(8, String(n).length)}">${n}</b><span>${esc(l)}</span></div>`).join('')}</section>`;
-    if (lang === 'en') {
-      const years = new Map();
-      for (const e of data.diary) if (day.test(e.w)) {
-        const y = e.w.slice(0,4);
-        years.set(y, (years.get(y) || 0) + 1);
-      }
-      const wrapYear = [...years.keys()].sort().reverse().find(y => years.get(y) >= 3 && (year === 'all' || year === y));
-      h += '<p class="st-detail">' + [num(d.length) + (d.length === 1 ? ' diary entry' : ' diary entries'),
-        average == null ? '' : average.toFixed(1) + ' ★ average', extra.length ? num(extra.length) + ' undated' : ''].filter(Boolean).join(' · ') + '</p>';
-      if (wrapYear && opts.only === 'stats') h += `<button type="button" class="st-reel" data-wrapped="${wrapYear}"><span>${wrapYear} on air</span><small>Your year in film →</small></button>`;
+    let h = `<section class="fx-big" dir="ltr">${big.map(([n, l]) => `<div><b data-n="${Math.min(8, String(n).length)}">${n}</b><span>${esc(l)}</span></div>`).join('')}</section>`;
+    const years = new Map();
+    for (const e of data.diary) if (day.test(e.w)) {
+      const y = e.w.slice(0,4);
+      years.set(y, (years.get(y) || 0) + 1);
     }
+    const wrapYear = [...years.keys()].sort().reverse().find(y => years.get(y) >= 3 && (year === 'all' || year === y));
+    h += '<p class="st-detail">' + [num(d.length) + (d.length === 1 ? ' diary entry' : ' diary entries'),
+      average == null ? '' : average.toFixed(1) + ' ★ average', extra.length ? num(extra.length) + ' undated' : ''].filter(Boolean).join(' · ') + '</p>';
+    if (wrapYear && opts.only === 'stats') h += `<button type="button" class="st-reel" data-wrapped="${wrapYear}"><span>${wrapYear} on air</span><small>Your year in film →</small></button>`;
     h += watchCalendar(d, t);
     if (opts.only === 'stats') h += cinemaMap(films);
     h += movementsView(films, C);
@@ -380,7 +364,7 @@ function fxProfile(root, id, focusId, opts) {
     // decades: how many, or how well liked
     const dec = tally(films, f => f.y ? [Math.floor(f.y / 10) * 10] : []);
     const decRows = stv.dec === 'n' ? dec.sort((x, y) => x[0] - y[0]) : ranked(dec, 'r', 12);
-    h += card(t.decades, seg('dec', mw), barList(decRows, stv.dec, k => faDigits(k) + (lang === 'fa' ? '' : 's')));
+    h += card(t.decades, seg('dec', mw), barList(decRows, stv.dec, k => faDigits(k) + 's'));
     if (year === 'all') {
       const yc = {}; d.forEach(e => { const y = yw(e); if (y) yc[y] = (yc[y] || 0) + 1; });
       const yk = Object.keys(yc).sort(), ym = Math.max(1, ...Object.values(yc));
@@ -415,11 +399,11 @@ function fxProfile(root, id, focusId, opts) {
       if (opts.keep) { if (opts.keep.year !== undefined && year === null) year = opts.keep.year; else opts.keep.year = year; Object.assign(stv, opts.keep.stv || {}); opts.keep.stv = Object.assign({}, stv); }
       const body = statsView();
       if (opts.keep) opts.keep.year = year;
-      root.innerHTML = `<div class="fx-statsonly" dir="${lang === 'fa' ? 'rtl' : 'ltr'}">${yearNav()}${body}</div>`; return;
+      root.innerHTML = `<div class="fx-statsonly" dir="ltr">${yearNav()}${body}</div>`; return;
     }
-    document.documentElement.lang = lang; document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
+    document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr';
     document.title = (data && data.name ? data.name + ' – ' : '') + (opts.site || t.title);
-    const dir = lang === 'fa' ? 'rtl' : 'ltr', e = cur ? (data.diary || []).find(x => x.id === cur) : null;
+    const dir = 'ltr', e = cur ? (data.diary || []).find(x => x.id === cur) : null;
     if (e) {
       const name = String(data.name || '').trim() || t.title;
       document.title = (e.t || '') + ' – ' + name;
@@ -466,8 +450,8 @@ function fxProfile(root, id, focusId, opts) {
     if (ts && (ts.offsetLeft < tn.scrollLeft || ts.offsetLeft + ts.offsetWidth > tn.scrollLeft + tn.clientWidth)) tn.scrollLeft = ts.offsetLeft - 16;
   }
   function shell(title, sub) {
-    document.documentElement.lang = lang; document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr';
-    root.innerHTML = `<div class="fx fx-share" dir="${lang === 'fa' ? 'rtl' : 'ltr'}"><header class="fx-head"><h1 class="fx-h1">${esc(title)}</h1></header>${sub ? `<p class="fx-muted">${esc(sub)}</p>` : ''}</div>`;
+    document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr';
+    root.innerHTML = `<div class="fx fx-share" dir="ltr"><header class="fx-head"><h1 class="fx-h1">${esc(title)}</h1></header>${sub ? `<p class="fx-muted">${esc(sub)}</p>` : ''}</div>`;
   }
   const hashFor = eid => opts.clean ? (eid ? '#' + eid : '') : '#' + id + (eid ? '/' + eid : '');
   function entryFromHash() {
@@ -554,8 +538,7 @@ function fxProfile(root, id, focusId, opts) {
         if (f.truncated && f.raw_url) txt = await fetch(f.raw_url, {cache: 'no-store'}).then(x => x.text());
         data = JSON.parse(txt); updated = g.updated_at;
       }
-      lang = data.lang === 'fa' ? 'fa' : 'en';
-      if (opts.lang) { const v = opts.lang(); if (v === 'fa' || v === 'en') lang = v; }  // a signed-in reader reads in their own language
+      lang = 'en';
       if (!Array.isArray(data.diary)) data.diary = [];
       data.diary = data.diary.filter(e => e && typeof e.t === 'string');
       data.seen = (Array.isArray(data.seen) ? data.seen : []).filter(e => e && typeof e.t === 'string');

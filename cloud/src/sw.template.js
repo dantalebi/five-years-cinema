@@ -34,8 +34,8 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(V).then(c => c.match(req, {ignoreSearch: true}).then(hit => hit || fetch(req))));
     return;
   }
-  if (u.host === 'image.tmdb.org' || u.host === 'fonts.googleapis.com' || u.host === 'fonts.gstatic.com') {
-    if (req.mode === 'cors' && u.host === 'image.tmdb.org') return;
+  if (u.host === 'image.tmdb.org') {
+    if (req.mode === 'cors') return;
     e.respondWith(caches.open('fx-media').then(async c => {
       const hit = await c.match(req);
       if (hit) return hit;

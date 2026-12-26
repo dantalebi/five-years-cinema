@@ -11,7 +11,7 @@
   --rv-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M4 6.5h16M4 12h16M4 17.5h10'/%3E%3C/svg%3E");
   --heart-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.8 4.5 6.6 4.5c2.2 0 3.9 1.3 5.4 3.2 1.5-1.9 3.2-3.2 5.4-3.2 3.8 0 5.7 3.9 4.2 7.3C19.5 16.4 12 21 12 21z'/%3E%3C/svg%3E");
   max-width:660px; margin:0 auto; display:grid; gap:22px; padding:30px max(18px, env(safe-area-inset-left,0px)) 34px;
-  direction:rtl; text-align:start; color:var(--ink);
+  direction:ltr; text-align:start; color:var(--ink);
 }
 :root[data-palette=dark] .fx{--bad:#FF7A6B}
 .fx[dir="ltr"]{direction:ltr; font-family:var(--sans); letter-spacing:-.005em}
@@ -19,7 +19,7 @@
 /* ---------- header ---------- */
 .fx-head{display:grid; gap:8px}
 .fx-hrow{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px}
-.fx-h1{margin:0; font-family:"Vazirmatn", Tahoma, sans-serif; font-weight:800; font-size:30px; line-height:1.2}
+.fx-h1{margin:0; font-family:var(--display); font-weight:800; font-size:30px; line-height:1.2}
 .fx[dir="ltr"] .fx-h1{font-family:var(--display); font-size:34px; line-height:1; font-weight:800; font-stretch:125%; letter-spacing:-.025em}
 .fx-eye{font-size:13.5px; color:var(--muted)}
 .fx[dir="ltr"] .fx-eye{font-family:var(--sans); font-size:13.5px; font-weight:600; font-stretch:108%; letter-spacing:.005em}
@@ -36,7 +36,7 @@
 .fx-hasp .fx-i{grid-template-columns:60px minmax(0,1fr) 64px}
 .fx-b{min-width:0; display:grid; gap:3px; align-content:start}
 .fx-tl{display:flex; flex-wrap:wrap; align-items:baseline; column-gap:8px; row-gap:0}
-.fx-film{font-family:var(--title); font-size:18px; line-height:1.15; color:var(--ink); text-decoration:none; direction:ltr; unicode-bidi:isolate; font-weight:600; font-stretch:106%; letter-spacing:-.01em}
+.fx-film{font-family:var(--title); font-size:18px; line-height:1.15; color:var(--ink); text-decoration:none; unicode-bidi:plaintext; font-weight:600; font-stretch:106%; letter-spacing:-.01em}
 a.fx-film:hover{text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:3px}
 .fx-y{font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums}
 .fx-sub{font-size:14.5px; color:var(--muted)}
@@ -367,7 +367,6 @@ html.fx-lock, html.fx-lock body{overflow:hidden}
 .fx-sw::after{content:""; position:absolute; top:3px; inset-inline-start:3px; width:23px; height:23px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.28); transition:transform .18s}
 .fx-sw:checked{background:var(--star)}
 .fx-sw:checked::after{transform:translateX(19px)}
-.fx[dir="rtl"] .fx-sw:checked::after{transform:translateX(-19px)}
 .fx-sw:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
 .fx-shrate{display:grid; justify-items:center; gap:10px; padding:4px 0}
 .fx-shlab{font-size:13.5px; color:var(--muted)}
@@ -385,7 +384,6 @@ html.fx-lock, html.fx-lock body{overflow:hidden}
 .fx-tagbox{display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:8px 10px; min-height:50px; box-sizing:border-box; border-radius:12px; background:var(--surface); box-shadow:inset 0 0 0 1px var(--line); cursor:text}
 .fx-tagbox:focus-within{box-shadow:inset 0 0 0 1.5px var(--accent)}
 .fx-chip{all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:4px 8px 4px 11px; border-radius:999px; background:var(--sunk); font-size:14px; line-height:1.3; color:var(--ink)}
-.fx[dir="rtl"] .fx-chip{padding:4px 11px 4px 8px}
 .fx-chip i{font-style:normal; font-size:16px; line-height:1; color:var(--faint)}
 .fx-chip:hover i{color:var(--bad)}
 .fx-chip:focus-visible{outline:2px solid var(--accent)}
@@ -509,7 +507,7 @@ button.fx-pos{all:unset; cursor:pointer; position:relative; display:block}
 /* stats, Letterboxd-style: the headline numbers, then cards that switch between most watched and highest rated */
 .fx-big{display:grid; grid-template-columns:repeat(auto-fit, minmax(56px, 1fr)); gap:16px 8px; padding:20px 0 22px; border-top:1px solid var(--line)}
 .fx-big div{display:grid; gap:4px; justify-items:center; text-align:center}
-.fx-big b{font-family:"Vazirmatn", Tahoma, sans-serif; font-weight:700; font-size:28px; line-height:1; color:var(--ink); font-variant-numeric:tabular-nums}
+.fx-big b{font-family:var(--display); font-weight:700; font-size:28px; line-height:1; color:var(--ink); font-variant-numeric:tabular-nums}
 .fx[dir="ltr"] .fx-big b{font-family:var(--display); font-size:clamp(22px, 9vw, 31px); font-weight:800; font-stretch:125%; letter-spacing:-.025em}
 .fx-big span{font-size:13px; line-height:1.3; color:var(--muted)}
 .fx[dir="ltr"] .fx-big span{font-family:var(--sans); font-size:12.5px; font-weight:600; font-stretch:108%; letter-spacing:.005em}
@@ -523,7 +521,7 @@ button.fx-pos{all:unset; cursor:pointer; position:relative; display:block}
 .fx-wide .fx-rb i{background:var(--star)}
 .fx-top .fx-rn{white-space:nowrap}
 .fx-few{margin:0; font-size:14px}
-/* games on the profile: tiles, «این یا اون», «امشب چی ببینم؟», «هم‌سلیقگی» */
+/* games on the profile: tiles, This or That, Tonight, Taste Match */
 .fx-play{display:grid; gap:16px; padding:18px 0 8px}
 .fx-center{justify-content:center; text-align:center}
 .fx-games{display:grid; gap:10px}
@@ -551,12 +549,12 @@ button.fx-pos{all:unset; cursor:pointer; position:relative; display:block}
 .fx-vsb:active .fx-pos{transform:scale(.97)}
 .fx-vsb:focus-visible .fx-pos{outline:3px solid var(--star); outline-offset:3px}
 .fx-vsb .fx-pt{font-size:13px}
-.fx-vst{font-family:var(--title); font-size:14px; line-height:1.15; color:var(--ink); direction:ltr; font-weight:600; font-stretch:106%; letter-spacing:-.01em}
+.fx-vst{font-family:var(--title); font-size:14px; line-height:1.15; color:var(--ink); unicode-bidi:plaintext; font-weight:600; font-stretch:106%; letter-spacing:-.01em}
 .fx-vst .fx-y, .fx-ctitle .fx-y{font-family:var(--sans); font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums}
 .fx-vso{font-family:var(--sans); font-style:italic; font-size:16.5px; color:var(--muted)}
 .fx-champ{display:grid; gap:8px; justify-items:center; text-align:center}
 .fx-champ .fx-cpos{width:min(58vw, 230px); border-radius:8px; box-shadow:0 0 0 3px var(--star), 0 12px 34px rgba(0,0,0,.25)}
-.fx-ctitle{font-family:var(--title); font-size:21.5px; line-height:1.1; color:var(--ink); direction:ltr; font-weight:600; font-stretch:106%; letter-spacing:-.01em}
+.fx-ctitle{font-family:var(--title); font-size:21.5px; line-height:1.1; color:var(--ink); unicode-bidi:plaintext; font-weight:600; font-stretch:106%; letter-spacing:-.01em}
 .fx-rank{margin:0; padding:0; list-style:none; display:grid; gap:10px}
 .fx-rank li{display:grid; grid-template-columns:44px minmax(0,1fr); gap:10px; align-items:start}
 .fx-rank .fx-rk{font-family:var(--sans); font-size:14px; color:var(--muted); padding-top:4px; font-variant-numeric:tabular-nums}
@@ -570,14 +568,14 @@ button.fx-pos{all:unset; cursor:pointer; position:relative; display:block}
 .fx-pick .fx-rvx{text-align:start; max-width:52ch}
 .fx-sels select{font:inherit; font-size:14px; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:999px; padding:6px 12px}
 .fx-score{display:grid; justify-items:center; gap:2px}
-.fx-score b{font-family:"Vazirmatn", Tahoma, sans-serif; font-size:64px; line-height:1; color:var(--star)}
+.fx-score b{font-family:var(--display); font-size:64px; line-height:1; color:var(--star)}
 .fx[dir="ltr"] .fx-score b{font-family:var(--display); font-size:62px; font-weight:800; font-stretch:125%; letter-spacing:-.025em}
 .fx-score small{font-size:.45em; margin-inline-start:2px}
 .fx-score span{font-size:15px; color:var(--ink)}
 .fx-pairs{margin:0; padding:0; list-style:none; display:grid; gap:10px}
 .fx-pairs li{display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; align-items:center}
 .fx-pairs .fx-b{display:grid; gap:2px}
-.fx-mt{font-family:var(--title); font-size:14px; line-height:1.15; direction:ltr; text-align:start; font-weight:600; font-stretch:106%; letter-spacing:-.01em}
+.fx-mt{font-family:var(--title); font-size:14px; line-height:1.15; unicode-bidi:plaintext; text-align:start; font-weight:600; font-stretch:106%; letter-spacing:-.01em}
 .fx-mr{display:flex; gap:6px; align-items:center; font-size:13px; color:var(--muted)}
 .fx-recs{display:grid; grid-template-columns:repeat(auto-fill, minmax(84px, 1fr)); gap:10px}
 .fx-rec{display:grid; gap:4px; justify-items:center; text-decoration:none}
@@ -586,7 +584,6 @@ button.fx-pos{all:unset; cursor:pointer; position:relative; display:block}
 .fx-uform input{flex:1 1 180px; min-width:0; font:inherit; font-size:15px; padding:8px 14px; border-radius:999px; border:1px solid var(--line); background:var(--bg); color:var(--ink)}
 .fx-exp{display:grid; gap:8px; padding:14px; border-radius:12px; background:var(--sunk)}
 @media (prefers-reduced-motion: reduce){ .fx-game, .fx-vsb .fx-pos{transition:none} }
-.fx[dir="rtl"] .fx-mt{text-align:right}
 .fx-btn.fx-danger{background:var(--bad); border-color:var(--bad); color:var(--bg)}
 .fx-pwform{flex-wrap:wrap}
 .fx-pwform input{flex:1 1 160px}
@@ -599,8 +596,7 @@ button.fx-pos{all:unset; cursor:pointer; position:relative; display:block}
 .fx-feed li:last-child .fx-fr{border-bottom:0}
 .fx-fr .fx-pos{width:46px; aspect-ratio:2/3; border-radius:4px}
 .fx-fr .fx-b{display:grid; gap:3px; min-width:0}
-.fx-ft{font-family:var(--title); font-size:15px; line-height:1.15; color:var(--ink); direction:ltr; text-align:start; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; font-stretch:106%; letter-spacing:-.01em}
-.fx[dir="rtl"] .fx-ft{text-align:right}
+.fx-ft{font-family:var(--title); font-size:15px; line-height:1.15; color:var(--ink); unicode-bidi:plaintext; text-align:start; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; font-stretch:106%; letter-spacing:-.01em}
 .fx-ft .fx-y{font-family:var(--sans); font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums}
 .fx-fm{display:flex; gap:6px; align-items:center; min-height:16px}
 .fx-fw{font-size:13px; color:var(--muted)}
@@ -615,9 +611,6 @@ button.fx-pos{all:unset; cursor:pointer; position:relative; display:block}
 .fx-people .fx-btn{flex:none}
 .fx-pmeta{display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin-top:12px}
 .fx-pmeta .fx-muted{font-size:14px}
-/* Solar Hijri calendar: Persian month names, joined letters, no caps spacing */
-.fx-cal[dir="rtl"] .fx-calm > span{font-family:"Vazirmatn", Tahoma, sans-serif; letter-spacing:0; text-transform:none; font-size:12.5px}
-.fx-callegend[dir="rtl"] span{font-family:"Vazirmatn", Tahoma, sans-serif; letter-spacing:0}
 
 /* ---- Friends: activity with reactions (multi-user site) ---- */
 .fx-tabbar button .fx-ndot{position:absolute; top:7px; inset-inline-end:calc(50% - 30px); width:7px; height:7px; border-radius:50%; background:var(--heart)}
@@ -632,8 +625,7 @@ button.fx-pos{all:unset; cursor:pointer; position:relative; display:block}
 .fx-aw{font-size:13.5px; color:var(--muted)}
 .fx-aw a{color:var(--ink); text-decoration:none}
 .fx-aw b{font-weight:600}
-.fx-at, .fx-card a.fx-at{font-family:var(--title); font-size:17px; line-height:1.15; color:var(--ink); text-decoration:none; direction:ltr; text-align:start; overflow-wrap:anywhere; font-weight:600; font-stretch:106%; letter-spacing:-.01em}
-.fx[dir="rtl"] .fx-at{text-align:right}
+.fx-at, .fx-card a.fx-at{font-family:var(--title); font-size:17px; line-height:1.15; color:var(--ink); text-decoration:none; unicode-bidi:plaintext; text-align:start; overflow-wrap:anywhere; font-weight:600; font-stretch:106%; letter-spacing:-.01em}
 .fx-at .fx-y{font-family:var(--sans); font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums}
 .fx-ab .fx-fm{display:flex; gap:8px; align-items:center; flex-wrap:wrap; min-height:18px}
 .fx-mine{font-size:13px; color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:1px 8px}
@@ -969,7 +961,6 @@ span.fx-tgc{cursor:default}
 .dx-sort > span{font-family:var(--sans); font-size:13px; color:var(--muted); white-space:nowrap; font-weight:600; font-stretch:108%; letter-spacing:.005em}
 .dx-sort select, .dx-f select{font:inherit; font-size:14px; line-height:1.25; color:var(--ink); background-color:var(--surface); border:1px solid var(--line); border-radius:8px; padding:7px 30px 7px 11px; min-width:0; max-width:100%; -webkit-appearance:none; appearance:none; cursor:pointer;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%238F9AA5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 11px center; background-size:10px 7px}
-.fx[dir="rtl"] .dx-sort select, .fx[dir="rtl"] .dx-f select{padding:7px 11px 7px 30px; background-position:left 11px center}
 .dx-sort select:focus, .dx-f select:focus{outline:none; border-color:var(--accent)}
 @media (pointer:coarse){ .dx-sort select, .dx-f select{font-size:16px} }
 .dx-hides{display:flex; flex-wrap:wrap; gap:8px}
@@ -1230,7 +1221,6 @@ a.fx-tgbig{display:block}
 /* back: a drawn chevron, not an arrow character */
 .fx-bk{display:inline-flex; align-items:center; gap:5px; text-decoration:none; font-weight:600; color:var(--muted)}
 .fx-bk::before{content:""; width:7px; height:7px; border:solid currentColor; border-width:0 0 1.8px 1.8px; transform:rotate(45deg); margin-inline-start:2px}
-[dir="rtl"] .fx-bk::before{transform:rotate(-135deg)}
 .fx-bk:hover{color:var(--ink)}
 
 /* the top of a screen: the wordmark, your picture opposite */
@@ -2130,7 +2120,7 @@ body:has(.fx-app > .dx-bd){overflow-x:clip}
 .cinema-nav nav [data-qlog] svg{width:14px;height:14px;stroke-linecap:round}
 @media(max-width:700px){
  .fx.fx-app > .fx-topbar.cinema-nav{gap:6px}
- .cinema-nav nav button:not(.fx-lang-sw) span{display:none}
+ .cinema-nav nav button span{display:none}
 }
 .fx[dir=ltr] .primary-nav button{display:flex;align-items:center;flex-direction:column;gap:4px;justify-content:center;font-size:clamp(10px,2.9vw,12px);font-stretch:100%;letter-spacing:0;padding:6px 0;line-height:1.25;min-width:0;min-height:36px}
 .primary-nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
@@ -2553,7 +2543,7 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
 
 /* Shared roles. Keep the platform sans on functional surfaces. */
 :root{
- --platform:Archivo,Vazirmatn,Arial,sans-serif;
+ --platform:Archivo,Arial,sans-serif;
  --feature:var(--platform);--editorial:"Cormorant Garamond",Georgia,serif;
  --reading:400 1.125rem/1.6 var(--platform);
  --metadata:400 .875rem/1.45 var(--platform);
@@ -2818,7 +2808,7 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
 }
 #root .fx[data-screen=editorial][dir="ltr"] .fx-h1,
 #root .fx .ed-wrap .fx-h1{
-  font-family:"Cormorant Garamond","Vazirmatn",Georgia,serif;
+  font-family:"Cormorant Garamond",Georgia,serif;
   font-size:clamp(2.6rem,4.8vw,3.8rem);
   line-height:1.02;
   font-weight:500;
@@ -2881,7 +2871,6 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
   background-repeat:no-repeat;background-position:right 12px center;
   transition:border-color var(--t-fast,150ms) var(--ease-cinema,ease-out);
 }
-html[dir="rtl"] #root .fx select[data-cfg]{background-position:left 12px center}
 #root .fx select[data-cfg]:hover{border-color:var(--muted)}
 #root .fx select[data-cfg]:focus-visible{border-color:var(--osd);outline:2px solid var(--osd);outline-offset:2px}
 
@@ -3633,7 +3622,6 @@ html[dir="rtl"] #root .fx select[data-cfg]{background-position:left 12px center}
   font:400 14px/1.2 var(--text);
   box-shadow:none;
 }
-html[dir="rtl"] #root .fx .dx-q-inline .dx-search-input{padding:0 14px 0 44px}
 #root .fx .dx-q-inline .dx-search-input:focus{border-color:var(--osd);box-shadow:0 0 0 3px color-mix(in srgb,var(--osd) 14%,transparent);outline:none}
 #root .fx .dx-kbd{
   position:absolute;
@@ -4151,65 +4139,5 @@ html[dir="rtl"] #root .fx .dx-q-inline .dx-search-input{padding:0 14px 0 44px}
 .fx-top-btn:hover{border-color:var(--osd);color:var(--osd);transform:translateY(-2px)}
 @media(max-width:760px){.fx-top-btn{bottom:84px;right:16px;width:36px;height:36px}}
 
-/* Bilingual EN | FA Switcher & Full RTL Symmetry */
-#root .fx .cinema-nav .fx-lang-sw,.fx-lang-sw{
-  display:inline-flex;align-items:center;height:32px;min-height:32px;padding:0;margin:0;
-  border:1px solid var(--line);border-radius:4px;overflow:hidden;
-  background:var(--nav-bg);cursor:pointer;direction:ltr;font:600 11.5px/1 var(--text);
-}
-.fx-lang-sw span{display:inline-flex;align-items:center;height:100%;padding:0 9px;color:var(--muted);transition:background var(--t-out,150ms) var(--ease-cinema,ease),color var(--t-out,150ms) var(--ease-cinema,ease)}
-.fx-lang-sw span.on{background:color-mix(in srgb,var(--osd) 13%,transparent);color:var(--osd)}
 .wf-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
-
-html[lang="fa"],html[lang="fa"] body,html[lang="fa"] #root .fx{
-  font-family:'Vazirmatn',system-ui,-apple-system,sans-serif;
-}
-html[lang="fa"] #root .fx .fx-brand svg{direction:ltr}
-html[lang="fa"] #root .fx .hm-kicker,
-html[lang="fa"] #root .fx .hm-canon-kicker,
-html[lang="fa"] #root .fx .hm-bento-kicker,
-html[lang="fa"] #root .fx .hm-tn-kicker,
-html[lang="fa"] #root .fx .dx-door-k,
-html[lang="fa"] #root .fx .dx-era,
-html[lang="fa"] #root .fx .pr-tcopy small,
-html[lang="fa"] #root .fx .nav-mega-col h4,
-html[lang="fa"] #root .fx .nav-mega-ckicker,
-html[lang="fa"] #root .fx .hm-ft-col h4,
-html[lang="fa"] #root .fx .wf-bento small,
-html[lang="fa"] #root .fx label.fx-field > span{
-  letter-spacing:0;
-  text-transform:none;
-}
-html[lang="fa"] #root .fx .hm-hero-title,
-html[lang="fa"] #root .fx .wf-copy h1{
-  font-family:'Vazirmatn',system-ui,sans-serif;
-  font-weight:800;
-  font-size:clamp(32px,3.6vw,48px);
-  line-height:1.22;
-  letter-spacing:-.01em;
-}
-html[lang="fa"] #root .fx .hm-hero-title em,
-html[lang="fa"] #root .fx .wf-copy h1 em{font-style:normal}
-html[lang="fa"] #root .fx .hm-display,
-html[lang="fa"] #root .fx .dx-ft,
-html[lang="fa"] #root .fx .dx-ct,
-html[lang="fa"] #root .fx .dx-fmain b{
-  font-family:var(--display,'Archivo','Vazirmatn',system-ui,sans-serif);
-}
-html[lang="fa"] #root .fx .nav-mega-ctitle,
-html[lang="fa"] #root .fx .hm-canon-title,
-html[lang="fa"] #root .fx .hm-shelf-title strong{
-  font-family:var(--editorial,'Cormorant Garamond',Georgia,serif);
-}
-html[dir="rtl"] .fx-top-btn{right:auto;left:22px}
-@media(max-width:760px){html[dir="rtl"] .fx-top-btn{left:16px}}
-html[dir="rtl"] #root .fx .cinema-nav .fx-brand{margin-left:auto;margin-right:0}
-html[dir="rtl"] #root .fx .primary-nav button[aria-current="page"]{box-shadow:inset 0 -2px 0 var(--osd);border:0;border-radius:0;background:transparent}
-html[dir="rtl"] #root .fx .av-menu{right:auto;left:0}
-html[dir="rtl"] #root .fx .hm-lead header .hm-more:after,
-html[dir="rtl"] #root .fx .hm-reading .hm-more:after{content:"←"}
-@media(max-width:999px){
-  #root .fx.fx-app .cinema-nav .fx-lang-sw{height:30px}
-  #root .fx.fx-app .cinema-nav .fx-lang-sw span{display:inline-flex;padding:0 7px}
-}
 

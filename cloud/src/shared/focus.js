@@ -70,80 +70,12 @@ const FX_STR = {
     shareMake: 'Make public', shareCopy: 'Copy link', shareStop: 'Make private', shareMaking: 'Making it public…', shareMade: 'Your profile is public. Copy the link and share it.', shareStopping: 'Making it private…', shareStopped: 'Your profile is private now. The link no longer works.',
     nameL: 'Name', namePh: 'Your name', pubDiary: 'Show my diary, ratings and reviews', linksL: 'Links',
     links: {lb: ['Letterboxd username', 'username'], tg: ['Telegram channel', 'https://t.me/…'], sp: ['Spotify', 'https://open.spotify.com/…'], ig: ['Instagram', 'https://instagram.com/…'], web: ['Website', 'https://…']},
-    langH: 'Language', langNote: 'Also used on your public profile.',
     bkH: 'Backup', bkP: 'Copy your diary as JSON, or paste one in. Handy when moving over from an older version.', bkCopy: 'Copy JSON', bkPh: 'Paste JSON', bkLoad: 'Import', bkDone: n => n + ' imported.', bkBad: 'That’s not a valid backup. Paste in all the text you copied.',
     copyPrompt: 'Copy this text:', ago: m => m < 1 ? 'just now' : m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago',
   },
-  fa: {
-    thisWeek: 'این هفته', weekDone: 'این هفته تموم شد', surprise: t => 'هفته‌ی سرزده: ' + t,
-    barsL: (n, of) => n + ' از ' + of + ' دیده شد', osdLogged: 'ثبت شد', osdSaved: 'ذخیره شد', osdRemoved: 'پاک شد',
-    eyebrow: (n, of, rt) => of + ' فیلم' + (rt ? ' · ' + rt : '') + (n !== '۰' ? ' · ' + n + ' دیده شد' : ''),
-    hm: m => m >= 60 ? Math.floor(m / 60) + ' ساعت و ' + (m % 60) + ' دقیقه' : m + ' دقیقه',
-    whenReady: 'هر وقت آماده بودی:', showNext: 'هفته‌ی بعد رو نشونم بده',
-    restP: 'این هفته برنامه نداره. هر چی دلت خواست ببین، یا هیچی.', restSug: 'اگه دنبال یه فیلم بودی:', restGo: 'بریم سراغ هفته‌ی بعد',
-    tonight: 'امشب کدوم؟', tonightHint: 'اگه نمی‌خوای خودت انتخاب کنی', tonightTag: 'امشب این',
-    dl: 'برای دانلود: فیلم‌های هفته‌ی بعد', copy: 'کپی', copied: 'کپی شد', selected: 'انتخاب شد؛ کپی کن',
-    watchedN: n => 'دفتر · ' + n + ' فیلم', skipped: 'رد شد', notWatched: 'نه، ندیدم', restore: 'برگردون',
-    skip: 'رد', skipTitle: 'این یکی رو بی‌خیال شو', watched: 'دیدمش', other: 'یه چیز دیگه دیدم', otherPh: 'اسم فیلمی که دیدی', save: 'ثبت',
-    anything: 'هر چی دلت خواست', yourPick: 'خودت انتخاب کردی', free: 'آزاد', lanes: {H: 'تاریخ', A: 'مؤلف', C: 'امروز', P: 'پاپ'},
-    st: {ok: 'روی هارد', dl: 'در حال دانلود', need: 'دانلود کن'}, min: n => n + ' دقیقه', firstBy: d => 'اولین فیلمت از ' + d, marathon: (k, n) => 'ماراتن ' + k + ' از ' + n,
-    reviewed: 'ریویو', friends: 'دوستات', friendsTitle: n => 'میانگین امتیاز ' + n + ' نفر از دوستات', howWas: 'چطور بود؟', liked: 'دوستش داشتم', stars: n => n + ' ستاره',
-    review: '✎ ریویو', editReview: '✎ ویرایش ریویو', reviewPh: 'ریویوت رو بنویس… دفتر خودته، اسپویل هم آزاده.',
-    settings: 'تنظیمات', full: 'نقشه‌ی پنج سال', diaryLink: 'دفتر', back: 'برگرد به این هفته', end: 'تموم شد', endP: 'همه‌ی هفته‌ها رو رفتی. حالا دیگه هر چی دلت خواست.',
-    add: '+ یه فیلم اضافه کن', addH: 'یه فیلم به این هفته اضافه کن', replace: 'عوض کن', replaceH: t => 'به‌جای ' + t + '…', insteadOf: t => 'به‌جای ' + t, added: 'اضافه',
-    remove: 'بردار', cancel: 'بی‌خیال', addPh: 'تو برنامه بگرد یا هر اسمی رو بنویس', addAsIs: t => '«' + t + '» رو همین‌طوری اضافه کن', noMatch: 'تو برنامه چیزی با این اسم نیست؛ همین‌طوری اضافه‌ش کن.',
-    diaryH: 'دفتر', diaryEye: (n, h, avg) => n + ' فیلم · ' + h + (avg ? ' · میانگین ★' + avg : ''),
-    logFilm: '+ ثبت تماشا', logH: 'ثبت تماشا', allYears: 'همه', watchedLbl: 'دیدم',
-    inPlan: 'تو برنامه', fromTmdb: 'از TMDB', searching: 'دارم تو TMDB می‌گردم…',
-    favH: 'فیلم‌های محبوب', favP: 'چهار فیلمی که سلیقه‌ت رو می‌سازن؛ بالای پروفایلت نشون داده می‌شن.', favAdd: 'افزودن', favPick: n => 'محبوب شماره‌ی ' + n, favRemove: 'برداشتن',
-    rewatch: 'دوباره‌دیدن', spoilers: 'اسپویل داره', withL: 'با کی دیدم', withPh: 'مثلاً سارا، علی', tagsL: 'تگ‌ها', tagsPh: 'با کاما جدا کن، مثلاً سینما، ۳۵ میلی‌متری',
-    logAgain: 'دوباره دیدمش', withShort: n => 'با ' + n, calH: 'تقویم تماشا',
-    shNew: 'دیدمش…', shEdit: 'ویرایش', shSave: 'ثبت', shDate: 'تاریخ دیدن', shRewatch: 'این فیلم رو قبلاً دیده بودم', shRate: 'امتیاز بده', shRated: 'امتیاز',
-    shReviewPh: 'ریویو بنویس…', shSpoil: 'اسپویل داره', shTagPh: 'تگ اضافه کن…', shTagMore: 'یکی دیگه…', shTagRm: x => 'حذف تگ ' + x,
-    shRemove: 'حذف از دفتر', shRemove2: 'برای حذف دوباره بزن', shDiscard: 'تغییرات بره؟', shTagHint: 'با اینتر یا کاما اضافه می‌شه', shMore: 'بیشتر',
-    navList: 'لیست', listH: 'لیست من', listEye: (n, w) => n + ' فیلم · ' + w + ' هفته', listAdd: '+ اضافه کردن فیلم', listImport: 'آوردن از لترباکس',
-    perWeekL: 'فیلم در هفته', listEmpty: 'هنوز چیزی اینجا نیست. فیلم‌ها رو یکی‌یکی اضافه کن یا واچ‌لیست لترباکست رو بیار.', listAllDone: 'هر چی توی لیستت بود دیدی. چند تا دیگه اضافه کنیم؟',
-    wkLabel: w => 'هفته‌ی ' + w, thisWeekL: 'این هفته', moveUp: 'بالاتر', moveDown: 'پایین‌تر', removeL: 'حذف', removeL2: 'حذف؟', showAllWeeks: n => 'نشون دادن همه‌ی ' + n + ' هفته', pastWeeks: n => n + ' هفته پشت سر گذاشتی',
-    importing: (d, n) => 'دارم فیلم‌ها رو با TMDB تطبیق می‌دم… ' + d + ' از ' + n, imported: (a, s2) => a + ' فیلم اضافه شد' + (s2 ? ' · ' + s2 + ' تا از قبل بود' : '') + '.', importedDiary: (a, s2, u) => a + ' مورد به دفتر اضافه شد' + (u ? ' · ' + u + ' تا کامل شد' : '') + (s2 ? ' · ' + s2 + ' تا از قبل بود' : '') + '.',
-    importBad: 'این فایل خروجی لترباکس به نظر نمیاد (یه فایل csv با ستون‌های Name و Year).', importNoDates: 'این فایل تاریخ دیدن نداره. برای تاریخچه‌ت diary.csv رو از خروجی لترباکس بیار.',
-    importHelp: 'توی letterboxd.com: Settings ← Data ← Export your data. برای لیست watchlist.csv یا یه لیست، برای تاریخچه diary.csv (یا reviews.csv).',
-    inList: 'توی لیستت هست', addedL: t => 'اضافه شد: ' + t, listPh: 'هر فیلمی رو جستجو کن', planH: 'برنامه', planList: n => 'لیست خودم · ' + n + ' فیلم', planSample: 'برنامه‌ی نمونه · پنج سال سینما', planOwn: n => 'برنامه‌ی خودت · ' + n + ' فیلم', planReset: 'شروع دوباره با یه برنامه‌ی دیگه', planReset2: 'برای شروع دوباره، دوباره بزن (دفترت می‌مونه)',
-    lbH: 'لترباکس', lbP: 'یه بار کل تاریخچه‌ت رو بیار: توی letterboxd.com برو Settings ← Data ← Export your data و فایل zip ـی که می‌ده رو انتخاب کن (یا diary.csv و reviews.csv از توش). فیلم‌هایی از برنامه که قبل از این ماه دیدی به‌عنوان ورودی دفتر میان و برنامه دست نمی‌خوره.', lbPick: 'آوردن خروجی لترباکس', lbfL: 'دوستات تو لترباکس', lbfP: 'یوزرنیم‌هاشون رو با کاما جدا کن. هر چند ساعت لاگ‌های عمومی لترباکسدشون هم خونده می‌شه تا تو صفحه‌ت ببینن سلیقه‌تون چقدر به هم نزدیکه.',
-    lbWorking: (d, n) => 'دارم تاریخچه‌ت رو می‌خونم… ' + d + ' از ' + n, lbDone: (a, k, m, lk, u, w) => a + ' مورد به دفتر اضافه شد · ' + k + ' فیلم برنامه تیک خورد · ' + m + ' مورد کامل شد' + (lk ? ' · ' + lk + ' قلب' : '') + (u ? ' · ' + u + ' فیلمِ بی‌تاریخ که فقط تو آمار حساب می‌شه' : '') + (w ? ' · ' + w + ' فیلم به واچ‌لیست اضافه شد' : '') + '.', lbBad: 'این خروجی لترباکس نیست؛ فایل zip ـی که از Settings ← Data ← Export your data می‌گیری رو انتخاب کن (یا diary.csv از توش).',
-    lbAuto: (ago, n) => 'هر چی توی لترباکس ثبت کنی، تا چند ساعت بعد خودش میاد اینجا. آخرین بررسی ' + ago + (n ? ' · دفعه‌ی قبل ' + n + ' مورد جدید' : '') + '.', lbAutoOff: 'هر چی توی لترباکس ثبت کنی، تا چند ساعت بعد خودش میاد اینجا.',
-    changePoster: 'عوض کردن پوستر', posterH: 'یه پوستر انتخاب کن', posterDefault: 'پیش‌فرض', imgsLoading: 'دارم از TMDB میارم…', imgsNone: 'TMDB برای این فیلم پوستر دیگه‌ای نداره.', imgsFail: 'الان به TMDB وصل نشد.',
-    bdH: 'بک‌دراپ', bdP: 'یه نمای عریض از هر فیلمی، بالای پروفایلت و بالای همین اپ.', bdChoose: 'انتخاب فیلم', bdChange: 'یه فیلم دیگه', bdRemove: 'برداشتن', bdFrom: t => 'نماهای ' + t, bdNone: 'TMDB برای این فیلم نمایی نداره.', bdPick: 'فیلم بک‌دراپ رو انتخاب کن',
-    navWeek: 'این هفته', navDiary: 'دفترچه تماشا', navSettings: 'تنظیمات', preview: 'دیدن صفحه ↗', linkL: 'لینک صفحه‌ت', cfgSave: 'ذخیره', cfgSaved: 'ذخیره شد.',
-    diaryEmpty: 'هنوز چیزی ثبت نشده. هر فیلمی که تیک بزنی خودش اینجا میاد، یا خودت یکی ثبت کن.', edit: 'ویرایش', watchedOn: 'تاریخ دیدن', done: 'تموم', unlog: 'حذف از دفتر',
-    logOnLb: 'لترباکس ↗', logToLb: 'ثبت در لترباکس ↗', copyPost: 'کپی پست', postCopied: 'کپی شد؛ تو کانالت بچسبون.',
-    syncH: 'همگام‌سازی', syncOn: login => 'وصلی به گیت‌هاب' + (login ? ' با حساب ' + login : '') + '.', syncBusy: 'در حال همگام‌سازی…', syncAt: a => 'آخرین همگام‌سازی: ' + a + '.',
-    syncNow: 'الان همگام کن', disconnect: 'قطع اتصال همین دستگاه',
-    acctH: 'حساب', acctOn: u => 'با @' + u + ' وارد شدی. دفترت روی سرور همین سایت نگه داشته می‌شه و روی همه‌ی دستگاه‌هات یکیه.', signOut: 'خروج از همین دستگاه',
-    pwH: 'عوض کردن رمز', pwCur: 'رمز فعلی', pwNew: 'رمز جدید (حداقل ۸ حرف)', pwSave: 'عوض کن', pwDone: 'رمز عوض شد. بقیه‌ی دستگاه‌ها باید دوباره وارد بشن.',
-    delH: 'پاک کردن حسابم', delP: 'همه‌چی پاک می‌شه: دفتر، برنامه، پروفایل و فالوها. برگشت‌پذیر نیست. اگه پشتیبان می‌خوای اول دانلودش کن.', delPw: 'رمزت', delGo: 'پاک کردن همه‌چی', delSure: 'یه بار دیگه بزن تا برای همیشه پاک بشه',
-    dlData: 'دانلود دیتای من', dlAll: 'دانلود همه‌چی (فایل)', postersSite: 'پوسترها و اطلاعات فیلم‌ها از TMDB و از طریق همین سایت میان.',
-    syncIntro: 'دفترت (تیک‌ها، ستاره‌ها، قلب‌ها و ریویوها) توی یه Gist خصوصی تو حساب گیت‌هاب خودت نگه داشته می‌شه تا روی همه‌ی دستگاه‌هات یکی باشه. برای هر دستگاه یه بار همون توکن رو اینجا بچسبون.',
-    syncSteps: ['<a href="https://github.com/settings/tokens/new?scopes=gist&description=five-years-cinema" target="_blank" rel="noopener noreferrer">این صفحه‌ی گیت‌هاب</a> رو باز کن؛ اسم و دسترسی (فقط gist) از قبل پر شده.', 'Expiration رو بذار روی <b>No expiration</b> و Generate token رو بزن.', 'توکن رو اینجا بچسبون و یه جای امن هم نگهش دار.'],
-    connect: 'وصل شو', tokenNote: 'توکن فقط روی همین دستگاه ذخیره می‌شه و فقط به api.github.com فرستاده می‌شه. با دسترسی gist هیچ ریپو یا تنظیماتی از حسابت قابل تغییر نیست.',
-    testing: 'دارم توکن رو امتحان می‌کنم…', connected: 'وصل شد. از این به بعد همه‌چی خودش همگام می‌شه.', disconnected: 'این دستگاه از همگام‌سازی جدا شد. تیک‌هاش سر جاشه.',
-    postersH: 'پوسترها', postersOn: 'پوسترها از TMDB میان.', postersBad: 'TMDB این کلید رو قبول نکرد.', removeKey: 'برداشتن کلید',
-    postersIntro: 'برای پوستر یه کلید رایگان TMDB لازمه. کافیه روی یکی از دستگاه‌ها واردش کنی؛ از طریق همگام‌سازی به بقیه هم می‌رسه.',
-    postersSteps: ['تو <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener noreferrer">themoviedb.org</a> حساب بساز (اگه نداری).', 'از <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">صفحه‌ی API</a> یه کلید Developer بگیر.', '«API Read Access Token» (رشته‌ی بلندی که با eyJ شروع می‌شه) رو کپی کن و اینجا بچسبون.'],
-    shortKey: 'این «API Key» کوتاهه؛ «API Read Access Token» رو بچسبون (با eyJ شروع می‌شه).', checkingKey: 'دارم کلید رو امتحان می‌کنم…', keyBad: 'TMDB این کلید رو قبول نکرد.',
-    keySaved: 'ذخیره شد؛ پوسترها کم‌کم میان.', keySavedOffline: 'ذخیره شد؛ وقتی اینترنت بود پوسترها میان.',
-    shareH: 'پروفایل عمومی', shareNeedSync: 'اول همگام‌سازی رو وصل کن؛ صفحه از همون حساب گیت‌هاب منتشر می‌شه.',
-    shareOnP: 'بقیه فقط می‌تونن بخونن: برنامه‌ی همین هفته (اسم، سال، کارگردان، مدت، پوستر، تاریخ دیدن) و اگه روشن باشه، دفترت با ستاره‌ها، قلب‌ها و ریویوها. هارد، رگه‌ها، برنامه‌ی کامل و تنظیمات هیچ‌وقت از دستگاه‌هات بیرون نمی‌رن.',
-    shareOffP: 'یه صفحه‌ی فقط‌خوندنی منتشر کن: دفتر فیلم‌هات به‌اضافه‌ی برنامه‌ی همین هفته. بقیه می‌تونن بخونن، ولی هیچ‌وقت نمی‌تونن تغییر بدن.',
-    shareMake: 'انتشار صفحه', shareCopy: 'کپی لینک', shareStop: 'لغو انتشار', shareMaking: 'دارم منتشر می‌کنم…', shareMade: 'منتشر شد؛ لینک رو کپی کن و بفرست.', shareStopping: 'دارم لغوش می‌کنم…', shareStopped: 'لغو شد؛ لینک قبلی دیگه کار نمی‌کنه.',
-    nameL: 'اسم', namePh: 'اسمت', pubDiary: 'دفتر، ستاره‌ها و ریویوهام هم نشون داده بشه', linksL: 'لینک‌ها',
-    links: {lb: ['نام کاربری لترباکس', 'username'], tg: ['کانال تلگرام', 'https://t.me/…'], sp: ['اسپاتیفای', 'https://open.spotify.com/…'], ig: ['اینستاگرام', 'https://instagram.com/…'], web: ['وب‌سایت', 'https://…']},
-    langH: 'زبان', langNote: 'صفحه‌ی عمومی هم همین زبان رو می‌گیره.',
-    bkH: 'پشتیبان', bkP: 'برای آوردن دفتر از نسخه‌های قبلی یا نگه داشتن یه نسخه‌ی دستی.', bkCopy: 'کپی پشتیبان', bkPh: 'متن پشتیبان رو اینجا بچسبون', bkLoad: 'بازگردانی', bkDone: n => n + ' مورد اضافه شد.', bkBad: 'این متن پشتیبان درست نیست؛ کل متنی که کپی کردی رو بچسبون.',
-    copyPrompt: 'این متن رو کپی کن:', ago: m => m < 1 ? 'همین الان' : m < 60 ? m + ' دقیقه پیش' : m < 1440 ? Math.round(m / 60) + ' ساعت پیش' : Math.round(m / 1440) + ' روز پیش',
-  },
 };
-function fxLang(seen) { return seen && seen['cfg:lang'] === 'fa' ? 'fa' : 'en'; }
-function fxNum(lang) { return n => lang === 'fa' ? Number(n).toLocaleString('fa-IR') : String(n); }
+function fxLang() { return 'en'; }
+function fxNum() { return n => String(n); }
 
 function fxCompact(D) {
   // per week: [core film keys], [free-slot ids], fully free?
@@ -403,9 +335,9 @@ function fxUnlink(D, seen, poster) {
 // it), which week of how many, and whether it's a week off or the plan is done. The public profile, and the Activity
 // timeline (your week beside the weeks of the people you follow)
 function fxNow(D, seen, posterUrl) {
-  const F = D.F, FA = D.faDir || {}, WK = fxCompact(D), w = fxCur(WK, seen), lang = fxLang(seen);
+  const F = D.F, WK = fxCompact(D), w = fxCur(WK, seen);
   const KEYIDX = fxKeyIdx(D);
-  const dir = i => lang === 'fa' ? F[i][2].split(', ').map(d => FA[d] || d).join('، ') : F[i][2];
+  const dir = i => F[i][2];
   const ovp = k => fxTmdbImg(seen['ps:' + k]);
   const pos = k => ovp(k) || (posterUrl ? posterUrl(k) || '' : '');
   const film = (i, day) => ({t: F[i][0], y: F[i][1], d: dir(i), m: F[i][3] || 0, p: pos(F[i][8]), l: F[i][5] || '', tm: F[i][16] || 0, w: day || ''});
@@ -491,24 +423,23 @@ const fxTune = (() => {
 })();
 
 function mountFocus(root, D, S, opts) {
-  let F = D.F, W = D.W, WM = D.WM, SG = D.SG || [], NW = W.length, FA = D.faDir || {};
+  let F = D.F, W = D.W, WM = D.WM, SG = D.SG || [], NW = W.length;
   let WK = fxCompact(D), KEYIDX = fxKeyIdx(D);
   const P = opts.posters || null, ST = opts.settings || null, LS = opts.list || null;
   const seen = () => S.all();
-  const L = () => typeof fxLocale !== 'undefined' ? fxLocale.get() : 'en', T = () => FX_STR[L()] || FX_STR.en;
-  const fa = n => fxNum(L())(n);
-  const fa1 = n => L() === 'fa' ? Number(n).toLocaleString('fa-IR', {minimumFractionDigits: 1, maximumFractionDigits: 1}) : Number(n).toFixed(1);
+  const L = () => 'en', T = () => FX_STR.en;
+  const fa = n => String(n);
+  const fa1 = n => Number(n).toFixed(1);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const today = () => { const n = new Date(); return new Date(n.getTime() - n.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };  // local date, not UTC
-  const jd = new Intl.DateTimeFormat('fa-IR-u-ca-persian', {day: 'numeric', month: 'long'});
   const ed = new Intl.DateTimeFormat('en-US', {day: 'numeric', month: 'short'});
-  const pdate = v => { try { return /^\d{4}-\d\d-\d\d$/.test(v) ? (L() === 'fa' ? jd : ed).format(new Date(v + 'T12:00:00')) : ''; } catch (e) { return ''; } };
-  const ago = t => t ? T().ago(Math.round((Date.now() - t) / 60000)).replace(/\d+/g, d => fa(d)) : '';
+  const pdate = v => { try { return /^\d{4}-\d\d-\d\d$/.test(v) ? ed.format(new Date(v + 'T12:00:00')) : ''; } catch (e) { return ''; } };
+  const ago = t => t ? T().ago(Math.round((Date.now() - t) / 60000)) : '';
   const KEY = i => F[i][8];
   const link = i => F[i][5] ? 'https://letterboxd.com/film/' + F[i][5] + '/' : F[i][16] ? 'https://letterboxd.com/tmdb/' + F[i][16] + '/' : 'https://letterboxd.com/search/films/' + encodeURIComponent(F[i][0] + ' ' + F[i][1]) + '/';
   const lbSearch = t => 'https://letterboxd.com/search/films/' + encodeURIComponent(t) + '/';
   const STK = {wl: 'ok', done: 'ok', dl: 'dl', need: 'need'};
-  const dirName = i => L() === 'fa' ? F[i][2].split(', ').map(d => FA[d] || d).join('، ') : F[i][2];
+  const dirName = i => F[i][2];
   const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   let listAll = false, listRm = '', listNote = null, listBusy = '', lbBusy = '', bdPick = null, bdDraft = null;
   let weekAll = false, weekKeep = {w: 0, ks: new Set()};  // films shown stay shown (ticking one doesn't make it vanish)  // a long week, folded: the films still to watch first (opts.weekFold films); all of them once asked
@@ -522,7 +453,7 @@ function mountFocus(root, D, S, opts) {
   const itemDone = it => it.add ? fxAddDone(seen(), it.k) : res(it.k);
   const itemSeen = it => it.add ? (it.i != null ? !!seen()[KEY(it.i)] : !!seen()['v:' + it.k]) : !!seen()[it.k];
 
-  const hmin = m => L() === 'fa' ? T().min(fa(m)) : T().hm(m);
+  const hmin = m => T().hm(m);
   // "Your first Ozu": family name, family-name-first for Chinese/Korean names, full name when two directors share it
   const FAMILY_FIRST = new Set(['Jia', 'Wang', 'Bi', 'Hou', 'Tsai', 'Wong', 'Hong', 'Lee', 'Bong', 'Park', 'Kim', 'Zhang', 'Chen', 'Hu', 'Lou', 'Diao', 'Tian', 'Feng', 'King', 'Tsui', 'Lim', 'Hur', 'Im', 'Ozu']);
   let SHORT;
@@ -536,12 +467,12 @@ function mountFocus(root, D, S, opts) {
   };
   SHORT = shortMap();
   function setPlan(nd) {
-    D = nd; F = D.F; W = D.W; WM = D.WM; SG = D.SG || []; NW = W.length; FA = D.faDir || {};
+    D = nd; F = D.F; W = D.W; WM = D.WM; SG = D.SG || []; NW = W.length;
     WK = fxCompact(D); KEYIDX = fxKeyIdx(D); SHORT = shortMap();
     if (shown !== null && shown > NW + 1) shown = null;
     render();
   }
-  const firstDir = i => { const d = F[i][2].split(', ')[0]; return L() === 'fa' ? FA[d] || d : SHORT[d] || d; };
+  const firstDir = i => { const d = F[i][2].split(', ')[0]; return SHORT[d] || d; };
   function marathon(s) {
     const d = String(s).replace(/[۰-۹]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).match(/(\d+)\D+(\d+)/);
     return d && +d[2] > 1 ? T().marathon(fa(d[1]), fa(d[2])) : '';
@@ -550,7 +481,7 @@ function mountFocus(root, D, S, opts) {
   const refOf = (i, text, md) => i != null ? {slug: F[i][5], tm: F[i][16] || 0, t: F[i][0], y: F[i][1]} : {tm: md && +md.tm || 0, t: (md && md.t) || String(text || '').replace(/\s*\((\d{4})\)\s*$/, ''), y: (md && +md.y) || fxYear(text)};
   const filmA = (i, text, md) => opts.filmHref ? `href="${esc(opts.filmHref(refOf(i, text, md)))}" data-app` : `href="${i != null ? link(i) : md && md.tm ? 'https://letterboxd.com/tmdb/' + encodeURIComponent(md.tm) + '/' : lbSearch(text)}" target="_blank" rel="noopener noreferrer"`;
   function titleLine(i, text, md) {
-    if (i != null) return `<div class="fx-tl"><a class="fx-film" ${filmA(i)}>${esc(F[i][0])}</a><span class="fx-y">${F[i][1]}</span></div>`;
+    if (i != null) return `<div class="fx-tl"><a class="fx-film" dir="auto" ${filmA(i)}>${esc(F[i][0])}</a><span class="fx-y">${F[i][1]}</span></div>`;
     const m = String(text).match(/^(.*?)\s*\((\d{4})\)\s*$/);
     return `<div class="fx-tl"><a class="fx-film" dir="auto" ${filmA(null, text, md)}>${esc(m ? m[1] : text)}</a>${m ? `<span class="fx-y">${m[2]}</span>` : ''}</div>`;
   }
@@ -670,8 +601,7 @@ function mountFocus(root, D, S, opts) {
     if (opts.primaryNav) {
       const active = ({friends:'diary',stats:'diary',profile:'diary',settings:'diary',shelf:'discover',popular:'discover',director:'discover',film:'discover',list:'week',plan:'week',build:'week'})[view] || view;
       const dot = (opts.tabs || []).find(x=>x.id==='friends')?.dot?.();
-      const T2 = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
-      const navNames = {week: T2('Home', 'پیش‌خوان'), discover: T2('Discover', 'پرسه'), editorial: T2('Editorial', 'نوشته‌ها'), diary: T2('My Diary', 'دفترچه من')};
+      const navNames = {week: 'Home', discover: 'Discover', editorial: 'Editorial', diary: 'My Diary'};
       const shelfFirstTm = (typeof fxSiteContent !== 'undefined' && fxSiteContent.shelf()?.films?.[0]?.tm) || 56616;
       const shelfFilm = typeof fxCat !== 'undefined' && fxCat.get() ? fxCat.find({tm: shelfFirstTm}) : null;
       const shelfPoster = shelfFilm && shelfFilm.p && /^\/[A-Za-z0-9._-]+$/.test(shelfFilm.p)
@@ -679,41 +609,41 @@ function mountFocus(root, D, S, opts) {
         : `<span class="nav-shelf-ph" aria-hidden="true"><span>After<br><em>dark</em></span></span>`;
       const shelfTitle = typeof fxSiteContent !== 'undefined' ? fxSiteContent.formatShelfTitle('After dark') : '<strong>After <em>dark</em></strong>';
       const mega = {
-        discover: `<div class="nav-mega" role="region" aria-label="${T2('Discover menu', 'منوی پرسه')}">
+        discover: `<div class="nav-mega" role="region" aria-label="Discover menu">
           <div class="nav-mega-inner">
-            <div class="nav-mega-col"><h4>${T2('Curated', 'برگزیده‌ها')}</h4>
-              <a href="/discover/shelf"><span>${T2('The Shelf', 'قفسه')}</span><small>${T2('Box sets', 'کلکسیونی')}</small></a>
-              <a href="/discover?section=series"><span>${T2('Four in Focus', 'مسیرهای چهارفیلمه')}</span><small>${T2('5 programmes', '۵ برنامه')}</small></a>
-              <a href="/discover/collection/gems"><span>${T2('Hidden Gems', 'کمتر دیده‌شده‌ها')}</span><small>${T2('2,240 films', '۲٬۲۴۰ فیلم')}</small></a>
-              <a href="/popular"><span>${T2('Popular on TVC15', 'محبوب‌ترین‌ها')}</span><small>${T2('Most watched', 'پربیننده')}</small></a>
-              <a href="/activity/tonight"><span>${T2('Tonight’s Draw', 'قرعه‌ی امشب')}</span><small>${T2('One film tonight', 'انتخاب امشب')}</small></a>
+            <div class="nav-mega-col"><h4>Curated</h4>
+              <a href="/discover/shelf"><span>The Shelf</span><small>Box sets</small></a>
+              <a href="/discover?section=series"><span>Four in Focus</span><small>5 programmes</small></a>
+              <a href="/discover/collection/gems"><span>Hidden Gems</span><small>2,240 films</small></a>
+              <a href="/popular"><span>Popular on TVC15</span><small>Most watched</small></a>
+              <a href="/activity/tonight"><span>Tonight’s Draw</span><small>One film tonight</small></a>
             </div>
-            <div class="nav-mega-col"><h4>${T2('Movements &amp; Eras', 'جریان‌ها و دوره‌ها')}</h4>
-              <a href="/discover/movement/iranian-new-wave"><span>${T2('Iranian New Wave', 'موج نوی ایران')}</span><small dir="ltr">1969–2000</small></a>
-              <a href="/discover/movement/taiwan-new-cinema"><span>${T2('Taiwan New Cinema', 'سینمای نوین تایوان')}</span><small dir="ltr">1982–1996</small></a>
-              <a href="/discover/movement/french-new-wave"><span>${T2('French New Wave', 'موج نوی فرانسه')}</span><small dir="ltr">1958–1967</small></a>
-              <a href="/discover/movement/slow-cinema"><span>${T2('Slow Cinema', 'سینمای آهسته')}</span><small dir="ltr">1980–now</small></a>
-              <a class="nav-mega-all" href="/discover?section=waves"><span>${T2('All 61 movements &amp; eras →', 'همه‌ی ۶۱ جریان و ۸ دوره ←')}</span></a>
+            <div class="nav-mega-col"><h4>Movements &amp; Eras</h4>
+              <a href="/discover/movement/iranian-new-wave"><span>Iranian New Wave</span><small>1969–2000</small></a>
+              <a href="/discover/movement/taiwan-new-cinema"><span>Taiwan New Cinema</span><small>1982–1996</small></a>
+              <a href="/discover/movement/french-new-wave"><span>French New Wave</span><small>1958–1967</small></a>
+              <a href="/discover/movement/slow-cinema"><span>Slow Cinema</span><small>1980–now</small></a>
+              <a class="nav-mega-all" href="/discover?section=waves"><span>All 61 movements &amp; eras →</span></a>
             </div>
-            <div class="nav-mega-col"><h4>${T2('Open Archive', 'آرشیو باز')}</h4>
-              <a href="/discover?section=picks"><span>${T2('Collections', 'مجموعه‌ها')}</span><small>${T2('9 doors', '۹ دروازه')}</small></a>
-              <a href="/discover?section=eras"><span>${T2('Eras &amp; Golden Ages', 'دوره‌ها و عصرهای طلایی')}</span><small>${T2('8 eras', '۸ دوره')}</small></a>
-              <a href="/discover?section=countries"><span>${T2('World Cinema', 'سینمای جهان')}</span><small>${T2('153 countries', '۱۵۳ کشور')}</small></a>
-              <a href="/discover?section=makers"><span>${T2('Filmmakers', 'فیلم‌سازان')}</span><small>${T2('4,308', '۴٬۳۰۸')}</small></a>
-              <a class="nav-mega-all" href="/discover/all"><span>${T2('Browse all films →', 'همه‌ی فیلم‌ها ←')}</span></a>
+            <div class="nav-mega-col"><h4>Open Archive</h4>
+              <a href="/discover?section=picks"><span>Collections</span><small>9 doors</small></a>
+              <a href="/discover?section=eras"><span>Eras &amp; Golden Ages</span><small>8 eras</small></a>
+              <a href="/discover?section=countries"><span>World Cinema</span><small>153 countries</small></a>
+              <a href="/discover?section=makers"><span>Filmmakers</span><small>4,308</small></a>
+              <a class="nav-mega-all" href="/discover/all"><span>Browse all films →</span></a>
             </div>
             <a class="nav-mega-card" href="/discover/shelf">
               <span class="nav-mega-thumb">${shelfPoster}</span>
               <span class="nav-mega-cbody">
-                <small class="nav-mega-ckicker">${T2('On the Shelf', 'روی قفسه')}</small>
-                <span class="nav-mega-ctitle"><bdi dir="ltr">${shelfTitle}</bdi></span>
-                <span class="nav-mega-cdesc">${T2('Ten nocturnal films presented as tactile editions. Scroll the spines or open the notes.', 'ده فیلم شبانه در قالب نسخه‌های لمسی؛ عطف‌ها را ورق بزنید و یادداشت‌ها را بخوانید.')}</span>
+                <small class="nav-mega-ckicker">On the Shelf</small>
+                <span class="nav-mega-ctitle">${shelfTitle}</span>
+                <span class="nav-mega-cdesc">Ten nocturnal films presented as tactile editions. Scroll the spines or open the notes.</span>
               </span>
             </a>
           </div>
         </div>`,
       };
-      return `<nav class="fx-tabbar primary-nav" aria-label="${T2('Main', 'منوی اصلی')}"><div>${opts.primaryNav.map(([id,label,path])=>{
+      return `<nav class="fx-tabbar primary-nav" aria-label="Main"><div>${opts.primaryNav.map(([id,label,path])=>{
         const lbl = navNames[id] || label;
         const caret = mega[id] ? '<i class="nav-caret" aria-hidden="true">▾</i>' : '';
         const btn = `<button type="button" data-nav="${id}" aria-current="${active===id?'page':'false'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span>${lbl}</span>${caret}${id==='diary' && dot?'<i class="fx-ndot" aria-label="New activity"></i>':''}</button>`;
@@ -848,9 +778,9 @@ function mountFocus(root, D, S, opts) {
         <ul class="wk-strip">${mini}</ul>
         ${LS?'<a href="/list" class="fx-link">Edit list</a>':opts.fullView?`<button type="button" class="fx-link fx-planlink" data-full>View plan · Week ${w} of ${NW}</button>`:''}</section>`;
     }
-    const th = m.th ? (L() === 'fa' ? m.th : FX_TH_EN[m.th] || m.th) : '';
+    const th = m.th ? (FX_TH_EN[m.th] || m.th) : '';
     const rt = list.reduce((a, it) => { const i = it.free ? (seen()[it.k] && !String(seen()[it.k]).startsWith('k:') ? null : sugFor(w, it.n)) : it.i; return a + (i != null && !seen()['sk:' + it.k] ? F[i][3] || 0 : 0); }, 0);
-    const eye = list.length ? `<div class="fx-eye">${esc(t.eyebrow(fa(list.filter(itemSeen).length), fa(list.filter(it => !seen()['sk:' + it.k]).length), rt ? (L() === 'fa' ? t.hm(rt).replace(/\d+/g, d => fa(d)) : t.hm(rt)) : ''))}</div>` : '';
+    const eye = list.length ? `<div class="fx-eye">${esc(t.eyebrow(fa(list.filter(itemSeen).length), fa(list.filter(it => !seen()['sk:' + it.k]).length), rt ? t.hm(rt) : ''))}</div>` : '';
     h += `<header class="fx-head">${eye}<div class="fx-hrow"><h1 class="fx-h1">${finished ? t.weekDone : t.thisWeek}</h1>${th && !m.free ? `<span class="fx-th">${esc(t.surprise(th))}</span>` : ''}</div>${m.free && !list.length ? '' : dots(list)}${opts.fullView && !LS && t.planLink ? `<button type="button" class="fx-link fx-planlink" data-full>${esc(t.planLink(fa(w), fa(NW)))}</button>` : ''}</header>`;
     if (finished) h += `<div class="fx-next"><span>${t.whenReady}</span><button type="button" class="fx-btn primary" data-advance>${t.showNext}</button></div>`;
     if (m.free) {
@@ -894,26 +824,25 @@ function mountFocus(root, D, S, opts) {
     return [head, [stars, e.l ? '♥' : '', e.rw ? '↻' : '', e.ww ? T().withShort(e.ww) : ''].filter(Boolean).join(' '), e.rv ? (e.sp ? '⚠️ ' + T().spoilers + '\n\n' : '') + e.rv : '', url].filter(Boolean).join('\n\n');
   }
   function renderDiary() {
-    const t = T(), all = fxDiary(D, seen()), jal = typeof fxJalOn === 'function' && fxJalOn(L(), seen()), yOf = ds => jal ? fxYearOf(ds, true) : ds.slice(0, 4);
+    const t = T(), all = fxDiary(D, seen()), yOf = ds => ds.slice(0, 4);
     const years = [...new Set(all.map(e => yOf(e.date)))].sort().reverse(), ty = yOf(today());
     if (diaryYear === null || (diaryYear !== 'all' && !years.includes(diaryYear))) diaryYear = years.length > 1 ? (years.includes(ty) ? ty : years[0]) : 'all';
     const list = diaryYear === 'all' ? all : all.filter(e => yOf(e.date) === diaryYear);
     const mins = list.reduce((a, e) => a + (e.i != null ? F[e.i][3] || 0 : (e.md && +e.md.m) || 0), 0), rated = list.filter(e => e.r);
     const avg = rated.length ? (rated.reduce((a, e) => a + e.r, 0) / rated.length / 2).toFixed(1) : '';
-    const hmFa = m => L() === 'fa' ? t.hm(m).replace(/\d+/g, d => fa(d)) : t.hm(m);
-    const nfmt = n => L() === 'fa' ? fa(n) : Number(n).toLocaleString('en-US');
-    let h = `<header class="fx-head">${all.length ? `<div class="fx-eye">${esc(t.diaryEye(nfmt(list.length), hmFa(mins).replace(/\b\d{4,}\b/g, n => L() === 'fa' ? n : Number(n).toLocaleString('en-US')), avg ? (L() === 'fa' ? fa1(+avg) : avg) : ''))}</div>` : ''}<div class="fx-hrow"><h1 class="fx-h1">${t.diaryH}</h1></div>${opts.diaryNav ? opts.diaryNav('diary') : ''}</header>`;
+    const nfmt = n => Number(n).toLocaleString('en-US');
+    let h = `<header class="fx-head">${all.length ? `<div class="fx-eye">${esc(t.diaryEye(nfmt(list.length), t.hm(mins).replace(/\b\d{4,}\b/g, n => Number(n).toLocaleString('en-US')), avg))}</div>` : ''}<div class="fx-hrow"><h1 class="fx-h1">${t.diaryH}</h1></div>${opts.diaryNav ? opts.diaryNav('diary') : ''}</header>`;
     h += picker && picker.log ? pickerBox() : opts.primaryNav ? '' : `<div class="fx-act"><button type="button" class="fx-btn" data-log>${t.logFilm}</button></div>`;
-    if (all.length && typeof fxCalendar === 'function') h += `<details class="fx-more fx-calwrap"${calOpen ? ' open' : ''}><summary>${t.calH}</summary>${fxCalendar(all.map(e => e.date), diaryYear === 'all' || diaryYear === null ? 'all' : diaryYear, L(), today(), FX_CAL_L[L()], jal)}</details>`;
-    if (years.length > 1) h += `<nav class="fx-years">${years.concat('all').map(y => `<button type="button" data-year="${y}" aria-pressed="${diaryYear === y}">${y === 'all' ? t.allYears : fa(y).replace(/[٬,]/g, '')}</button>`).join('')}</nav>`;
+    if (all.length && typeof fxCalendar === 'function') h += `<details class="fx-more fx-calwrap"${calOpen ? ' open' : ''}><summary>${t.calH}</summary>${fxCalendar(all.map(e => e.date), diaryYear === 'all' || diaryYear === null ? 'all' : diaryYear, 'en', today(), FX_CAL_L.en)}</details>`;
+    if (years.length > 1) h += `<nav class="fx-years">${years.concat('all').map(y => `<button type="button" data-year="${y}" aria-pressed="${diaryYear === y}">${y === 'all' ? t.allYears : y}</button>`).join('')}</nav>`;
     if (!all.length) return h + `<div class="fx-blank"><p class="fx-muted">${t.diaryEmpty}</p></div>`;
     // your year in film (wrapped.js), for a year with a few films in it
     if (opts.wrapped && diaryYear !== 'all' && list.length >= 3) h += `<button type="button" class="fx-wbtn" data-wrapped="${esc(diaryYear)}">Your ${esc(diaryYear)} in film →</button>`;
     // a list, or a wall of posters
     const grid = posterOn() && seen()['cfg:dview'] === 'grid';
     if (posterOn()) h += `<div class="fx-years fx-seg fx-dview" role="group">${[['list', t.dvList || 'List'], ['grid', t.dvGrid || 'Posters']].map(([v, l]) => `<button type="button" data-dview="${v}" aria-pressed="${(v === 'grid') === grid}">${l}</button>`).join('')}</div>`;
-    const mf = new Intl.DateTimeFormat(L() === 'fa' ? 'fa-IR-u-ca-persian' : 'en-US', {month: 'long', year: 'numeric'});
-    const dayN = new Intl.DateTimeFormat(L() === 'fa' ? 'fa-IR-u-ca-persian' : 'en-US', {day: 'numeric'});
+    const mf = new Intl.DateTimeFormat('en-US', {month: 'long', year: 'numeric'});
+    const dayN = new Intl.DateTimeFormat('en-US', {day: 'numeric'});
     let month = '';
     h += '<div class="fx-diary">';
     list.forEach(e => {
@@ -983,14 +912,13 @@ function mountFocus(root, D, S, opts) {
         ['account', me.rk === false ? 'Make a recovery key, password, devices' : 'Password, recovery key, where you’re signed in'],
         ['data', 'Backups and downloads'],
       ];
-      const T2 = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
       const curApp = ['light','dark','system'].includes(seen()['cfg:appearance']) ? seen()['cfg:appearance'] : 'light';
       const curMot = ['standard','reduced','system'].includes(seen()['cfg:motion']) ? seen()['cfg:motion'] : 'system';
       return `<header class="fx-head"><div class="fx-hrow"><h1 class="fx-h1">${t.settings}</h1></div></header>${opts.accountUI('summary')}
-        ${opts.theme ? `<label class="fx-field"><span>${T2('Appearance', 'نمایه و رنگ')}</span><select data-cfg="cfg:appearance">${[['light', T2('Light (Warm Paper)', 'روشن (کاغذ گرم)')],['dark', T2('Dark', 'تیره')],['system', T2('Use device settings', 'مطابق سیستم')]].map(([key,title]) => `<option value="${key}"${curApp === key ? ' selected' : ''}>${title}</option>`).join('')}</select></label>` : ''}
-        ${opts.theme && opts.theme.applyMotion ? `<label class="fx-field"><span>${T2('Motion', 'حرکت و انیمیشن')}</span><select data-cfg="cfg:motion">${[['system', T2('Use device settings', 'مطابق سیستم')],['standard', T2('Standard', 'عادی')],['reduced', T2('Reduced', 'کاهش‌یافته')]].map(([key,title]) => `<option value="${key}"${curMot === key ? ' selected' : ''}>${title}</option>`).join('')}</select></label>` : ''}
-        <nav class="st-nav" aria-label="${T2('Settings', 'تنظیمات')}">${rows.map(([k, d]) => `<button type="button" class="st-row${k === 'account' && me.rk === false ? ' st-warn' : ''}" data-sset="${k}"><span><b>${NAMES[k]}</b><small>${esc(d)}</small></span><i aria-hidden="true"></i></button>`).join('')}
-        <a class="st-row" href="/about" data-app><span><b>${T2('About ' + esc(site), 'درباره ' + esc(site))}</b><small>${T2('What the site keeps about you, and credits', 'اطلاعات ذخیره‌شده و منابع سایت')}</small></span><i aria-hidden="true"></i></a></nav>${opts.accountUI('signout')}`;
+        ${opts.theme ? `<label class="fx-field"><span>Appearance</span><select data-cfg="cfg:appearance">${[['light', 'Light (Warm Paper)'],['dark', 'Dark'],['system', 'Use device settings']].map(([key,title]) => `<option value="${key}"${curApp === key ? ' selected' : ''}>${title}</option>`).join('')}</select></label>` : ''}
+        ${opts.theme && opts.theme.applyMotion ? `<label class="fx-field"><span>Motion</span><select data-cfg="cfg:motion">${[['system', 'Use device settings'],['standard', 'Standard'],['reduced', 'Reduced']].map(([key,title]) => `<option value="${key}"${curMot === key ? ' selected' : ''}>${title}</option>`).join('')}</select></label>` : ''}
+        <nav class="st-nav" aria-label="Settings">${rows.map(([k, d]) => `<button type="button" class="st-row${k === 'account' && me.rk === false ? ' st-warn' : ''}" data-sset="${k}"><span><b>${NAMES[k]}</b><small>${esc(d)}</small></span><i aria-hidden="true"></i></button>`).join('')}
+        <a class="st-row" href="/about" data-app><span><b>About ${esc(site)}</b><small>What the site keeps about you, and credits</small></span><i aria-hidden="true"></i></a></nav>${opts.accountUI('signout')}`;
     }
     let h = `<header class="fx-head st-head"><div class="fx-hrow"><button type="button" class="fx-link fx-bk" data-sset-back>${t.settings}</button></div><h1 class="fx-h1">${NAMES[sec]}</h1></header>`;
     if (sec === 'profile') {
@@ -1072,8 +1000,7 @@ function mountFocus(root, D, S, opts) {
         ${opts.letterboxd.friends ? `<label class="fx-field"><span>${t.lbfL}</span><input type="text" data-cfg="cfg:lbf" dir="ltr" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="username, another_one" value="${esc(seen()['cfg:lbf'] || '')}"></label><p class="fx-muted fx-small">${t.lbfP}</p>` : ''}
         <p class="fx-muted fx-small">${ls.at ? esc(t.lbAuto(ago(Date.parse(ls.at)), ls.n ? fa(ls.n) : '')) : t.lbAutoOff}</p></section>`;
     }
-    if (!opts.noLang) h += `<section class="fx-card"><h2>${t.langH}</h2><div class="fx-row"><button type="button" class="fx-btn${lang === 'en' ? ' primary' : ''}" data-lang="en">English</button><button type="button" class="fx-btn${lang === 'fa' ? ' primary' : ''}" data-lang="fa">فارسی</button></div><p class="fx-muted">${t.langNote}</p>${lang === 'fa' && typeof FX_JF !== 'undefined' && FX_JF ? `<div class="fx-field"><span>تقویم</span><div class="fx-row"><button type="button" class="fx-btn${seen()['cfg:cal'] !== 'g' ? ' primary' : ''}" data-cal="j">شمسی</button><button type="button" class="fx-btn${seen()['cfg:cal'] === 'g' ? ' primary' : ''}" data-cal="g">میلادی</button></div></div>` : ''}</section>`;
-    if (opts.settingsExtra) h += opts.settingsExtra(lang);
+    if (opts.settingsExtra) h += opts.settingsExtra('en');
     if (opts.accountUI) {}
     else if (ST.kind === 'cloud') {
       h += `<section class="fx-card"><h2>${t.acctH}</h2><p>${esc(t.acctOn(st.login))} ${st.state === 'err' ? `<span class="fx-bad">${esc(st.msg || '')}</span>` : st.state === 'busy' ? t.syncBusy : st.at ? esc(t.syncAt(ago(st.at))) : ''}</p>
@@ -1106,8 +1033,7 @@ function mountFocus(root, D, S, opts) {
     return h;
   }
   function applyLang() {
-    const lang = L();
-    try { document.documentElement.lang = lang; document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr'; } catch (e) {}
+    try { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; } catch (e) {}
   }
   let viewShown = null, pickShown = false, routing = false;
   function render() {
@@ -1116,14 +1042,14 @@ function mountFocus(root, D, S, opts) {
     if (opts.theme) { opts.theme.apply(seen()['cfg:appearance']); if (opts.theme.applyMotion) opts.theme.applyMotion(seen()['cfg:motion']); }
     if (!valid(view)) view = 'week';
     const xt = (opts.tabs || []).find(x => x.id === view);
-    let html = view === 'settings' && ST ? renderSettings() : view === 'diary' ? renderDiary() : view === 'list' && LS ? renderList() : xt ? xt.view(L()) : renderWeek();
+    let html = view === 'settings' && ST ? renderSettings() : view === 'diary' ? renderDiary() : view === 'list' && LS ? renderList() : xt ? xt.view('en') : renderWeek();
     if (viewShown==='week' && view!=='week') opts.homeLeave?.();
     if (view==='week' && opts.homeExtra) html = opts.homeExtra(html);
     // Log a film from wherever you are.
     if (picker && picker.log && view !== 'diary') html = `<div class="fx-qlog-wrap" data-qlog-bg><section class="fx-card fx-qlog" role="dialog" aria-label="Log a film">${pickerBox()}</section></div>` + html;
     const bd = view === 'week' ? fxBd(seen()) : null, chg = view !== viewShown;
     const top = opts.brand ? opts.brand(view, gear()) : gear(), y0 = window.scrollY;
-    const markup = `<div data-screen="${esc(view)}" class="fx fx-app${posterOn() ? ' fx-hasp' : ''}${bd ? ' fx-withbd' : ''}${chg && viewShown !== null ? ' fx-chan' : ''}" dir="${L() === 'fa' ? 'rtl' : 'ltr'}" lang="${L()}">${bd ? `<div class="fx-hero" style="${fxCropStyle(bd)}" aria-hidden="true"><img alt="" src="${fxTmdbBd(bd.p)}" srcset="${fxTmdbBd(bd.p, 'w780')} 780w, ${fxTmdbBd(bd.p)} 1280w" sizes="100vw" decoding="async"></div>` : ''}${top}${html}${view === 'week' && !opts.homeExtra ? foot() : ''}${tabbar()}</div>`;
+    const markup = `<div data-screen="${esc(view)}" class="fx fx-app${posterOn() ? ' fx-hasp' : ''}${bd ? ' fx-withbd' : ''}${chg && viewShown !== null ? ' fx-chan' : ''}" dir="ltr" lang="en">${bd ? `<div class="fx-hero" style="${fxCropStyle(bd)}" aria-hidden="true"><img alt="" src="${fxTmdbBd(bd.p)}" srcset="${fxTmdbBd(bd.p, 'w780')} 780w, ${fxTmdbBd(bd.p)} 1280w" sizes="100vw" decoding="async"></div>` : ''}${top}${html}${view === 'week' && !opts.homeExtra ? foot() : ''}${tabbar()}</div>`;
     // A sync can land between pointerdown and click. Keep unchanged controls
     // connected (and focused) while replacing the contents of the same view.
     const app = root.firstElementChild;
@@ -1350,12 +1276,11 @@ function mountFocus(root, D, S, opts) {
   function renderSheet(focusSel) {
     if (!sheetEl || !sheet) return;
     if (sheet.pp) {
-      const rtl0 = L() === 'fa', old0 = sheetEl.querySelector('.fx-shbody');
-      fxSheetFill(sheetEl, `<div class="fx-scrim" data-ppclose></div><div class="fx fx-sheet" dir="${rtl0 ? 'rtl' : 'ltr'}" lang="${L()}" role="dialog" aria-modal="true" aria-label="${esc(T().posterH)}"><div class="fx-shbody">${posterGrid()}</div></div>`);
+      fxSheetFill(sheetEl, `<div class="fx-scrim" data-ppclose></div><div class="fx fx-sheet" dir="ltr" lang="en" role="dialog" aria-modal="true" aria-label="${esc(T().posterH)}"><div class="fx-shbody">${posterGrid()}</div></div>`);
       fxSheetIn(sheetEl); document.documentElement.classList.add('fx-lock');
       return;
     }
-    const t = T(), d = sheet.d, isNew = !sheet.ek, rtl = L() === 'fa';
+    const t = T(), d = sheet.d, isNew = !sheet.ek;
     if (sheet.confirmDelete) {
       fxSheetFill(sheetEl, `<div class="fx-scrim" data-scancel></div>
         <div class="fx fx-sheet" role="dialog" aria-modal="true" aria-label="Delete diary entry">
@@ -1372,7 +1297,7 @@ function mountFocus(root, D, S, opts) {
     const have = new Set(d.tg.map(x => x.toLowerCase())), used = usedTags().filter(x => !have.has(x.toLowerCase())).slice(0, 8);
     const sw = (f, label) => `<label class="fx-shline"><span>${label}</span><input type="checkbox" class="fx-sw" role="switch" data-sf="${f}"${d[f] ? ' checked' : ''}></label>`;
     fxSheetFill(sheetEl, `<div class="fx-scrim" data-scancel></div>
-    <div class="fx fx-sheet${posterOn() ? ' fx-hasp' : ''}" dir="${rtl ? 'rtl' : 'ltr'}" lang="${L()}" role="dialog" aria-modal="true" aria-label="${esc(isNew ? t.shNew : t.shEdit)}">
+    <div class="fx fx-sheet${posterOn() ? ' fx-hasp' : ''}" dir="ltr" lang="en" role="dialog" aria-modal="true" aria-label="${esc(isNew ? t.shNew : t.shEdit)}">
       <header class="fx-shh"><button type="button" class="fx-shb${sheet.discard ? ' warn' : ''}" data-scancel>${sheet.discard ? t.shDiscard : t.cancel}</button><span class="fx-sht">${isNew ? t.shNew : t.shEdit}</span><button type="button" class="fx-shb primary" data-ssave>${t.shSave}</button></header>
       <div class="fx-shbody">
         ${sheetFilm()}
@@ -1487,7 +1412,7 @@ function mountFocus(root, D, S, opts) {
       if (b.hasAttribute('data-ssave')) {
         const fresh = !sheet.ek, r = saveSheet(); closeSheet();
         just = fresh ? r.ek : ''; fxOSD(fresh ? t.osdLogged : t.osdSaved);
-        if (view === 'diary' && diaryYear !== 'all') diaryYear = typeof fxJalOn === 'function' && fxJalOn(L(), seen()) ? fxYearOf(r.date, true) : r.date.slice(0, 4);
+        if (view === 'diary' && diaryYear !== 'all') diaryYear = r.date.slice(0, 4);
         flash = r.ek; render(); return;
       }
       readSheetInputs();
@@ -1715,8 +1640,6 @@ function mountFocus(root, D, S, opts) {
     }
     else if (t.hasAttribute('data-settings')) { view = 'settings'; note = {}; picker = null; render(); window.scrollTo(0, 0); return; }
     else if (t.hasAttribute('data-back')) { view = 'week'; note = {}; picker = null; render(); window.scrollTo(0, 0); return; }
-    else if (t.hasAttribute('data-lang')) { S.set('cfg:lang', t.dataset.lang === 'fa' ? 'fa' : 'en'); }
-    else if (t.hasAttribute('data-cal')) { S.set('cfg:cal', t.dataset.cal === 'g' ? 'g' : null); diaryYear = null; render(); }
     else if (t.hasAttribute('data-sync-now')) { ST.syncNow(); }
     else if (t.hasAttribute('data-disconnect')) { ST.disconnect(); note.gh = ['ok', tt.disconnected]; }
     else if (t.hasAttribute('data-dl-data') || t.hasAttribute('data-dl-all')) { fxDownloadAll(D, Store.entries(), seen()); return; }

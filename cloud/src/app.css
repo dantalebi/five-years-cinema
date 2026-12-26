@@ -7,9 +7,9 @@
   --lH:#7A6200; --lA:#0A7480; --lC:#9E3A87; --lP:#BC3B2A; --lF:#3F52BD;
   --ready:#0F7538; --ready-soft:#DCEBDF; --need:#7A5200; --need-soft:#F1E6CC; --dl:#3F52BD; --dl-soft:#E1E5F6;
   --shadow:0 1px 2px rgba(19,32,29,.06), 0 8px 24px rgba(19,32,29,.08);
-  --display:"Archivo", "Vazirmatn", system-ui, sans-serif;
+  --display:"Archivo", system-ui, sans-serif;
   --emoji:"TVC Color Emoji","Noto Emoji";
-  --text:"Archivo", "Vazirmatn", var(--emoji), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
+  --text:"Archivo", var(--emoji), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Apple Color Emoji", "Segoe UI Emoji", sans-serif;
   --ease-cinema:cubic-bezier(.22,.74,.22,1);
   --t-fast:150ms; --t-in:210ms; --t-out:150ms;
   color-scheme:light;

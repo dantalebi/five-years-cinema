@@ -8,7 +8,7 @@ stage = tempfile.TemporaryDirectory(dir=HERE)
 OUT = stage.name + '/'
 
 # One ordered list drives the HTML, the output assets and offline shell.
-scripts = ('config.js', 'i18n.js', 'brand.js', 'store.js', 'posters.js', 'fxcal.js', 'focus.js', 'diary.js', 'fxlb.js', 'play.js', 'statistics.js', 'wrapped.js', 'share.js', 'fxlist.js', 'cloudsync.js', 'content-editor.js', 'nav.js', 'catalog.js', 'atlas.js', 'geography.js', 'programmes.js', 'recommender.js', 'recommendations.js', 'personal.js', 'first-take.js', 'friends.js', 'search.js', 'home.js', 'in-focus.js', 'home-editor.js', 'lists.js', 'popular.js', 'admin.js', 'editorial.js', 'invites.js', 'planmap.js', 'discover.js', 'filmpage.js', 'planner.js', 'avatar.js', 'account.js', 'cloud.js')
+scripts = ('config.js', 'brand.js', 'store.js', 'posters.js', 'fxcal.js', 'focus.js', 'diary.js', 'fxlb.js', 'play.js', 'statistics.js', 'wrapped.js', 'share.js', 'fxlist.js', 'cloudsync.js', 'content-editor.js', 'nav.js', 'catalog.js', 'atlas.js', 'geography.js', 'programmes.js', 'recommender.js', 'recommendations.js', 'personal.js', 'first-take.js', 'friends.js', 'search.js', 'home.js', 'in-focus.js', 'home-editor.js', 'lists.js', 'popular.js', 'admin.js', 'editorial.js', 'invites.js', 'planmap.js', 'discover.js', 'filmpage.js', 'planner.js', 'avatar.js', 'account.js', 'cloud.js')
 for f in (*scripts[1:], 'theme.js', 'app.css', 'focus.css', 'sample-plan.json'):
     shared = SRC + f
     shutil.copy(shared if os.path.isfile(shared) else HERE + 'src/' + f, OUT + f)
@@ -37,18 +37,15 @@ if os.path.exists(HERE + 'catalog/dist/catalog.json'):
 NAME = 'TVC15'
 MOVED_FROM, MOVED_TO = 'film-diary-cdo.pages.dev', 'https://tvc15.pages.dev'
 open(OUT + 'config.js', 'w').write(f'''// The site's name and language.
-const FY_CONFIG = {{siteName: '{NAME}', siteNameFa: '{NAME}', lang: 'en'}};
+const FY_CONFIG = {{siteName: '{NAME}', lang: 'en'}};
 ''' + (f'''// the site moved: the old address sends you to the same page at the new one
 if (location.hostname === '{MOVED_FROM}') location.replace('{MOVED_TO}' + location.pathname + location.search + location.hash);
 ''' if MOVED_TO else ''))
 
 DESC = 'A quieter home for cinema. Keep your personal film diary, explore 14,954 hand-indexed films by movement and era, open tactile editions on The Shelf, and read essays & Guest Picks.'
-CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
-       # connect-src: the offline worker fetches posters and fonts itself, and the worker obeys the policy sent with sw.js
-       "img-src 'self' data: blob: https://image.tmdb.org; connect-src 'self' https://image.tmdb.org https://fonts.googleapis.com https://fonts.gstatic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; frame-ancestors 'none'")
-# Local Archivo and Cormorant Garamond. Vazirmatn for anything written in Persian
-fonts = ('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
-         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&display=swap">')
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; "
+       # connect-src: the offline worker fetches posters itself, and the worker obeys the policy sent with sw.js
+       "img-src 'self' data: blob: https://image.tmdb.org; connect-src 'self' https://image.tmdb.org; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; object-src 'none'; frame-ancestors 'none'")
 BOOT = subprocess.run(['node', '-e', "process.stdout.write(require(process.argv[1]).mark({h: 77, id: 'boot'}))", HERE + 'src/brand.js'], capture_output=True, text=True, check=True).stdout
 # absolute paths throughout: the same page also answers at /u/<name>
 index = f'''<!doctype html>
@@ -78,7 +75,6 @@ index = f'''<!doctype html>
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <title>{NAME}</title>
-{fonts}
 <link rel="stylesheet" href="/app.css">
 <link rel="stylesheet" href="/focus.css">
 </head>

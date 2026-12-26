@@ -35,6 +35,10 @@ const TvTheme = (() => {
   }
   try { preference = localStorage.getItem(key); } catch {}
   try { motionPref = localStorage.getItem(motionKey); } catch {}
+  try { localStorage.removeItem('tvc15:lang'); } catch {}
+  document.documentElement.lang = 'en';
+  document.documentElement.dir = 'ltr';
+  delete document.documentElement.dataset.lang;
   paint();
   paintMotion();
   system.addEventListener('change', paint);

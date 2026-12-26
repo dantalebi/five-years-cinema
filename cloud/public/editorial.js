@@ -1,6 +1,5 @@
 function fxEditorial(CS, redraw, navigate) {
   const {esc, img, norm} = fxCat;
-  const L = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
   const labels = {'guest-picks': 'Guest Picks', 'editors-picks': 'Editor’s Picks', programme: 'Programmes', retrospective: 'Retrospectives', essay: 'Essays'};
   const states = {draft: 'Draft', submitted: 'Submitted', revision: 'Returned for revision', rejected: 'Rejected', published: 'Published', archived: 'Archived'};
   const actions = {publish: 'Publish', unpublish: 'Unpublish', archive: 'Archive', restore: 'Restore draft', return: 'Return for revision', reject: 'Reject', submit: 'Submit for review'};
@@ -37,6 +36,7 @@ function fxEditorial(CS, redraw, navigate) {
   const cover = (item, width) => artwork(item.coverFilm, width);
 
   function resetMetadata() {
+    document.title = site || 'TVC15';
     if (!pageMetadata) return;
     for (const [node, content] of defaults) node.content = content;
     canonical?.remove(); canonical = null; pageMetadata = false;
@@ -107,7 +107,7 @@ function fxEditorial(CS, redraw, navigate) {
         article(result.j.item) + '</div>';
     }
     document.title = ['Editorial', site].filter(Boolean).join(' – ');
-    const scEd = typeof fxSiteContent !== 'undefined' ? fxSiteContent.page('editorial', L('Editorial', 'نوشته‌ها')) : {title: 'Editorial', intro: ''};
+    const scEd = typeof fxSiteContent !== 'undefined' ? fxSiteContent.page('editorial', 'Editorial') : {title: 'Editorial', intro: ''};
     let html = `<div class="ed-wrap"><header class="fx-head"><h1 class="fx-h1">${detail && result?.status === 404 ? 'Editorial feature unavailable' : esc(scEd.title)}</h1>${!detail && scEd.intro ? `<p class="fx-page-intro">${esc(scEd.intro)}</p>` : ''}</header>`;
     if (!detail) html += `<nav class="ed-types" aria-label="Editorial types">${[['', 'All'], ...Object.entries(labels)].map(([key, title]) => `<a href="/editorial${key ? '?type=' + key : ''}"${type === key ? ' aria-current="page"' : ''}>${title}</a>`).join('')}</nav>`;
     if (!result) return html + '<div class="ed-loading" role="status"><p class="fx-muted">Loading editorial…</p></div></div>';
@@ -319,5 +319,5 @@ function fxEditorial(CS, redraw, navigate) {
       return true;
     }};
   return {openPublic, openAdmin: (path, params) => openWorkspace(path, params, false), openGuest: (path, params) => openWorkspace(path, params, true),
-    admin, guest: {...admin, id: 'guest-picks', label: {en: 'Your Guest Picks'}}, public: {id: 'editorial', hidden: true, label: {en: 'Editorial'}, view: publicView, left: resetMetadata}};
+    admin, guest: {...admin, id: 'guest-picks', label: {en: 'Your Guest Picks'}}, public: {id: 'editorial', hidden: true, label: {en: 'Editorial'}, view: publicView, left: () => { page = null; resetMetadata(); }}};
 }

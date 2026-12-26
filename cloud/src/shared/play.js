@@ -1,68 +1,44 @@
 // Games on the public profile, for whoever visits it:
-//  «این یا اون»       a bracket of the owner's favorite films: pick one of two until a champion is left
-//  «امشب چی ببینم؟»   one film from those they rated 3.5★ and up, filtered by length, decade and genre
-//  «هم‌سلیقگی»        how close the visitor's Letterboxd ratings are to the owner's
+//  This or That        a bracket of the owner's favorite films: pick one of two until a champion is left
+//  Tonight             one film from those they rated 3.5★ and up, filtered by length, decade and genre
+//  Taste Match         how close the visitor's Letterboxd ratings are to the owner's
 // It all runs in the visitor's browser. The only things fetched are the owner's friends' public Letterboxd logs,
 // which the site's own GitHub Action keeps on its "letterboxd-feed" branch; an export a visitor picks never leaves the page.
 // fxPlay({data(), lang(), render(), feed, link(game)}) → {view(), click(button), change(element), submit(form), open(game)}
 function fxPlay(ctx) {
   const TX = {
-    en: {
-      intro: 'Three games to play with this diary.',
-      duelT: 'This or That', duelP: n => 'Two of ' + n + '’s favorite films at a time. Keep picking until one is left standing.',
-      nightT: 'What should I watch tonight?', nightP: (n, k) => 'A random pick from the ' + k + ' films ' + n + ' rated 3.5★ or higher.',
-      matchT: 'How close are your tastes?', matchP: n => 'Your Letterboxd ratings vs. ' + n + '’s.', matchMine: n => 'Your ratings vs. ' + n + '’s.',
-      back: '← All games', size: n => n + ' films', start: 'Start', or: 'or', undo: '↶ Undo', again: 'Play again with', share: 'Share', copied: 'Copied',
-      rounds: {32: 'Round of 32', 16: 'Round of 16', 8: 'Quarterfinals', 4: 'Semifinals', 2: 'Final'}, of: (a, b) => a + ' / ' + b,
-      champ: 'Your champion', theirs: (n, s) => n + ' gave it ' + s, unrated: n => n + ' hasn’t rated it', ranking: 'Your ranking', fewDuel: 'There aren’t enough highly rated films with posters yet.',
-      duelShare: (n, c) => 'My winner from ' + n + '’s favorite films: ' + c + ' 🏆',
-      anyLen: 'Any length', short: 'Under 90 min', mid: '90 min–2 hrs', long: 'Over 2 hrs', anyDec: 'Any decade', anyGenre: 'Any genre', inPool: n => n + (n === 1 ? ' film' : ' films'),
-      spin: 'Spin', another: 'Spin again', none: 'Nothing matches. Try loosening a filter.', seenN: (n, k) => n + ' has watched it ' + k + ' times', onLb: 'View on Letterboxd ↗', readMore: 'Read the full entry →',
-      who: 'Your Letterboxd username', withMine: 'Compare with my diary', more: k => '+ ' + k + ' more. Type your username.', compare: 'Compare', friends: n => n + '’s friends', exportH: 'Or compare your full history with your Letterboxd export',
-      exportSteps: 'On letterboxd.com, go to Settings → Data → Export your data, then choose the .zip here. It never leaves your device.', exportPick: 'Choose the export (.zip)', exportOpen: 'Open the export page ↗',
-      notListed: (n, u) => '@' + u + ' isn’t on ' + n + '’s friends list yet. Follow ' + n + ' on Letterboxd and ask to be added, or compare using your export below.',
-      follow: n => 'Not on the list yet? Follow ' + n + ' on Letterboxd ↗', followNote: n => 'then ask ' + n + ' to add you.',
-      notYet: (n) => 'Not ready yet. It’ll show up a few hours after ' + n + ' adds you.', noUser: 'No Letterboxd user by that name.', badFile: 'That isn’t a Letterboxd export.', loading: 'Loading…', failed: 'Couldn’t load that. Try again in a bit.',
-      score: (a, n) => 'You and ' + n + ' are ' + a + '% alike', tooFew: n => 'Not enough films you’ve both rated yet. Log a few more and check back.',
-      basis: (k, m) => 'Based on ' + k + ' films you’ve both seen' + (m === 'rss' ? ' (from your recent Letterboxd logs)' : '') + '.',
-      tiers: [[85, 'Film twins'], [70, 'Very close'], [55, 'On the same wavelength'], [40, 'Some overlap'], [0, 'Worlds apart']],
-      bothLoved: 'Shared favourites', apart: 'Worth arguing about', recs: n => n + ' recommends', recsNote: m => m === 'rss' ? 'Not in your recent logs.' : 'You haven’t seen these yet.',
-      you: 'you', matchShare: (n, a) => n + ' and I are ' + a + '% alike in movies 🎬 What about you?', tryOther: 'Try another username',
-    },
-    fa: {
-      intro: 'سه تا بازی کوچیک با این دفتر.',
-      duelT: 'این یا اون', duelP: n => 'دوتا دوتا بین فیلم‌های محبوب ' + n + ' یکی رو انتخاب کن تا قهرمانت معلوم بشه.',
-      nightT: 'امشب چی ببینم؟', nightP: (n, k) => 'یه فیلم از بین ' + k + ' فیلمی که ' + n + ' بهشون ۳٫۵ ستاره یا بیشتر داده.',
-      matchT: 'سلیقه‌ت چقدر بهش می‌خوره؟', matchP: n => 'امتیازهای لترباکسدت کنار امتیازهای ' + n + '.',
-      back: 'همه‌ی بازی‌ها →', size: n => n + ' فیلم', start: 'شروع', or: 'یا', undo: '↶ یکی برگرد', again: 'دوباره، با', share: 'فرستادن', copied: 'کپی شد',
-      rounds: {32: 'دور ۳۲تایی', 16: 'یک‌هشتم نهایی', 8: 'یک‌چهارم نهایی', 4: 'نیمه‌نهایی', 2: 'فینال'}, of: (a, b) => a + ' از ' + b,
-      champ: 'قهرمانِ تو', theirs: (n, s) => n + ' بهش ' + s + ' داده', unrated: n => n + ' بهش امتیاز نداده', ranking: 'رتبه‌بندی تو', fewDuel: 'هنوز فیلم پرامتیازِ پوستردار کافی نیست.',
-      duelShare: (n, c) => 'قهرمانِ من بین فیلم‌های محبوب ' + n + ': ' + c + ' 🏆',
-      anyLen: 'هر مدتی', short: 'کمتر از ۱٫۵ ساعت', mid: '۱٫۵ تا ۲ ساعت', long: 'بیشتر از ۲ ساعت', anyDec: 'هر دهه‌ای', anyGenre: 'هر ژانری', inPool: n => n + ' فیلم',
-      spin: 'یکی دربیار', another: 'یکی دیگه', none: 'چیزی پیدا نشد؛ یه فیلتر رو بازتر کن.', seenN: (n, k) => n + ' ' + k + ' بار دیدتش', onLb: 'تو لترباکسد ↗', readMore: 'خوندن کامل ←',
-      who: 'یوزرنیم لترباکسدت', withMine: 'مقایسه با دفتر خودم', more: k => '+ ' + k + ' نفر دیگه؛ یوزرنیمت رو بنویس', compare: 'مقایسه کن', friends: n => 'دوستای ' + n, exportH: 'یا مقایسه‌ی کامل با خروجی لترباکسدت',
-      exportSteps: 'توی letterboxd.com: ‏Settings ← Data ← Export your data. بعد فایل zip رو این‌جا انتخاب کن. فایل از دستگاهت بیرون نمی‌ره.', exportPick: 'انتخاب خروجی (.zip)', exportOpen: 'باز کردن صفحه‌ی خروجی ↗',
-      notListed: (n, u) => '@' + u + ' هنوز تو لیست دوستای ' + n + ' نیست. ' + n + ' رو تو لترباکسد فالو کن و بگو اضافه‌ت کنه، یا با خروجی لترباکسدت پایین مقایسه کن.',
-      follow: n => 'هنوز تو لیست نیستی؟ ' + n + ' رو تو لترباکسد فالو کن ↗', followNote: n => 'و بگو اضافه‌ت کنه.',
-      notYet: (n) => 'هنوز آماده نیست: چند ساعت بعد از این‌که ' + n + ' اضافه‌ت کرد، این‌جا میاد.', noUser: 'همچین یوزرنیمی تو لترباکسد نیست.', badFile: 'این خروجی لترباکسد نیست.', loading: 'دارم می‌خونم…', failed: 'الان باز نشد؛ کمی بعد دوباره امتحان کن.',
-      score: (a, n) => 'تو و ' + n + ': ' + a + '٪ هم‌سلیقه', tooFew: n => 'هنوز فیلمی که هر دوتون امتیاز داده باشین کمه. چندتا دیگه تو لترباکسد لاگ کن.',
-      basis: (k, m) => 'بر اساس ' + k + ' فیلمی که هر دو دیدین' + (m === 'rss' ? ' (از لاگ‌های اخیرت تو لترباکسد)' : '') + '.',
-      tiers: [[85, 'دوقلوی سینمایی'], [70, 'خیلی نزدیک'], [55, 'هم‌مسیر'], [40, 'گاهی وقتا'], [0, 'دو دنیای جدا']],
-      bothLoved: 'هر دوتون عاشقش بودین', apart: 'جایی که با هم فرق دارین', recs: n => 'از ' + n + ' برای تو', recsNote: m => m === 'rss' ? 'تو لاگ‌های اخیرت نبود.' : 'تو فیلم‌هایی که دیدی نبود.',
-      you: 'تو', matchShare: (n, a) => 'من و ' + n + ' ' + a + '٪ هم‌سلیقه‌ایم 🎬 تو چی؟', tryOther: 'یه یوزرنیم دیگه',
-    },
+    intro: 'Three games to play with this diary.',
+    duelT: 'This or That', duelP: n => 'Two of ' + n + '’s favorite films at a time. Keep picking until one is left standing.',
+    nightT: 'What should I watch tonight?', nightP: (n, k) => 'A random pick from the ' + k + ' films ' + n + ' rated 3.5★ or higher.',
+    matchT: 'How close are your tastes?', matchP: n => 'Your Letterboxd ratings vs. ' + n + '’s.', matchMine: n => 'Your ratings vs. ' + n + '’s.',
+    back: '← All games', size: n => n + ' films', start: 'Start', or: 'or', undo: '↶ Undo', again: 'Play again with', share: 'Share', copied: 'Copied',
+    rounds: {32: 'Round of 32', 16: 'Round of 16', 8: 'Quarterfinals', 4: 'Semifinals', 2: 'Final'}, of: (a, b) => a + ' / ' + b,
+    champ: 'Your champion', theirs: (n, s) => n + ' gave it ' + s, unrated: n => n + ' hasn’t rated it', ranking: 'Your ranking', fewDuel: 'There aren’t enough highly rated films with posters yet.',
+    duelShare: (n, c) => 'My winner from ' + n + '’s favorite films: ' + c + ' 🏆',
+    anyLen: 'Any length', short: 'Under 90 min', mid: '90 min–2 hrs', long: 'Over 2 hrs', anyDec: 'Any decade', anyGenre: 'Any genre', inPool: n => n + (n === 1 ? ' film' : ' films'),
+    spin: 'Spin', another: 'Spin again', none: 'Nothing matches. Try loosening a filter.', seenN: (n, k) => n + ' has watched it ' + k + ' times', onLb: 'View on Letterboxd ↗', readMore: 'Read the full entry →',
+    who: 'Your Letterboxd username', withMine: 'Compare with my diary', more: k => '+ ' + k + ' more. Type your username.', compare: 'Compare', friends: n => n + '’s friends', exportH: 'Or compare your full history with your Letterboxd export',
+    exportSteps: 'On letterboxd.com, go to Settings → Data → Export your data, then choose the .zip here. It never leaves your device.', exportPick: 'Choose the export (.zip)', exportOpen: 'Open the export page ↗',
+    notListed: (n, u) => '@' + u + ' isn’t on ' + n + '’s friends list yet. Follow ' + n + ' on Letterboxd and ask to be added, or compare using your export below.',
+    follow: n => 'Not on the list yet? Follow ' + n + ' on Letterboxd ↗', followNote: n => 'then ask ' + n + ' to add you.',
+    notYet: (n) => 'Not ready yet. It’ll show up a few hours after ' + n + ' adds you.', noUser: 'No Letterboxd user by that name.', badFile: 'That isn’t a Letterboxd export.', loading: 'Loading…', failed: 'Couldn’t load that. Try again in a bit.',
+    score: (a, n) => 'You and ' + n + ' are ' + a + '% alike', tooFew: n => 'Not enough films you’ve both rated yet. Log a few more and check back.',
+    basis: (k, m) => 'Based on ' + k + ' films you’ve both seen' + (m === 'rss' ? ' (from your recent Letterboxd logs)' : '') + '.',
+    tiers: [[85, 'Film twins'], [70, 'Very close'], [55, 'On the same wavelength'], [40, 'Some overlap'], [0, 'Worlds apart']],
+    bothLoved: 'Shared favourites', apart: 'Worth arguing about', recs: n => n + ' recommends', recsNote: m => m === 'rss' ? 'Not in your recent logs.' : 'You haven’t seen these yet.',
+    you: 'you', matchShare: (n, a) => n + ' and I are ' + a + '% alike in movies 🎬 What about you?', tryOther: 'Try another username',
   };
-  const L = () => ctx.lang() === 'fa' ? 'fa' : 'en', T = () => TX[L()];
+  const T = () => TX;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-  const num = n => Number(n).toLocaleString(L() === 'fa' ? 'fa-IR' : 'en-US');
-  const digits = s => L() === 'fa' ? String(s).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]) : String(s);
+  const num = n => Number(n).toLocaleString('en-US');
+  const digits = s => String(s);
   const okPoster = p => typeof p === 'string' && /^https:\/\/image\.tmdb\.org\/t\/p\/w\d+\/[A-Za-z0-9._-]+$/.test(p);
   const big = p => p.replace(/\/w\d+\//, '/w342/');
-  const hm = m => L() === 'fa' ? digits(m >= 60 ? Math.floor(m / 60) + ' ساعت' + (m % 60 ? ' و ' + (m % 60) + ' دقیقه' : '') : m + ' دقیقه') : (m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm');
+  const hm = m => m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm';
   const stars = r => r ? '★'.repeat(Math.floor(r / 2)) + (r % 2 ? '½' : '') : '';
   const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
   const okUser = u => /^[A-Za-z0-9_]{1,40}$/.test(u || '');
-  const name = () => { const d = ctx.data() || {}; return String(d.name || '').trim() || (L() === 'fa' ? 'صاحب این دفتر' : 'this diary'); };
+  const name = () => { const d = ctx.data() || {}; return String(d.name || '').trim() || 'this diary'; };
   const first = () => name().split(/\s+/)[0];
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
@@ -133,7 +109,7 @@ function fxPlay(ctx) {
       [[2, 2], [4, '3–4'], [8, '5–8'], [16, '9–16'], [32, '17–32']].forEach(([sz, lab]) => { const l = duel.out.filter(o => o[1] === sz).map(o => o[0]); if (l.length) tiers.push([lab, l]); });
       const champTxt = c.t + (c.y ? ' (' + c.y + ')' : '');
       const rank = tiers.slice(0, 4).map(([lab, l]) => `<li><span class="fx-rk">${digits(lab)}</span><span class="fx-rkf">${l.map(f => `<span class="fx-rkp">${posterBox(f, 'fx-rkpos')}<bdi>${esc(f.t)}</bdi></span>`).join('')}</span></li>`).join('');
-      const text = t.duelShare(n, champTxt) + '\n' + tiers.slice(1, 3).map(([lab, l]) => digits(lab) + '. ' + l.map(f => f.t).join('، ')).join('\n');
+      const text = t.duelShare(n, champTxt) + '\n' + tiers.slice(1, 3).map(([lab, l]) => digits(lab) + '. ' + l.map(f => f.t).join(', ')).join('\n');
       return `<div class="fx-champ">${posterBox(c, 'fx-cpos')}<div class="fx-eye">${t.champ}</div><div class="fx-ctitle"><bdi>${esc(c.t)}</bdi> <span class="fx-y">${c.y || ''}</span></div>
         <div class="fx-muted">${c.r ? t.theirs(esc(n), '<span class="fx-mini" dir="ltr">' + stars(c.r) + '</span>') : esc(t.unrated(n))}</div></div>
         <h3 class="fx-gh2">${t.ranking}</h3><ol class="fx-rank">${rank}</ol>
@@ -147,11 +123,11 @@ function fxPlay(ctx) {
       <div class="fx-row fx-center">${duel.hist.length ? `<button type="button" class="fx-link" data-pl="undo">${t.undo}</button>` : ''}</div>`;
   }
 
-  // ---------- «امشب چی ببینم؟» ----------
+  // ---------- Tonight ----------
   const night = {len: '', dec: '', g: '', pick: null, shown: new Set(), spinning: false};
-  const GEN = {28: ['Action', 'اکشن'], 12: ['Adventure', 'ماجرایی'], 16: ['Animation', 'انیمیشن'], 35: ['Comedy', 'کمدی'], 80: ['Crime', 'جنایی'], 99: ['Documentary', 'مستند'],
-    18: ['Drama', 'درام'], 10751: ['Family', 'خانوادگی'], 14: ['Fantasy', 'فانتزی'], 36: ['History', 'تاریخی'], 27: ['Horror', 'وحشت'], 10402: ['Music', 'موسیقی'],
-    9648: ['Mystery', 'معمایی'], 10749: ['Romance', 'عاشقانه'], 878: ['Science Fiction', 'علمی‌تخیلی'], 53: ['Thriller', 'هیجان‌انگیز'], 10752: ['War', 'جنگی'], 37: ['Western', 'وسترن']};
+  const GEN = {28: 'Action', 12: 'Adventure', 16: 'Animation', 35: 'Comedy', 80: 'Crime', 99: 'Documentary',
+    18: 'Drama', 10751: 'Family', 14: 'Fantasy', 36: 'History', 27: 'Horror', 10402: 'Music',
+    9648: 'Mystery', 10749: 'Romance', 878: 'Science Fiction', 53: 'Thriller', 10752: 'War', 37: 'Western'};
   const nightAll = () => films().filter(f => f.r >= 7);
   function nightPool() {
     return nightAll().filter(f => {
@@ -166,12 +142,12 @@ function fxPlay(ctx) {
   function nightView() {
     const t = T(), n = first(), all = nightAll(), pool = nightPool();
     const decs = [...new Set(all.filter(f => f.y).map(f => Math.floor(f.y / 10) * 10))].sort();
-    const gs = Object.keys(GEN).filter(g => all.some(f => f.g.includes(+g))).sort((a, b) => GEN[a][L() === 'fa' ? 1 : 0].localeCompare(GEN[b][L() === 'fa' ? 1 : 0], L()));
+    const gs = Object.keys(GEN).filter(g => all.some(f => f.g.includes(+g))).sort((a, b) => GEN[a].localeCompare(GEN[b], 'en'));
     const lens = [['', t.anyLen], ['s', t.short], ['m', t.mid], ['l', t.long]];
     let h = `<div class="fx-gintro"><h2 class="fx-gh">${t.nightT}</h2><p class="fx-muted">${esc(t.nightP(n, num(all.length)))}</p></div>
       <div class="fx-years fx-seg fx-center" role="group">${lens.map(([v, l]) => `<button type="button" data-pl="len:${v}" aria-pressed="${night.len === v}">${esc(l)}</button>`).join('')}</div>
-      <div class="fx-row fx-center fx-sels"><select data-pl-sel="dec" aria-label="${esc(t.anyDec)}"><option value="">${t.anyDec}</option>${decs.map(d => `<option value="${d}"${+night.dec === d ? ' selected' : ''}>${digits(d)}${L() === 'fa' ? '' : 's'}</option>`).join('')}</select>
-      <select data-pl-sel="g" aria-label="${esc(t.anyGenre)}"><option value="">${t.anyGenre}</option>${gs.map(g => `<option value="${g}"${night.g === g ? ' selected' : ''}>${GEN[g][L() === 'fa' ? 1 : 0]}</option>`).join('')}</select></div>
+      <div class="fx-row fx-center fx-sels"><select data-pl-sel="dec" aria-label="${esc(t.anyDec)}"><option value="">${t.anyDec}</option>${decs.map(d => `<option value="${d}"${+night.dec === d ? ' selected' : ''}>${digits(d)}s</option>`).join('')}</select>
+      <select data-pl-sel="g" aria-label="${esc(t.anyGenre)}"><option value="">${t.anyGenre}</option>${gs.map(g => `<option value="${g}"${night.g === g ? ' selected' : ''}>${GEN[g]}</option>`).join('')}</select></div>
       <div class="fx-eye fx-center">${esc(digits(t.inPool(pool.length)))}</div>`;
     if (night.spinning) return h + `<div class="fx-reel">${posterBox(pool[0] || {t: ''}, 'fx-reelpos')}</div>`;
     const f = night.pick && pool.includes(night.pick) ? night.pick : null;

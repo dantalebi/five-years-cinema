@@ -232,7 +232,7 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
 
 /* Shared roles. Keep the platform sans on functional surfaces. */
 :root{
- --platform:Archivo,Vazirmatn,Arial,sans-serif;
+ --platform:Archivo,Arial,sans-serif;
  --feature:var(--platform);--editorial:"Cormorant Garamond",Georgia,serif;
  --reading:400 1.125rem/1.6 var(--platform);
  --metadata:400 .875rem/1.45 var(--platform);
@@ -497,7 +497,7 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
 }
 #root .fx[data-screen=editorial][dir="ltr"] .fx-h1,
 #root .fx .ed-wrap .fx-h1{
-  font-family:"Cormorant Garamond","Vazirmatn",Georgia,serif;
+  font-family:"Cormorant Garamond",Georgia,serif;
   font-size:clamp(2.6rem,4.8vw,3.8rem);
   line-height:1.02;
   font-weight:500;
@@ -560,7 +560,6 @@ body:has(.fx:is([data-screen=week],[data-screen=home-editor],[data-screen=focus-
   background-repeat:no-repeat;background-position:right 12px center;
   transition:border-color var(--t-fast,150ms) var(--ease-cinema,ease-out);
 }
-html[dir="rtl"] #root .fx select[data-cfg]{background-position:left 12px center}
 #root .fx select[data-cfg]:hover{border-color:var(--muted)}
 #root .fx select[data-cfg]:focus-visible{border-color:var(--osd);outline:2px solid var(--osd);outline-offset:2px}
 
@@ -1312,7 +1311,6 @@ html[dir="rtl"] #root .fx select[data-cfg]{background-position:left 12px center}
   font:400 14px/1.2 var(--text);
   box-shadow:none;
 }
-html[dir="rtl"] #root .fx .dx-q-inline .dx-search-input{padding:0 14px 0 44px}
 #root .fx .dx-q-inline .dx-search-input:focus{border-color:var(--osd);box-shadow:0 0 0 3px color-mix(in srgb,var(--osd) 14%,transparent);outline:none}
 #root .fx .dx-kbd{
   position:absolute;
@@ -1830,65 +1828,5 @@ html[dir="rtl"] #root .fx .dx-q-inline .dx-search-input{padding:0 14px 0 44px}
 .fx-top-btn:hover{border-color:var(--osd);color:var(--osd);transform:translateY(-2px)}
 @media(max-width:760px){.fx-top-btn{bottom:84px;right:16px;width:36px;height:36px}}
 
-/* Bilingual EN | FA Switcher & Full RTL Symmetry */
-#root .fx .cinema-nav .fx-lang-sw,.fx-lang-sw{
-  display:inline-flex;align-items:center;height:32px;min-height:32px;padding:0;margin:0;
-  border:1px solid var(--line);border-radius:4px;overflow:hidden;
-  background:var(--nav-bg);cursor:pointer;direction:ltr;font:600 11.5px/1 var(--text);
-}
-.fx-lang-sw span{display:inline-flex;align-items:center;height:100%;padding:0 9px;color:var(--muted);transition:background var(--t-out,150ms) var(--ease-cinema,ease),color var(--t-out,150ms) var(--ease-cinema,ease)}
-.fx-lang-sw span.on{background:color-mix(in srgb,var(--osd) 13%,transparent);color:var(--osd)}
 .wf-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
-
-html[lang="fa"],html[lang="fa"] body,html[lang="fa"] #root .fx{
-  font-family:'Vazirmatn',system-ui,-apple-system,sans-serif;
-}
-html[lang="fa"] #root .fx .fx-brand svg{direction:ltr}
-html[lang="fa"] #root .fx .hm-kicker,
-html[lang="fa"] #root .fx .hm-canon-kicker,
-html[lang="fa"] #root .fx .hm-bento-kicker,
-html[lang="fa"] #root .fx .hm-tn-kicker,
-html[lang="fa"] #root .fx .dx-door-k,
-html[lang="fa"] #root .fx .dx-era,
-html[lang="fa"] #root .fx .pr-tcopy small,
-html[lang="fa"] #root .fx .nav-mega-col h4,
-html[lang="fa"] #root .fx .nav-mega-ckicker,
-html[lang="fa"] #root .fx .hm-ft-col h4,
-html[lang="fa"] #root .fx .wf-bento small,
-html[lang="fa"] #root .fx label.fx-field > span{
-  letter-spacing:0;
-  text-transform:none;
-}
-html[lang="fa"] #root .fx .hm-hero-title,
-html[lang="fa"] #root .fx .wf-copy h1{
-  font-family:'Vazirmatn',system-ui,sans-serif;
-  font-weight:800;
-  font-size:clamp(32px,3.6vw,48px);
-  line-height:1.22;
-  letter-spacing:-.01em;
-}
-html[lang="fa"] #root .fx .hm-hero-title em,
-html[lang="fa"] #root .fx .wf-copy h1 em{font-style:normal}
-html[lang="fa"] #root .fx .hm-display,
-html[lang="fa"] #root .fx .dx-ft,
-html[lang="fa"] #root .fx .dx-ct,
-html[lang="fa"] #root .fx .dx-fmain b{
-  font-family:var(--display,'Archivo','Vazirmatn',system-ui,sans-serif);
-}
-html[lang="fa"] #root .fx .nav-mega-ctitle,
-html[lang="fa"] #root .fx .hm-canon-title,
-html[lang="fa"] #root .fx .hm-shelf-title strong{
-  font-family:var(--editorial,'Cormorant Garamond',Georgia,serif);
-}
-html[dir="rtl"] .fx-top-btn{right:auto;left:22px}
-@media(max-width:760px){html[dir="rtl"] .fx-top-btn{left:16px}}
-html[dir="rtl"] #root .fx .cinema-nav .fx-brand{margin-left:auto;margin-right:0}
-html[dir="rtl"] #root .fx .primary-nav button[aria-current="page"]{box-shadow:inset 0 -2px 0 var(--osd);border:0;border-radius:0;background:transparent}
-html[dir="rtl"] #root .fx .av-menu{right:auto;left:0}
-html[dir="rtl"] #root .fx .hm-lead header .hm-more:after,
-html[dir="rtl"] #root .fx .hm-reading .hm-more:after{content:"←"}
-@media(max-width:999px){
-  #root .fx.fx-app .cinema-nav .fx-lang-sw{height:30px}
-  #root .fx.fx-app .cinema-nav .fx-lang-sw span{display:inline-flex;padding:0 7px}
-}
 

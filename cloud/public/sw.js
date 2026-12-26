@@ -1,7 +1,7 @@
 // Offline shell: the app's own files come from the cache; posters and fonts are kept once fetched.
 // GitHub and TMDB API calls always go to the network.
-const V = 'fd-5f3d4936956c';
-const SHELL = ["/", "/config.js", "/i18n.js", "/brand.js", "/store.js", "/posters.js", "/fxcal.js", "/focus.js", "/diary.js", "/fxlb.js", "/play.js", "/statistics.js", "/wrapped.js", "/share.js", "/fxlist.js", "/cloudsync.js", "/content-editor.js", "/nav.js", "/catalog.js", "/atlas.js", "/geography.js", "/programmes.js", "/recommender.js", "/recommendations.js", "/personal.js", "/first-take.js", "/friends.js", "/search.js", "/home.js", "/in-focus.js", "/home-editor.js", "/lists.js", "/popular.js", "/admin.js", "/editorial.js", "/invites.js", "/planmap.js", "/discover.js", "/filmpage.js", "/planner.js", "/avatar.js", "/account.js", "/cloud.js", "/theme.js", "/focus.css", "/app.css", "/sample-plan.json", "/manifest.webmanifest", "/icon.svg", "/icon32.png", "/apple-touch-icon.png", "/icon192.png", "/icon512.png", "/maskable512.png", "/fonts/archivo-latin-ext-standard-italic.woff2", "/fonts/archivo-latin-ext-standard-normal.woff2", "/fonts/archivo-latin-standard-italic.woff2", "/fonts/archivo-latin-standard-normal.woff2", "/fonts/cormorant-garamond-latin-ext-wght-normal.woff2", "/fonts/cormorant-garamond-latin-wght-normal.woff2"];
+const V = 'fd-471cfd991cee';
+const SHELL = ["/", "/config.js", "/brand.js", "/store.js", "/posters.js", "/fxcal.js", "/focus.js", "/diary.js", "/fxlb.js", "/play.js", "/statistics.js", "/wrapped.js", "/share.js", "/fxlist.js", "/cloudsync.js", "/content-editor.js", "/nav.js", "/catalog.js", "/atlas.js", "/geography.js", "/programmes.js", "/recommender.js", "/recommendations.js", "/personal.js", "/first-take.js", "/friends.js", "/search.js", "/home.js", "/in-focus.js", "/home-editor.js", "/lists.js", "/popular.js", "/admin.js", "/editorial.js", "/invites.js", "/planmap.js", "/discover.js", "/filmpage.js", "/planner.js", "/avatar.js", "/account.js", "/cloud.js", "/theme.js", "/focus.css", "/app.css", "/sample-plan.json", "/manifest.webmanifest", "/icon.svg", "/icon32.png", "/apple-touch-icon.png", "/icon192.png", "/icon512.png", "/maskable512.png", "/fonts/archivo-latin-ext-standard-italic.woff2", "/fonts/archivo-latin-ext-standard-normal.woff2", "/fonts/archivo-latin-standard-italic.woff2", "/fonts/archivo-latin-standard-normal.woff2", "/fonts/cormorant-garamond-latin-ext-wght-normal.woff2", "/fonts/cormorant-garamond-latin-wght-normal.woff2"];
 // fetch past the browser's HTTP cache, so a new version never stores a file from the previous one
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
@@ -34,8 +34,8 @@ self.addEventListener('fetch', e => {
     e.respondWith(caches.open(V).then(c => c.match(req, {ignoreSearch: true}).then(hit => hit || fetch(req))));
     return;
   }
-  if (u.host === 'image.tmdb.org' || u.host === 'fonts.googleapis.com' || u.host === 'fonts.gstatic.com') {
-    if (req.mode === 'cors' && u.host === 'image.tmdb.org') return;
+  if (u.host === 'image.tmdb.org') {
+    if (req.mode === 'cors') return;
     e.respondWith(caches.open('fx-media').then(async c => {
       const hit = await c.match(req);
       if (hit) return hit;

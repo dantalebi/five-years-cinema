@@ -1,8 +1,8 @@
 // Read model for Stats, the owner's profile and export. No network or storage writes.
 // The caller decides whether this private projection may be included in a public profile.
 function fxDiarySnapshot(D, seen, posterUrl) {
-  const F = D.F, FA = D.faDir || {}, lang = fxLang(seen);
-  const dir = i => lang === 'fa' ? F[i][2].split(', ').map(d => FA[d] || d).join('، ') : F[i][2];
+  const F = D.F;
+  const dir = i => F[i][2];
   const ovp = k => fxTmdbImg(seen['ps:' + k]);
   const pos = k => ovp(k) || (posterUrl ? posterUrl(k) || '' : '');
   const film = (i, day) => ({t: F[i][0], y: F[i][1], d: dir(i), m: F[i][3] || 0, p: pos(F[i][8]), l: F[i][5] || '', tm: F[i][16] || 0, w: day || ''});
@@ -34,15 +34,15 @@ function fxShare(D, seen, posterUrl) {
   return JSON.stringify(fxProfileData(D, seen, posterUrl));
 }
 function fxProfileData(D, seen, posterUrl) {
-  const F = D.F, FA = D.faDir || {}, lang = fxLang(seen);
-  const dir = i => lang === 'fa' ? F[i][2].split(', ').map(d => FA[d] || d).join('، ') : F[i][2];
+  const F = D.F;
+  const dir = i => F[i][2];
   const ovp = k => fxTmdbImg(seen['ps:' + k]);
   const pos = k => ovp(k) || (posterUrl ? posterUrl(k) || '' : '');
   const KEYIDX = fxKeyIdx(D);
   const ch = /^https:\/\/[^\s"<>]+$/.test(seen['cfg:channel'] || '') ? seen['cfg:channel'] : '';
   const okU = u => /^https:\/\/[^\s"<>]+$/.test(u || '') ? u : '';
   const links = {lb: /^[A-Za-z0-9_]{1,40}$/.test(seen['cfg:lb'] || '') ? seen['cfg:lb'] : '', tg: ch, sp: okU(seen['cfg:sp']), ig: okU(seen['cfg:ig']), web: okU(seen['cfg:web'])};
-  const out = {v: 2, lang, name: String(seen['cfg:name'] || '').slice(0, 60), ch, links, now: {films: []}, diary: []};
+  const out = {v: 2, lang: 'en', name: String(seen['cfg:name'] || '').slice(0, 60), ch, links, now: {films: []}, diary: []};
   ['bio', 'pron', 'loc'].forEach(k => { const v = String(seen['cfg:' + k] || '').trim().slice(0, k === 'bio' ? 300 : 60); if (v) out[k] = v; });
   const lbf = fxFriends(seen['cfg:lbf']); if (lbf.length) out.lbf = lbf;
   const bd = fxBd(seen);

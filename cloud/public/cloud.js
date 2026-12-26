@@ -15,8 +15,8 @@
   const S = {all: () => Store.data, set: (k, v) => Store.set(k, v)};
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
   const fresh = () => { if (PF) { PF.stop(); PF = null; } FX = null; const r = root.cloneNode(false); root.replaceWith(r); root = r; };
-  const lang = () => typeof fxLocale !== 'undefined' ? fxLocale.get() : 'en';
-  const num = n => lang() === 'fa' ? Number(n).toLocaleString('fa-IR') : Number(n).toLocaleString('en-US');
+  const lang = () => 'en';
+  const num = n => Number(n).toLocaleString('en-US');
   const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
   const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
   if (typeof fxTune !== 'undefined' && !window.fxFetch0) {
@@ -27,12 +27,11 @@
   Posters.setProxy('/api/tmdb');
   // a poster the catalog already knows needs no search
   if (typeof fxCat !== 'undefined') Posters.setResolver((t, y) => { if (!fxCat.get()) return ''; const f = fxCat.find({t: String(t || ''), y: +y || 0}); return f && f.p || ''; });
-  CloudSync.setLang(() => lang());
   Posters.setChosen(k => Store.data['ps:' + k] || '');
 
   const GT = {
     en: {
-      site: C.siteName || 'Film Diary', tag: 'Log the films you see. Find the next one in a friend’s favourites or a programme of your own.', langL: 'فارسی',
+      site: C.siteName || 'Film Diary', tag: 'Log the films you see. Find the next one in a friend’s favourites or a programme of your own.',
       about: 'Named after “TVC 15,” David Bowie’s song about a television set that swallows people whole.',
       signin: 'Log in', signup: 'Create an account', user: 'Username', userPh: 'Letters, numbers and underscores', pass: 'Password', passNew: 'Password (at least 8 characters)', name: 'Your name', namePh: 'Shown on your profile', code: 'Invite code',
       pub: 'Public profile · Anyone can read my diary and reviews. Members can follow me.', go: 'Log in', make: 'Create account', working: 'One moment…', short: 'Your password needs at least 8 characters.',
@@ -45,24 +44,11 @@
       moving: n => 'Moving ' + n + ' entries…', moved: 'Everything’s here.', badMove: 'That file isn’t from the old site.', signOut: 'Sign out', hi: u => 'Signed in as @' + u,
       followers: n => n + (n === 1 ? ' follower' : ' followers'), following: n => n + ' following', follow: 'Follow', unfollow: 'Following', join: 'Log in to follow', mine: 'Go to my diary',
     },
-    fa: {
-      site: C.siteNameFa || 'TVC15', tag: 'دفترچه تماشا، آرشیو دست‌چین‌شده و نوشته‌های سینمایی.', langL: 'English',
-      signin: 'ورود', signup: 'ساخت حساب', user: 'نام کاربری', userPh: 'حروف انگلیسی، عدد و _', pass: 'رمز عبور', passNew: 'رمز عبور (حداقل ۸ نویسه)', name: 'نام شما', namePh: 'نمایش در پروفایل', code: 'کد دعوت',
-      pub: 'پروفایل عمومی (دیگران می‌توانند دفترچه تماشای شما را ببینند و فالوتان کنند)', go: 'ورود', make: 'ساخت حساب', working: 'لطفاً صبر کنید…', short: 'رمز عبور باید حداقل ۸ نویسه باشد.',
-      privacy: 'هنگام عضویت یک کلید بازیابی دریافت می‌کنید. آن را جای امنی نگه دارید.',
-      h1: 'فهرست خودتان را بسازید', p1: 'فیلم‌ها را جستجو و اضافه کنید تا برنامه‌ی هفتگی خودتان را داشته باشید.', b1: 'شروع فهرست',
-      h2: 'شروع با واچ‌لیست لترباکسد', p2: 'از letterboxd.com خروجی بگیرید (Settings → Data → Export your data) و watchlist.csv را بارگذاری کنید. کل تاریخچه (فایل zip) را می‌توانید بعداً از تنظیمات وارد کنید.', b2: 'بارگذاری فایل csv',
-      h4: 'از نسخه قدیمی می‌آیید؟', p4: 'در نسخه قدیمی از تنظیمات → پشتیبان فایل خروجی را دانلود و اینجا انتخاب کنید.', b4: 'انتخاب فایل',
-      per: 'فیلم در هفته', importing: (d, n) => 'تطبیق فیلم‌ها با TMDB… ' + d + ' از ' + n, bad: 'این فایل شبیه خروجی لترباکسد نیست.', nodates: 'این فایل تاریخ تماشا ندارد؛ برای تاریخچه فایل zip را از تنظیمات وارد کنید.',
-      moving: n => 'در حال انتقال ' + n + ' مورد…', moved: 'همه چیز منتقل شد.', badMove: 'این فایل متعلق به نسخه قدیمی نیست.', signOut: 'خروج', hi: u => 'وارد شده با @' + u,
-      followers: n => n + ' دنبال‌کننده', following: n => n + ' دنبال‌شونده', follow: 'فالو', unfollow: 'فالو شده', join: 'برای فالو وارد شوید', mine: 'رفتن به دفترچه من',
-    },
   };
-  const T = () => GT[lang() === 'fa' ? 'fa' : 'en'];
+  const T = () => GT.en;
   const shell = (inner, extra) => {
-    const L = lang(), dir = L === 'fa' ? 'rtl' : 'ltr';
-    document.documentElement.lang = L; document.documentElement.dir = dir;
-    root.innerHTML = `<div class="fx fx-onb ${extra || ''}" dir="${dir}" lang="${L}">${inner}</div>`;
+    document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr';
+    root.innerHTML = `<div class="fx fx-onb ${extra || ''}" dir="ltr" lang="en">${inner}</div>`;
   };
 
   // ================= signed out =================
@@ -75,49 +61,47 @@
       const r = await CloudSync.config(); cfg = r.ok ? r.j : {verification:true,mail:false};
     }
     if (authMode === 'welcome' && (cfg.verification || cfg.club)) {
-      const L = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
       shell(`<main class="welcome-flagship">
-        <div class="wf-top">${FX_BRAND.word({h:22})}${typeof fxLocale !== 'undefined' ? fxLocale.switcherHtml() : ''}</div>
+        <div class="wf-top">${FX_BRAND.word({h:22})}</div>
         <section class="wf-hero">
           <div class="wf-copy">
-            <h1>${L('A quieter home for <em>cinema.</em>', 'خانه‌ای آرام‌تر برای <em>سینما.</em>')}</h1>
-            <p>${L('Keep your personal film diary, explore 14,954 hand-indexed films by movement and era, open tactile box-set editions on The Shelf, and read essays &amp; Guest Picks.', 'دفترچه تماشای خودتان را نگه دارید، در آرشیو ۱۴٬۹۵۴ فیلمی بر اساس جریان‌ها و دوره‌ها پرسه بزنید، نسخه‌های کلکسیونی «قفسه» را ورق بزنید و جستارها و گزیده مهمان را بخوانید.')}</p>
+            <h1>A quieter home for <em>cinema.</em></h1>
+            <p>Keep your personal film diary, explore 14,954 hand-indexed films by movement and era, open tactile box-set editions on The Shelf, and read essays &amp; Guest Picks.</p>
             <div class="welcome-actions">
-              <button class="fx-btn primary" data-amode="up">${L('Join TVC15', 'عضویت در TVC15')}</button>
-              <button class="fx-btn" data-amode="in">${L('Log in', 'ورود')}</button>
+              <button class="fx-btn primary" data-amode="up">Join TVC15</button>
+              <button class="fx-btn" data-amode="in">Log in</button>
             </div>
             <div class="wf-nums">
-              <div><b>${L('14,954', '۱۴٬۹۵۴')}</b><span>${L('Curated films', 'فیلم فهرست‌شده')}</span></div>
-              <div><b>${L('61', '۶۱')}</b><span>${L('Movements &amp; waves', 'جریان و موج سینمایی')}</span></div>
-              <div><b>${L('153', '۱۵۳')}</b><span>${L('National cinemas', 'سینمای ملی')}</span></div>
+              <div><b>14,954</b><span>Curated films</span></div>
+              <div><b>61</b><span>Movements &amp; waves</span></div>
+              <div><b>153</b><span>National cinemas</span></div>
             </div>
           </div>
           <div class="wf-art">${FX_BRAND.mark({h:180,id:'welcome'})}</div>
         </section>
-        <section class="wf-bento" aria-label="${L('What is inside TVC15', 'درون TVC15')}">
+        <section class="wf-bento" aria-label="What is inside TVC15">
           <article>
-            <small>${L('The Shelf', 'قفسه')}</small>
-            <h2>${L('Tactile box-set editions', 'چیدمان‌های کلکسیونی')}</h2>
-            <p>${L('Browse curated ten-film programmes as physical spines with programme notes and custom artwork.', 'مجموعه‌های ده فیلمه را مثل نسخه‌های فیزیکی ورق بزنید و یادداشت اختصاصی هر فیلم را بخوانید.')}</p>
+            <small>The Shelf</small>
+            <h2>Tactile box-set editions</h2>
+            <p>Browse curated ten-film programmes as physical spines with programme notes and custom artwork.</p>
           </article>
           <article>
-            <small>${L('Diary &amp; Stats', 'دفترچه و کارنامه تماشا')}</small>
-            <h2>${L('Track your cinema history', 'نقشه‌ی سینمایی خودتان را ببینید')}</h2>
-            <p>${L('Every film you log (or import from Letterboxd) maps your progress across 61 movements, 8 eras, and 153 countries.', 'با هر فیلمی که ثبت یا از لترباکسد وارد می‌کنید، کارنامه تماشای شما روی ۶۱ جریان و ۱۵۳ کشور به‌روز می‌شود.')}</p>
+            <small>Diary &amp; Stats</small>
+            <h2>Track your cinema history</h2>
+            <p>Every film you log (or import from Letterboxd) maps your progress across 61 movements, 8 eras, and 153 countries.</p>
           </article>
           <article>
-            <small>${L('Editorial &amp; Friends', 'نوشته‌ها و دوستان')}</small>
-            <h2>${L('Guest Picks &amp; quiet following', 'گزیده مهمان و فید آرام دوستان')}</h2>
-            <p>${L('Read invited essays and Guest Picks under each contributor’s name, and quietly follow friends’ diaries.', 'جستارها و گزیده مهمان نویسنده‌ها و سینمادوست‌ها را بخوانید و بی‌هیاهو دفترچه تماشای دوستانتان را دنبال کنید.')}</p>
+            <small>Editorial &amp; Friends</small>
+            <h2>Guest Picks &amp; quiet following</h2>
+            <p>Read invited essays and Guest Picks under each contributor’s name, and quietly follow friends’ diaries.</p>
           </article>
         </section>
         <footer class="wf-foot">
-          <a class="fx-link" href="/editorial">${L('Read Editorial →', 'خواندن نوشته‌ها ←')}</a>
-          <a class="fx-link" href="/about">${L('Help and about', 'راهنما و درباره ما')}</a>
+          <a class="fx-link" href="/editorial">Read Editorial →</a>
+          <a class="fx-link" href="/about">Help and about</a>
         </footer>
       </main>`, 'welcome');
       root.addEventListener('click', e => {
-        if (e.target.closest('[data-lang-toggle]')) { if (typeof fxLocale !== 'undefined') fxLocale.toggle(); authScreen(); return; }
         const mode = e.target.closest('[data-amode]')?.dataset.amode;
         if (mode) { authMode = mode; authScreen(); }
       });
@@ -609,11 +593,10 @@
   const ADMIN = typeof fxAdmin === 'function' ? fxAdmin(CloudSync, {redraw: () => FX && FX.render()}) : null;
   const ED = fxEditorial(CloudSync, () => redrawAll(), url => FX ? fxNav.open(url) : location.assign(url));
   // the top of each main screen: the wordmark, which takes you home
-  const brandBar = (corner = null) => {
-    const L = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
-    return `<div class="fx-topbar${corner === null ? '' : ' cinema-nav'}"><a class="fx-brand" href="/" aria-label="${esc(C.siteName || 'TVC15')}, ${L('home', 'پیش‌خوان')}">${FX_BRAND.word({h: 18})}</a>
-    ${corner === null ? '' : `<nav aria-label="${L('Quick actions', 'دسترسی سریع')}">${typeof fxLocale !== 'undefined' ? fxLocale.switcherHtml() : ''}<button type="button" data-find-film aria-label="${L('Search films and directors', 'جستجوی فیلم و فیلم‌ساز')}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><span>${L('Search', 'جستجو')}</span></button><button type="button" data-qlog aria-label="${L('Log a film', 'ثبت تماشا')}"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></svg><span>${L('Log film', 'ثبت تماشا')}</span></button></nav>${corner}`}</div>`;
-  };
+  const brandBar = (corner = null) => `<div class="fx-topbar${corner === null ? '' : ' cinema-nav'}"><a class="fx-brand" href="/" aria-label="${esc(C.siteName || 'TVC15')}, home">${FX_BRAND.word({h: 18})}</a>
+    ${corner === null ? '' : `<nav aria-label="Quick actions"><button type="button" data-find-film aria-label="Search films and directors"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><span>Search</span></button><button type="button" data-qlog aria-label="Log a film"><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></svg><span>Log film</span></button></nav>${corner}`}</div>`;
+  const SELF_TITLED = new Set(['film', 'director', 'editorial', 'profile', 'shelf']);
+  const syncTitle = v => { if (!SELF_TITLED.has(v)) document.title = C.siteName || 'TVC15'; };
   // ---- addresses: each screen has one (nav.js), so Back steps through the app and any screen can be reloaded or shared ----
   const VIEWS = {'/plan/new': 'build', '/about': 'about', '/admin': 'admin', '/invite': 'invite', '/week': 'week', '/diary': 'diary', '/stats': 'stats', '/settings': 'settings', '/plan': 'plan', '/list': 'list'};
   const pathOf = v => v === 'content-editor' ? '/admin/content' : v === 'channel-editor' ? '/admin/editorial/channel' : v === 'focus-editor' ? '/admin/editorial/in-focus' : v === 'home-editor' ? '/admin/editorial/home' : v === 'profile' ? PV.url() : v === 'week' && HM ? '/' : v === 'settings' ? '/settings' + (FX && FX.section() ? '/' + FX.section() : '') : v === 'build' ? '/plan/new' : v === 'friends' ? (FR ? FR.path() : '/activity') : v === 'discover' && DX ? DX.url() : v === 'popular' && POP ? POP.url() : v === 'film' && FP ? FP.url() : v === 'director' && FP ? FP.dirUrl() : '/' + v;
@@ -625,6 +608,7 @@
     left(){
       shelfGeneration++;
       closeShelf?.();closeShelf=null;
+      document.title = C.siteName || 'TVC15';
     }
   };
   async function showShelf(slug,how){
@@ -702,7 +686,7 @@
     if (AC) AC.closeMenu();
     Recommendations.clearUndo();
     FX.go(v);
-    if (v !== 'film' && v !== 'director' && v !== 'editorial') document.title = C.siteName || 'TVC15';
+    syncTitle(v);
     // Back and a reload return to the same place; anything else starts at the top
     if (how === 'pop' || how === 'init') fxNav.restore(fxNav.savedY()); else fxNav.top();
   }
@@ -757,7 +741,6 @@
   // links to the app's own screens stay inside the app (a new tab, with ⌘ or Ctrl, still works)
   document.addEventListener('click', e => {
     if (!FX || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    if (e.target.closest('[data-lang-toggle]')) { e.preventDefault(); if (typeof fxLocale !== 'undefined') fxLocale.toggle(); return; }
     if (e.target.closest('[data-find-film]')) { fxSearch(); return; }
     const megaItem = e.target.closest && e.target.closest('.nav-item.has-mega');
     if (megaItem && (e.target.closest('.nav-mega a') || e.target.closest('button[data-nav]'))) {
@@ -808,16 +791,10 @@
   }
   // Stats: the profile's Letterboxd-style stats, built from your own diary on this device (even with the diary hidden from your profile)
   const statsKeep = {};
-  const diaryNav = on => {
-    const L = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
-    return `<nav class="fx-years fx-seg fx-dseg" aria-label="${L('Diary', 'دفترچه تماشا')}">${[['diary', L('Diary', 'دفترچه تماشا')], ['stats', L('Stats', 'کارنامه تماشا')]].map(([v, l]) => `<button type="button" data-nav="${v}" aria-pressed="${on === v}">${l}</button>`).join('')}</nav>`;
-  };
+  const diaryNav = on => `<nav class="fx-years fx-seg fx-dseg" aria-label="Diary">${[['diary', 'Diary'], ['stats', 'Stats']].map(([v, l]) => `<button type="button" data-nav="${v}" aria-pressed="${on === v}">${l}</button>`).join('')}</nav>`;
   const STATS = {
-    id: 'stats', hidden: true, label: {en: 'Stats', fa: 'کارنامه تماشا'},
-    view: () => {
-      const L = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
-      return `<header class="fx-head"><div class="fx-hrow"><h1 class="fx-h1">${L('Stats', 'کارنامه تماشا')}</h1></div>${diaryNav('stats')}</header><div class="fx-statsroot"></div>`;
-    },
+    id: 'stats', hidden: true, label: {en: 'Stats'},
+    view: () => `<header class="fx-head"><div class="fx-hrow"><h1 class="fx-h1">Stats</h1></div>${diaryNav('stats')}</header><div class="fx-statsroot"></div>`,
     after(el) {
       const box = el.querySelector('.fx-statsroot'); if (!box || typeof fxProfile !== 'function' || !FX) return;
       let data;
@@ -828,7 +805,7 @@
         return;
       }
       if (!(data.diary || []).length && !(data.seen || []).length) { box.innerHTML = '<div class="fx-blank"><p class="fx-muted"><strong>Your viewing patterns will take shape here.</strong>Log a few films using + Log film in the top bar to see your directors, decades, countries, and annual highlights.</p></div>'; return; }
-      fxProfile(box, 'me', '', {data, only: 'stats', keep: statsKeep, lang: () => typeof fxLocale !== 'undefined' ? fxLocale.get() : 'en', filmHref: fxNav.film, dirHref: fxNav.director});
+      fxProfile(box, 'me', '', {data, only: 'stats', keep: statsKeep, lang: () => 'en', filmHref: fxNav.film, dirHref: fxNav.director});
     },
     click: b => !!b.closest('.fx-statsroot'),
   };
@@ -860,7 +837,6 @@
   }
   async function start() {
     fresh();
-    if (typeof fxLocale !== 'undefined') fxLocale.syncFromStore();
     kind = Store.data['cfg:plan'];
     let D;
     try { D = await planData(); } catch (e) { kind = ''; Store.set('cfg:plan', null); onboard(); return; }
@@ -901,7 +877,7 @@
         return true;
       },
       afterDelete: view => { if (view === 'profile' && location.hash) fxNav.replace(location.pathname); },
-      theme: TvTheme, topButton: AC ? on => AC.corner(on) : null, brand: (v, corner) => brandBar(corner), homeLabel: HM ? 'Home' : '', homeExtra: HM ? week => mounting ? '' : HM.html(week) : null, weekFold: HM ? 4 : 0, profileMore: true, onView: v => fxNav.note(pathOf(v)), onSettings: x => fxNav.note('/settings' + (x ? '/' + x : ''), x ? {fromIdx: 1} : {}),
+      theme: TvTheme, topButton: AC ? on => AC.corner(on) : null, brand: (v, corner) => brandBar(corner), homeLabel: HM ? 'Home' : '', homeExtra: HM ? week => mounting ? '' : HM.html(week) : null, weekFold: HM ? 4 : 0, profileMore: true, onView: v => { fxNav.note(pathOf(v)); syncTitle(v); }, onSettings: x => fxNav.note('/settings' + (x ? '/' + x : ''), x ? {fromIdx: 1} : {}),
       // a section's back link: to the list it was opened from, or to Settings when it was opened some other way
       settingsBack: () => { if (fxNav.state().fromIdx) history.back(); else fxNav.open('/settings', 'replace'); }, modal: {open: fxNav.modal, close: fxNav.unmodal}});
     const logTo = (t, y, md) => FX && FX.logFilm(t, y, md);
@@ -919,7 +895,6 @@
     mounting=false;
     route(location.pathname + location.search, 'init');
     if (typeof fxSiteContent !== 'undefined') fxSiteContent.load(() => FX && FX.render());
-    if (typeof fxLocale !== 'undefined') fxLocale.onChange(() => { if (FX) FX.renderNow(); else authScreen(); });
     root.addEventListener('input', e => { if (FR) FR.input(e.target); if (LISTS) LISTS.input(e.target); if (SCE && FX && FX.view() === 'content-editor') SCE.input(e.target); });
     root.addEventListener('change', e => { if (LISTS && e.target.matches && e.target.matches('input[type=checkbox][data-ls-f]')) LISTS.input(e.target); });
     root.addEventListener('submit', e => { const f = e.target.closest('form'); if (f && LISTS && LISTS.submit(f)) e.preventDefault(); });
@@ -1081,8 +1056,8 @@
     const me = CloudSync.me(), own = !!inApp && !!me && me.username === name;
     let meta = null, mine = null, pmore = false, pblock = false, pnote = '', PF = null;
     const rer = () => PF && PF.render();
-    const metaHtml = L => {
-      const t = GT[L === 'fa' ? 'fa' : 'en'], fa = n => L === 'fa' ? Number(n).toLocaleString('fa-IR') : String(n);
+    const metaHtml = () => {
+      const t = GT.en, fa = n => String(n);
       const note = own && privNote() ? `<p class="pf-priv"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none"/></svg><span>${esc(privNote())} <a href="/settings/privacy">Privacy settings</a></span></p>` : '';
       const edit = '<a class="fx-btn" href="/settings/profile">Edit profile</a>' +
         (own ? '<button type="button" class="fx-btn" data-first-take>First Take</button>' : '');
@@ -1130,7 +1105,7 @@
       seenMine: f => !!mine && mine.has(+f.tm > 0 ? 'tm' + f.tm : norm(String(f.t || '').replace(/\s*\(\d{4}\)\s*$/, '')) + '|' + (+f.y || 0)),
       wlMine: f => !!(FR && FR.wl && FR.wl.has(f)),
       avatar: d => typeof fxAvatar === 'function' ? fxAvatar(name, d.name, d.av, 'xl') : '',
-      lang: () => typeof fxLocale !== 'undefined' ? fxLocale.get() : 'en',
+      lang: () => 'en',
       // their lists, as a tab of the profile
       extraTabs: LISTS ? [{id: 'lists', label: 'Lists', view: () => LISTS.profileTab(name, !!me && me.username === name)}] : [],
       headerExtra: metaHtml,

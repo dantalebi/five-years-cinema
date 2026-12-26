@@ -71,7 +71,7 @@ body:has(.fx-app > .dx-bd){overflow-x:clip}
 .cinema-nav nav [data-qlog] svg{width:14px;height:14px;stroke-linecap:round}
 @media(max-width:700px){
  .fx.fx-app > .fx-topbar.cinema-nav{gap:6px}
- .cinema-nav nav button:not(.fx-lang-sw) span{display:none}
+ .cinema-nav nav button span{display:none}
 }
 .fx[dir=ltr] .primary-nav button{display:flex;align-items:center;flex-direction:column;gap:4px;justify-content:center;font-size:clamp(10px,2.9vw,12px);font-stretch:100%;letter-spacing:0;padding:6px 0;line-height:1.25;min-width:0;min-height:36px}
 .primary-nav svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
