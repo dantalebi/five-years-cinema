@@ -32,7 +32,7 @@ function fxFriendsTab(CS) {
   const okPoster = p => typeof p === 'string' && /^https:\/\/image\.tmdb\.org\/t\/p\/w\d+\/[A-Za-z0-9._-]+$/.test(p);
   const okUser = u => /^[a-z0-9_]{3,24}$/.test(u || '');
   const okId = id => /^[a-z0-9-]{1,120}$/i.test(id || '');
-  const stars = r => r ? '★'.repeat(Math.floor(r / 2)) + (r % 2 ? '½' : '') : '';
+  const stars = r => { const n = Math.max(0, Math.min(10, Math.round(+r || 0))); return n ? '★'.repeat(Math.floor(n / 2)) + (n % 2 ? '½' : '') : ''; };
   const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const bare = t => String(t || '').replace(/\s*\(\d{4}\)\s*$/, '');
   let feedKind = 'All', publicLists = [], refreshTimer;
@@ -102,9 +102,9 @@ function fxFriendsTab(CS) {
   function notes() {
     if (!inbox) return [];
     const mine = myEntries(), out = [];
-    inbox.re.forEach(r => { if (r[6] !== me) out.push({kind: r[3], id: r[0], owner: me, eid: r[2], text: r[4], at: r[5], u: r[6], n: r[7], a: r[9], film: (mine[r[2]] || {}).t || bare(r[8])}); });
-    inbox.thr.forEach(r => out.push({kind: 'r', id: r[0], owner: r[1], eid: r[2], text: r[4], at: r[5], u: r[6], n: r[7], a: r[9], film: bare(r[8])}));
-    inbox.fol.forEach(([u, n, at, back, a]) => out.push({kind: 'f', u, n, at, back, a}));
+    inbox.re.forEach(r => { if (r[6] !== me && okUser(r[6])) out.push({kind: r[3], id: r[0], owner: me, eid: r[2], text: r[4], at: r[5], u: r[6], n: r[7], a: r[9], film: (mine[r[2]] || {}).t || bare(r[8])}); });
+    inbox.thr.forEach(r => { if (okUser(r[6]) && okUser(r[1])) out.push({kind: 'r', id: r[0], owner: r[1], eid: r[2], text: r[4], at: r[5], u: r[6], n: r[7], a: r[9], film: bare(r[8])}); });
+    inbox.fol.forEach(([u, n, at, back, a]) => { if (okUser(u)) out.push({kind: 'f', u, n, at, back, a}); });
     return out.sort((a, b) => b.at - a.at);
   }
   const seenAt = () => +S()['cfg:inboxAt'] || 0;
@@ -112,19 +112,20 @@ function fxFriendsTab(CS) {
 
   // thread: just the people and the comments, with the reply box open (under a notification)
   function reactBar(owner, eid, e, ix, self, thread) {
+    if (!okUser(owner)) return '';
     const k = owner + '/' + eid, o = ix[k] || {h: [], s: [], w: [], c: []};
     const mineK = kind => o[kind].some(x => x.u === me);
-    const btn = (kind, label, n, pressed) => `<button type="button" class="fx-rxb rx-${kind}" data-rx="${kind}" data-o="${owner}" data-e="${esc(eid)}" aria-pressed="${!!pressed}" aria-label="${esc(label)}" title="${esc(label)}"${busyKeys.has(k + kind) ? ' disabled' : ''}><i aria-hidden="true"></i><span>${label}</span>${n ? `<b>${n}</b>` : ''}</button>`;
+    const btn = (kind, label, n, pressed) => `<button type="button" class="fx-rxb rx-${kind}" data-rx="${kind}" data-o="${esc(owner)}" data-e="${esc(eid)}" aria-pressed="${!!pressed}" aria-label="${esc(label)}" title="${esc(label)}"${busyKeys.has(k + kind) ? ' disabled' : ''}><i aria-hidden="true"></i><span>${label}</span>${n ? `<b>${n}</b>` : ''}</button>`;
     let h = thread ? '' : '<div class="fx-rx">';
     if (!self && !thread) {
       h += btn('h', T.heart, o.h.length, mineK('h')) + btn('s', T.seen, o.s.length, mineK('s'));
       if (e) h += btn('w', T.want, o.w.length, wlHas(e));
     }
-    if (!thread) h += `<button type="button" class="fx-rxb rx-c" data-rc="${owner}/${esc(eid)}" aria-expanded="${openC.has(k)}" aria-label="${esc(T.comment)}" title="${esc(T.comment)}"><i aria-hidden="true"></i><span>${T.comment}</span>${o.c.length ? `<b>${o.c.length}</b>` : ''}</button></div>`;
+    if (!thread) h += `<button type="button" class="fx-rxb rx-c" data-rc="${esc(owner)}/${esc(eid)}" aria-expanded="${openC.has(k)}" aria-label="${esc(T.comment)}" title="${esc(T.comment)}"><i aria-hidden="true"></i><span>${T.comment}</span>${o.c.length ? `<b>${o.c.length}</b>` : ''}</button></div>`;
     const who = ['h', 's', 'w'].filter(kd => o[kd].length).map(kd => `<span class="rx-${kd}"><i aria-hidden="true"></i> ${o[kd].map(x => `<bdi>${esc(x.u === me ? T.you : x.n || '@' + x.u)}</bdi>`).join(', ')}</span>`);
     if (who.length) h += `<div class="fx-rwho">${who.join('')}</div>`;
-    if (o.c.length) h += `<ul class="fx-cm">${o.c.map(c => `<li><a class="fx-who" href="/u/${c.u}">${av(c.u, c.n, c.a)}<b dir="auto">${esc(c.u === me ? T.you : c.n || '@' + c.u)}</b></a> <span dir="auto">${esc(c.text)}</span> <span class="fx-cmt">${esc(ago(c.at))}</span>${c.u === me || owner === me ? ` <button type="button" class="fx-link fx-cmdel" data-rcdel="${c.id}" aria-label="${esc(T.del)}">×</button>` : ''}</li>`).join('')}</ul>`;
-    if (thread || openC.has(k)) h += `<form class="fx-cform" data-rcf="${owner}/${esc(eid)}"><input type="text" name="c" maxlength="500" dir="auto" autocomplete="off" placeholder="${esc(T.cPh)}" aria-label="${esc(T.comment)}"><button type="submit" class="fx-btn primary">${T.send}</button></form>`;
+    if (o.c.length) h += `<ul class="fx-cm">${o.c.filter(c => okUser(c.u)).map(c => `<li><a class="fx-who" href="/u/${esc(c.u)}">${av(c.u, c.n, c.a)}<b dir="auto">${esc(c.u === me ? T.you : c.n || '@' + c.u)}</b></a> <span dir="auto">${esc(c.text)}</span> <span class="fx-cmt">${esc(ago(c.at))}</span>${c.u === me || owner === me ? ` <button type="button" class="fx-link fx-cmdel" data-rcdel="${esc(c.id)}" aria-label="${esc(T.del)}">×</button>` : ''}</li>`).join('')}</ul>`;
+    if (thread || openC.has(k)) h += `<form class="fx-cform" data-rcf="${esc(owner)}/${esc(eid)}"><input type="text" name="c" maxlength="500" dir="auto" autocomplete="off" placeholder="${esc(T.cPh)}" aria-label="${esc(T.comment)}"><button type="submit" class="fx-btn primary">${T.send}</button></form>`;
     return h;
   }
   // a film's own page on the site (filmpage.js), from whatever the entry knows about it
@@ -156,9 +157,9 @@ function fxFriendsTab(CS) {
           <a class="fx-at" href="/u/${esc(l.u)}/list/${esc(l.slug)}" dir="auto">${esc(l.title)}</a>
           <span class="fx-muted">Updated a list · ${l.films} ${l.films===1?'film':'films'}</span></div></li>`;
       }
-      const href = '/u/' + e.u + (okId(e.id) ? '#' + e.id : '');
+      const href = '/u/' + esc(e.u) + (okId(e.id) ? '#' + esc(e.id) : '');
       return `<li class="fx-actv">${posterBox(e)}<div class="fx-ab">
-        <div class="fx-aw"><a class="fx-who" href="/u/${e.u}">${av(e.u, e.n, e.a)}<b dir="auto">${esc(e.n || '@' + e.u)}</b></a> <a class="fx-awhen" href="${href}">${esc(when(e.w))}</a></div>
+        <div class="fx-aw"><a class="fx-who" href="/u/${esc(e.u)}">${av(e.u, e.n, e.a)}<b dir="auto">${esc(e.n || '@' + e.u)}</b></a> <a class="fx-awhen" href="${href}">${esc(when(e.w))}</a></div>
         ${filmLink(e, 'fx-at')}
         ${e.r || e.h || e.rw ? `${okId(e.id) ? `<a class="fx-fm fx-aent" href="${href}">` : '<div class="fx-fm">'}<span class="fx-mini" dir="ltr">${stars(+e.r)}</span>${e.h ? '<i class="fx-ico lk"></i>' : ''}${e.rw ? '<i class="fx-ico rw"></i>' : ''}${okId(e.id) ? '</a>' : '</div>'}` : ''}
         ${e.rx ? `<a class="fx-arx" href="${href}" dir="auto">${esc(e.rx)}${String(e.rx).length >= 280 ? '…' : ''}</a>` : e.rv && e.sp ? `<a class="fx-arx fx-muted" href="${href}">${T.spoil}</a>` : ''}
@@ -170,17 +171,17 @@ function fxFriendsTab(CS) {
     if (!list.length) return `<div class="fx-blank"><p class="fx-muted">${T.nNone}</p></div>`;
     const following = new Set((people || []).filter(p => p.following).map(p => p.username));
     return `<ul class="fx-notes">${list.slice(0, nShown).map(x => {
-      const who = `<a class="fx-who" href="/u/${x.u}">${av(x.u, x.n, x.a)}<b dir="auto">${esc(x.n || '@' + x.u)}</b></a>`;
+      const who = `<a class="fx-who" href="/u/${esc(x.u)}">${av(x.u, x.n, x.a)}<b dir="auto">${esc(x.n || '@' + x.u)}</b></a>`;
       if (x.kind === 'f') {
         const back = x.back || following.has(x.u);
-        return `<li class="fx-note-i nf${x.at > before ? ' fresh' : ''}"><i class="fx-nico" aria-hidden="true"></i><div class="fx-nb"><p>${T.did.f(who)} <span class="fx-cmt">${esc(ago(x.at))}</span></p></div>${back ? '' : `<button type="button" class="fx-btn primary" data-fr-follow="${x.u}" aria-pressed="false">${T.followBack}</button>`}</li>`;
+        return `<li class="fx-note-i nf${x.at > before ? ' fresh' : ''}"><i class="fx-nico" aria-hidden="true"></i><div class="fx-nb"><p>${T.did.f(who)} <span class="fx-cmt">${esc(ago(x.at))}</span></p></div>${back ? '' : `<button type="button" class="fx-btn primary" data-fr-follow="${esc(x.u)}" aria-pressed="false">${T.followBack}</button>`}</li>`;
       }
-      const k = x.owner + '/' + x.eid, href = '/u/' + x.owner + (okId(x.eid) ? '#' + x.eid : '');
+      const k = x.owner + '/' + x.eid, href = '/u/' + esc(x.owner) + (okId(x.eid) ? '#' + esc(x.eid) : '');
       const film = `<a class="fx-nfilm" href="${href}"><bdi>${esc(x.film || T.aFilm)}</bdi></a>`;
       const line = T.did[x.kind](who, film);
       const thread = openN.has(x.id) ? `<div class="fx-nthread">${reactBar(x.owner, x.eid, null, ix, true, true)}</div>` : '';
-      return `<li class="fx-note-i n${x.kind}${x.at > before ? ' fresh' : ''}"><i class="fx-nico" aria-hidden="true"></i><div class="fx-nb"><p>${line} <span class="fx-cmt">${esc(ago(x.at))}</span></p>
-        ${x.text ? `<p class="fx-nq" dir="auto">${esc(x.text)}</p>` : ''}${(x.kind === 'c' || x.kind === 'r') && !openN.has(x.id) ? `<button type="button" class="fx-link" data-rn="${x.id}">${T.reply}</button>` : ''}${thread}</div></li>`;
+      return `<li class="fx-note-i n${esc(x.kind)}${x.at > before ? ' fresh' : ''}"><i class="fx-nico" aria-hidden="true"></i><div class="fx-nb"><p>${line} <span class="fx-cmt">${esc(ago(x.at))}</span></p>
+        ${x.text ? `<p class="fx-nq" dir="auto">${esc(x.text)}</p>` : ''}${(x.kind === 'c' || x.kind === 'r') && !openN.has(x.id) ? `<button type="button" class="fx-link" data-rn="${esc(x.id)}">${T.reply}</button>` : ''}${thread}</div></li>`;
     }).join('')}</ul>${list.length > nShown ? `<div class="fx-row fx-center"><button type="button" class="fx-link" data-n-more>${T.more}</button></div>` : ''}`;
   }
   function wlHtml() {
@@ -199,8 +200,8 @@ function fxFriendsTab(CS) {
       ${list.length ? `<ul class="fx-people pp-grid">${list.map(p => {
         const meta = [p.loc, p.films ? `${p.films} ${p.films === 1 ? 'film' : 'films'}` : ''].filter(Boolean).join(' · ');
         const favs = Array.isArray(p.fav) && p.fav.length ? `<div class="pp-favs"><span>Favorites</span> ${p.fav.map(t => `<em>${esc(t)}</em>`).join(', ')}</div>` : '';
-        return `<li class="pp-item"><div class="pp-top">${av(p.username, p.name, p.av, 'm')}<a href="/u/${p.username}" class="fx-pn" data-app><b dir="auto">${esc(p.name || p.username)}</b><span dir="ltr">@${p.username}</span>${p.follower ? `<span class="fx-badge">${T.followsYou}</span>` : ''}</a>
-          <button type="button" class="fx-btn${p.following ? '' : ' primary'}" data-fr-follow="${p.username}" aria-pressed="${!!p.following}">${p.following ? T.following : T.follow}</button></div>
+        return `<li class="pp-item"><div class="pp-top">${av(p.username, p.name, p.av, 'm')}<a href="/u/${esc(p.username)}" class="fx-pn" data-app><b dir="auto">${esc(p.name || p.username)}</b><span dir="ltr">@${esc(p.username)}</span>${p.follower ? `<span class="fx-badge">${T.followsYou}</span>` : ''}</a>
+          <button type="button" class="fx-btn${p.following ? '' : ' primary'}" data-fr-follow="${esc(p.username)}" aria-pressed="${!!p.following}">${p.following ? T.following : T.follow}</button></div>
           ${p.bio ? `<p class="pp-bio" dir="auto">${esc(p.bio)}</p>` : ''}
           ${meta ? `<div class="pp-meta">${esc(meta)}</div>` : ''}${favs}</li>`;
       }).join('')}</ul>` : '<p class="fx-muted">No members match that search.</p>'}`;

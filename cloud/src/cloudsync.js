@@ -250,9 +250,7 @@ const CloudSync = (() => {
     guestPicks: (method, path = '', change) => api(method, '/guest-picks' + path, change),
     // invite links: yours, a new one, taking one back; who a link is from
     invites: {mine: () => api('GET', '/invites'), make: () => api('POST', '/invites', {}), revoke: c => api('DELETE', '/invites/' + c), who: c => api('GET', '/invite/' + c)},
-    // what's new on the site (the owner writes it)
-    discuss: (path, change) => api(change ? 'POST' : 'GET', '/discuss' + path, change),
-    news: () => api('GET', '/news'), newsPost: o => api('POST', '/admin/news', o), newsDelete: id => api('DELETE', '/admin/news/' + id),
+    exportData: () => api('GET', '/export'),
     config: () => api('GET', '/config'), setLang: f => { langFn = f; },
   };
 })();

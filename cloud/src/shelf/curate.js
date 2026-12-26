@@ -110,12 +110,12 @@ function fields(focus){
       <div class="pair">${selectField('Binding','front',['Curated','Default'],e.front)}
       <label>Back<select id="rear" data-setting="back"></select></label></div>
       <div class="pair">
-      <label>Spine<input type="color" data-setting="ink" value="${e.ink}"></label>
-      <label>Lettering<input type="color" data-setting="paper" value="${e.paper}"></label>
+      <label>Spine<input type="color" data-setting="ink" value="${/^#[0-9a-fA-F]{6}$/.test(e.ink)?e.ink:'#171d1b'}"></label>
+      <label>Lettering<input type="color" data-setting="paper" value="${/^#[0-9a-fA-F]{6}$/.test(e.paper)?e.paper:'#f4f2e9'}"></label>
       ${selectField('Spine type','type',['Book','Condensed','Wide','Italic'],e.type)}
       ${selectField('Finish','stock',['Cloth','Gloss','Matte','Satin'],e.stock)}
-      ${slider('Thickness','thick',80,136,e.thick*1000)}
-      ${slider('Width','ratio',610,747,e.ratio*1000)}</div>
+      ${slider('Thickness','thick',80,136,Number(e.thick)*1000||100)}
+      ${slider('Width','ratio',610,747,Number(e.ratio)*1000||670)}</div>
       ${e.poster?`<details><summary>Frame the cover</summary>${slider('Zoom','zoom',100,150,e.zoom)}<div class="pair">${slider('Horizontal','x',0,100,e.x)}${slider('Vertical','y',0,100,e.y)}</div></details>`:''}
       <button id="restore">Restore default</button>
       ${level==='local'?'<button id="inherit">Use shared jacket</button>':''}

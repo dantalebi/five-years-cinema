@@ -4,7 +4,7 @@ function fxHome(o) {
   const U = fxCat, esc = U.esc;
   const L = (en, fa) => typeof fxLocale !== 'undefined' ? fxLocale.t(en, fa) : en;
   const FR = o.FR || null;
-  const stars = r => r ? '★'.repeat(Math.floor(r / 2)) + (r % 2 ? '½' : '') : '';
+  const stars = r => { const n = Math.max(0, Math.min(10, Math.round(+r || 0))); return n ? '★'.repeat(Math.floor(n / 2)) + (n % 2 ? '½' : '') : ''; };
   const okPoster = p => typeof p === 'string' && /^https:\/\/image\.tmdb\.org\/t\/p\/w\d+\/[A-Za-z0-9._-]+$/.test(p);
   const small = p => p.replace(/\/w\d+\//, '/w154/');
   const today = Personal.localDay;
@@ -44,7 +44,7 @@ function fxHome(o) {
       const href = filmHref(e), title = U.bare(String(e.t));
       return `<li><a class="hm-fpos" href="${esc(href)}" data-app aria-hidden="true" tabindex="-1">${okPoster(e.p) ? `<img src="${esc(small(e.p))}" alt="" loading="lazy">` : ''}</a>`
         + `<div class="hm-fb"><div class="hm-fw"><a href="/u/${esc(e.u)}">${av(e)}<b dir="auto">${esc(e.n || '@' + e.u)}</b></a>${e.id ? `<a class="hm-fwhen" href="/u/${esc(e.u)}#${esc(e.id)}">${esc(ago(e.w))}</a>` : `<span>${esc(ago(e.w))}</span>`}</div>`
-        + `<a class="hm-ft" href="${esc(href)}" data-app dir="auto">${esc(title)}${e.y ? ` <span>${e.y}</span>` : ''}</a>`
+        + `<a class="hm-ft" href="${esc(href)}" data-app dir="auto">${esc(title)}${e.y ? ` <span>${esc(e.y)}</span>` : ''}</a>`
         + (() => { const m = `${e.r ? `<span class="fp-st">${stars(e.r)}</span>` : ''}${e.h ? '<i class="fx-ico lk" title="Liked"></i>' : ''}${e.rw ? '<i class="fx-ico rw" title="Rewatch"></i>' : ''}${e.rv ? '<i class="fx-ico rv" title="Review"></i>' : ''}`;
           return m && e.id ? `<a class="hm-fm" href="/u/${esc(e.u)}#${esc(e.id)}" aria-label="${esc((e.n || '@' + e.u) + '’s entry')}">${m}</a>` : `<div class="hm-fm">${m}</div>`; })() + (e.rx && !e.sp && e.id ? `<a class="hm-excerpt" dir="auto" href="/u/${esc(e.u)}#${esc(e.id)}">${esc(e.rx)}</a>` : '') + `</div></li>`;
     }).join('')}</ul>`);

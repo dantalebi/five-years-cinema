@@ -2,6 +2,7 @@ import {DatabaseSync} from 'node:sqlite';
 
 export function testDatabase(filename = ':memory:') {
   const sql = new DatabaseSync(filename);
+  sql.exec('PRAGMA foreign_keys = ON');
   class Statement {
     constructor(query) { this.query = query; this.args = []; }
     bind(...args) { this.args = args; return this; }

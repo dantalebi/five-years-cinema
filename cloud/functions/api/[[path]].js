@@ -8,9 +8,9 @@
 // Settings (Pages → Settings → Variables): TMDB_TOKEN (secret), SIGNUP_CODE (optional invite code, until the owner sets
 // one on Your site), PEPPER (optional secret), OWNER (the owner's username).
 
-import {discussionSchema, discussionWipe, discussions} from '../../lib/discuss.js';
-import {roomSchema, roomWipe, roomRoutes} from '../../lib/rooms.js';
-import {clubSchema, clubWipe, clubRoutes} from '../../lib/clubs.js';
+import {discussionSchema, discussionWipe} from '../../lib/discuss.js';
+import {roomSchema, roomWipe} from '../../lib/rooms.js';
+import {clubSchema, clubWipe} from '../../lib/clubs.js';
 import {editorialSchema, editorialRoutes} from '../../lib/editorial.js';
 
 const SCHEMA = [
@@ -27,6 +27,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS kv_seq ON kv(uid, seq)`,
   `CREATE TABLE IF NOT EXISTS plans (uid INTEGER PRIMARY KEY, plan TEXT NOT NULL, updated INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS profiles (uid INTEGER PRIMARY KEY, public INTEGER NOT NULL DEFAULT 1, payload TEXT, recent TEXT, updated INTEGER NOT NULL DEFAULT 0)`,
+  `CREATE INDEX IF NOT EXISTS profiles_pub_upd ON profiles(public, updated)`,
   `CREATE TABLE IF NOT EXISTS follows (a INTEGER NOT NULL, b INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (a, b))`,
   `CREATE INDEX IF NOT EXISTS follows_b ON follows(b)`,
   `CREATE TABLE IF NOT EXISTS hits (key TEXT PRIMARY KEY, n INTEGER NOT NULL, since INTEGER NOT NULL)`,
@@ -35,6 +36,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS reacts (id INTEGER PRIMARY KEY, owner INTEGER NOT NULL, eid TEXT NOT NULL, uid INTEGER NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL DEFAULT '', ft TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS reacts_owner ON reacts(owner, at)`,
   `CREATE INDEX IF NOT EXISTS reacts_uid ON reacts(uid)`,
+  `CREATE INDEX IF NOT EXISTS reacts_kind_at ON reacts(kind, at)`,
+  `CREATE INDEX IF NOT EXISTS reacts_thread ON reacts(owner, eid, kind, uid, at)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS reacts_one ON reacts(owner, eid, uid, kind) WHERE kind != 'c'`,
   // a blocks b: no follows either way, no reactions on a's entries, neither appears to the other
   `CREATE TABLE IF NOT EXISTS blocks (a INTEGER NOT NULL, b INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (a, b))`,
@@ -44,7 +47,8 @@ const SCHEMA = [
   // lists of films: public ones are on the owner's profile and anyone with the link can read them; films is JSON
   // invites: a link a member (or the owner) makes for someone to join with; used once, good for two weeks
   `CREATE TABLE IF NOT EXISTS invites (code TEXT PRIMARY KEY, uid INTEGER NOT NULL, created INTEGER NOT NULL, expires INTEGER NOT NULL, uses INTEGER NOT NULL DEFAULT 0, max INTEGER NOT NULL DEFAULT 1, revoked INTEGER NOT NULL DEFAULT 0, used_by INTEGER NOT NULL DEFAULT 0)`,
-  // news: posts the owner writes for everyone (What's new, on Home)
+  `CREATE INDEX IF NOT EXISTS invites_uid_created ON invites(uid, created)`,
+  // news: posts the owner writes for everyone (retired from API; table kept intact)
   `CREATE TABLE IF NOT EXISTS news (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, at INTEGER NOT NULL)`,
   // the site's own settings, set by its owner on Your site: who can join, the invite code, members' invites, a contact
   `CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL)`,
@@ -58,15 +62,23 @@ const SCHEMA = [
   // the same, for each kind of request (its route), so a slowdown shows what it was
   `CREATE TABLE IF NOT EXISTS hroutes (hour INTEGER NOT NULL, route TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, errs INTEGER NOT NULL DEFAULT 0, slow INTEGER NOT NULL DEFAULT 0, ms INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (hour, route))`,
   `CREATE TABLE IF NOT EXISTS errors (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, method TEXT NOT NULL, path TEXT NOT NULL, status INTEGER NOT NULL, code TEXT NOT NULL, msg TEXT NOT NULL DEFAULT '')`,
-  // each public profile's film indexes (films: the lines a film's page and Popular read; fmeta: title, year, poster),
+  `CREATE INDEX IF NOT EXISTS errors_at ON errors(at)`,
+  // each public profile's film indexes (films: the lines Popular reads; fmeta: title, year, poster; pf_v1: backfill marker),
   // one row each, apart from the profile itself: a big diary and watchlist would make one row too big for D1 (2 MB)
   `CREATE TABLE IF NOT EXISTS pindex (uid INTEGER NOT NULL, k TEXT NOT NULL, v TEXT, PRIMARY KEY (uid, k))`,
+  // indexed per-film table for O(log N) lookups on /api/film (replaces full pindex scans)
+  `CREATE TABLE IF NOT EXISTS profile_films (uid INTEGER NOT NULL, k TEXT NOT NULL, row_idx INTEGER NOT NULL, r INTEGER NOT NULL DEFAULT 0, h INTEGER NOT NULL DEFAULT 0, w TEXT NOT NULL DEFAULT '', eid TEXT NOT NULL DEFAULT '', rw INTEGER NOT NULL DEFAULT 0, kind TEXT NOT NULL DEFAULT 'D', sp INTEGER NOT NULL DEFAULT 0, rx TEXT NOT NULL DEFAULT '', PRIMARY KEY (uid, k, row_idx))`,
+  `CREATE INDEX IF NOT EXISTS profile_films_k ON profile_films(k, uid)`,
+  `CREATE INDEX IF NOT EXISTS profile_films_uid ON profile_films(uid)`,
   `CREATE TABLE IF NOT EXISTS lists (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, slug TEXT NOT NULL, name TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', pub INTEGER NOT NULL DEFAULT 1, ranked INTEGER NOT NULL DEFAULT 0, films TEXT NOT NULL DEFAULT '[]', n INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, updated INTEGER NOT NULL, UNIQUE (uid, slug))`,
+  `CREATE INDEX IF NOT EXISTS lists_uid_pub_upd ON lists(uid, pub, updated)`,
+  `CREATE INDEX IF NOT EXISTS room_votes_pick ON room_votes(pick)`,
 ];
 // columns added after the first release (each is added once; on later starts the database says it's already there)
 // users.av: when the profile picture last changed (0: none), so its address changes with it and can be cached for good
 const COLUMNS = [`ALTER TABLE sessions ADD COLUMN ua TEXT NOT NULL DEFAULT ''`, `ALTER TABLE users ADD COLUMN rk TEXT NOT NULL DEFAULT ''`, `ALTER TABLE users ADD COLUMN av INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE profiles ADD COLUMN films TEXT`, `ALTER TABLE profiles ADD COLUMN fmeta TEXT`,
+  `ALTER TABLE profiles ADD COLUMN summary TEXT`,
   // users.banned: when the owner suspended the account (0: never); users.invited_by: who brought them in
   `ALTER TABLE users ADD COLUMN banned INTEGER NOT NULL DEFAULT 0`, `ALTER TABLE users ADD COLUMN invited_by INTEGER NOT NULL DEFAULT 0`,
   // users.email: a confirmed address for password resets (optional; '' for none)
@@ -142,10 +154,15 @@ const sessionCookie = (token, maxAge) => `fd_s=${token}; Path=/; HttpOnly; Secur
 // that without the browser asking first); PUT and DELETE can't be sent cross-site without asking anyway.
 function sameSite(req) {
   if (req.method === 'GET' || req.method === 'HEAD') return true;
-  if (req.headers.get('sec-fetch-site') === 'cross-site') return false;
+  const sfs = req.headers.get('sec-fetch-site');
+  if (sfs && sfs !== 'same-origin' && sfs !== 'none') return false;
   if (req.method === 'POST' && !/^application\/json(?:\s*;|$)/i.test(req.headers.get('content-type') || '')) return false;
+  const expected = new URL(req.url).origin;
   const o = req.headers.get('origin');
-  return !o || o === new URL(req.url).origin;
+  if (o) return o === expected;
+  const ref = req.headers.get('referer');
+  if (ref) { try { return new URL(ref).origin === expected; } catch { return false; } }
+  return true;
 }
 async function body(req, max) {
   // The protocol caps UTF-16 length. Bound the bytes before buffering, too.
@@ -181,16 +198,32 @@ function memLimited(key, max, windowMs) {
   if (!c || now - c.since > windowMs) { if (MEM.size > 5000) MEM.clear(); c = {n: 0, since: now}; MEM.set(key, c); }
   return ++c.n > max;
 }
-// at most `max` hits per window, per key (an address, a username)
+// at most `max` hits per window, per key (an address, a username); periodically prune expired rows so `hits` stays bounded
+let hitsPruneCount = 0;
 async function limited(db, key, max, windowMs) {
   const now = Date.now(), cut = now - windowMs;
   const r = await db.prepare(`INSERT INTO hits (key, n, since) VALUES (?, 1, ?) ON CONFLICT(key) DO UPDATE SET
       n = CASE WHEN hits.since < ? THEN 1 ELSE hits.n + 1 END, since = CASE WHEN hits.since < ? THEN ? ELSE hits.since END RETURNING n`).bind(key, now, cut, cut, now).first();
+  if (++hitsPruneCount >= 200) {
+    hitsPruneCount = 0;
+    await db.prepare('DELETE FROM hits WHERE since < ?').bind(now - 2 * DAY).run().catch(() => {});
+  }
   return r && r.n > max;
 }
 // who's asking. For the many small lookups the app makes (TMDB, Letterboxd), the answer is kept half a minute in this
 // server instance, so a big import's thousands of lookups don't each read the database
 const WHO = new Map();
+function evictWho(uid, keepHash = '') {
+  for (const [h, c] of WHO) {
+    if (c && c.u && c.u.id === uid && (!keepHash || h !== keepHash)) WHO.delete(h);
+  }
+}
+function evictWhoHash(h) { if (h) WHO.delete(h); }
+function evictWhoPrefix(uid, prefix) {
+  for (const [h, c] of WHO) {
+    if (c && c.u && c.u.id === uid && h.startsWith(prefix)) WHO.delete(h);
+  }
+}
 async function who(req, env, light) {
   const t = cookie(req, 'fd_s');
   if (!t || t.length > 100) return null;
@@ -383,6 +416,7 @@ on('POST', '/api/login', async (req, env) => {
 on('POST', '/api/logout', async (req, env, u) => {
   const b = await body(req, 200);
   await env.DB.prepare(b.all ? 'DELETE FROM sessions WHERE uid = ?' : 'DELETE FROM sessions WHERE h = ?').bind(b.all ? u.id : u.h).run();
+  if (b.all) evictWho(u.id); else evictWhoHash(u.h);
   return json({ok: true}, 200, {'set-cookie': sessionCookie('', 0)});
 }, {auth: true});
 on('GET', '/api/me', async (req, env, u) => {
@@ -397,9 +431,13 @@ on('GET', '/api/sessions', async (req, env, u) => {
 }, {auth: true});
 on('POST', '/api/sessions/end', async (req, env, u) => {
   const b = await body(req, 200);
-  if (b.others) await env.DB.prepare('DELETE FROM sessions WHERE uid = ? AND h != ?').bind(u.id, u.h).run();
-  else if (/^[0-9a-f]{16}$/.test(String(b.id || ''))) await env.DB.prepare('DELETE FROM sessions WHERE uid = ? AND substr(h, 1, 16) = ? AND h != ?').bind(u.id, b.id, u.h).run();
-  else return fail('bad', 400);
+  if (b.others) {
+    await env.DB.prepare('DELETE FROM sessions WHERE uid = ? AND h != ?').bind(u.id, u.h).run();
+    evictWho(u.id, u.h);
+  } else if (/^[0-9a-f]{16}$/.test(String(b.id || ''))) {
+    await env.DB.prepare('DELETE FROM sessions WHERE uid = ? AND substr(h, 1, 16) = ? AND h != ?').bind(u.id, b.id, u.h).run();
+    evictWhoPrefix(u.id, String(b.id));
+  } else return fail('bad', 400);
   return json({ok: true});
 }, {auth: true});
 // a new recovery key (the old one stops working); asks for the password first
@@ -420,7 +458,8 @@ async function rotatePassword(env, uid, pw, update, keepSession = '') {
     env.DB.prepare('DELETE FROM sessions WHERE uid = ? AND h != ? AND EXISTS (SELECT 1 FROM users WHERE id = ? AND pw = ?)').bind(uid, keepSession, uid, pw),
     env.DB.prepare('DELETE FROM tokens WHERE uid = ? AND EXISTS (SELECT 1 FROM users WHERE id = ? AND pw = ?)').bind(uid, uid, pw),
   ]);
-  return updated.results.length === 1;
+  if (updated.results.length === 1) { evictWho(uid, keepSession); return true; }
+  return false;
 }
 // forgot your password: username + recovery key + a new password. Every device is signed out; a new key replaces the used one.
 on('POST', '/api/recover', async (req, env) => {
@@ -530,15 +569,101 @@ on('POST', '/api/password', async (req, env, u) => {
   if (!await rotatePassword(env, u.id, pw, update, u.h)) return fail('wrong', 401);
   return json({ok: true});
 }, {auth: true});
-// everything an account has, gone at once
-const wipe = (env, id) => env.DB.batch([...discussionWipe, ...roomWipe, ...clubWipe, 'DELETE FROM kv WHERE uid = ?', 'DELETE FROM plans WHERE uid = ?', 'DELETE FROM profiles WHERE uid = ?', 'DELETE FROM sessions WHERE uid = ?',
-  'DELETE FROM follows WHERE a = ?', 'DELETE FROM follows WHERE b = ?', 'DELETE FROM reacts WHERE uid = ?', 'DELETE FROM reacts WHERE owner = ?', 'DELETE FROM blocks WHERE a = ?', 'DELETE FROM blocks WHERE b = ?', 'DELETE FROM avatars WHERE uid = ?',
-  'DELETE FROM lists WHERE uid = ?', 'DELETE FROM invites WHERE uid = ?', 'DELETE FROM tokens WHERE uid = ?', 'DELETE FROM pindex WHERE uid = ?', 'DELETE FROM users WHERE id = ?'].map(q => env.DB.prepare(q).bind(id)));
+// everything an account has, gone at once (including retired feature tables, cached sessions, rate-limit PII and film index)
+async function wipe(env, id) {
+  const row = await env.DB.prepare('SELECT username FROM users WHERE id = ?').bind(id).first();
+  const uname = row ? row.username : '';
+  const hitKeys = [`email:${id}`, `avatar:${id}`, `list:${id}`, `c:${id}`, `r:${id}`, `invite-new:${id}`, `export:${id}`];
+  if (uname) hitKeys.push(`login:${uname}`, `recover:${uname}`, `forgot:${uname}`);
+  const stmts = [
+    ...discussionWipe, ...roomWipe, ...clubWipe,
+    'DELETE FROM news WHERE uid = ?',
+    'DELETE FROM editorial WHERE contributor_id = ?',
+    'DELETE FROM profile_films WHERE uid = ?',
+    'DELETE FROM pindex WHERE uid = ?',
+    'DELETE FROM kv WHERE uid = ?',
+    'DELETE FROM plans WHERE uid = ?',
+    'DELETE FROM profiles WHERE uid = ?',
+    'DELETE FROM sessions WHERE uid = ?',
+    'DELETE FROM follows WHERE a = ?',
+    'DELETE FROM follows WHERE b = ?',
+    'DELETE FROM reacts WHERE uid = ?',
+    'DELETE FROM reacts WHERE owner = ?',
+    'DELETE FROM blocks WHERE a = ?',
+    'DELETE FROM blocks WHERE b = ?',
+    'DELETE FROM avatars WHERE uid = ?',
+    'DELETE FROM lists WHERE uid = ?',
+    'DELETE FROM invites WHERE uid = ?',
+    'UPDATE invites SET used_by = 0 WHERE used_by = ?',
+    'UPDATE users SET invited_by = 0 WHERE invited_by = ?',
+    'DELETE FROM tokens WHERE uid = ?',
+    'DELETE FROM users WHERE id = ?',
+  ].map(q => env.DB.prepare(q).bind(id));
+  stmts.push(env.DB.prepare('DELETE FROM cache WHERE k IN (?, ?)').bind('pop:f:' + id, 'pop:e'));
+  if (hitKeys.length) {
+    stmts.push(env.DB.prepare(`DELETE FROM hits WHERE key IN (${hitKeys.map(() => '?').join(',')})`).bind(...hitKeys));
+  }
+  await env.DB.batch(stmts);
+  evictWho(id);
+}
 on('POST', '/api/delete', async (req, env, u) => {
+  if (await limited(env.DB, 'login:' + u.username, 10, 9e5)) return fail('slow', 429);
   const b = await body(req, 2000), row = await env.DB.prepare('SELECT pw FROM users WHERE id = ?').bind(u.id).first();
-  if (!KEY.test(String(b.key || '')) || !await keyOk(b.key, row.pw, env)) return fail('wrong', 401);
+  if (!row || !KEY.test(String(b.key || '')) || !await keyOk(b.key, row.pw, env)) return fail('wrong', 401);
   await wipe(env, u.id);
   return json({ok: true}, 200, {'set-cookie': sessionCookie('', 0)});
+}, {auth: true});
+
+// complete account data export (diary kv, plan, profile, lists, social graph, reactions, invites, editorial)
+on('GET', '/api/export', async (req, env, u) => {
+  if (await limited(env.DB, 'export:' + u.id, 10, 36e5)) return fail('slow', 429);
+  const [user, kv, plan, prof, lists, following, followers, blocks, reacts, invites, editorial, av] = await Promise.all([
+    env.DB.prepare('SELECT username, name, email, created, av FROM users WHERE id = ?').bind(u.id).first(),
+    env.DB.prepare('SELECT k, v, ms FROM kv WHERE uid = ? ORDER BY k').bind(u.id).all(),
+    env.DB.prepare('SELECT plan, updated FROM plans WHERE uid = ?').bind(u.id).first(),
+    env.DB.prepare('SELECT public, payload, updated FROM profiles WHERE uid = ?').bind(u.id).first(),
+    env.DB.prepare('SELECT id, slug, name, note, pub, ranked, films, n, created, updated FROM lists WHERE uid = ? ORDER BY updated DESC').bind(u.id).all(),
+    env.DB.prepare('SELECT x.username, f.at FROM follows f JOIN users x ON x.id = f.b WHERE f.a = ? ORDER BY f.at DESC').bind(u.id).all(),
+    env.DB.prepare('SELECT x.username, f.at FROM follows f JOIN users x ON x.id = f.a WHERE f.b = ? ORDER BY f.at DESC').bind(u.id).all(),
+    env.DB.prepare('SELECT x.username, b.at FROM blocks b JOIN users x ON x.id = b.b WHERE b.a = ? ORDER BY b.at DESC').bind(u.id).all(),
+    env.DB.prepare('SELECT r.id, o.username AS owner, r.eid, r.kind, r.text, r.ft, r.at FROM reacts r LEFT JOIN users o ON o.id = r.owner WHERE r.uid = ? ORDER BY r.at DESC LIMIT 5000').bind(u.id).all(),
+    env.DB.prepare('SELECT code, created, expires, uses, max, revoked FROM invites WHERE uid = ? ORDER BY created DESC').bind(u.id).all(),
+    env.DB.prepare('SELECT id, slug, type, status, title, created_at, updated_at, published_at FROM editorial WHERE contributor_id = ? ORDER BY updated_at DESC').bind(u.id).all(),
+    env.DB.prepare('SELECT updated FROM avatars WHERE uid = ?').bind(u.id).first(),
+  ]);
+  const e = {};
+  (kv.results || []).forEach(r => {
+    if (/^(cfg:tmdb|cfg:share|lbsync:)/.test(r.k)) return;
+    try { e[r.k] = JSON.parse(r.v); } catch { e[r.k] = r.v; }
+  });
+  let parsedPlan = null, parsedProfile = null;
+  try { if (plan && plan.plan) parsedPlan = JSON.parse(plan.plan); } catch {}
+  try { if (prof && prof.payload) parsedProfile = JSON.parse(prof.payload); } catch {}
+  return json({
+    v: 2,
+    app: 'five-years-cinema',
+    exported: new Date().toISOString(),
+    account: {
+      username: user ? user.username : u.username,
+      name: user ? user.name : u.name,
+      email: user ? user.email : '',
+      created: user ? user.created : 0,
+      hasAvatar: !!av,
+    },
+    e,
+    plan: parsedPlan,
+    profile: prof ? {public: !!prof.public, updated: prof.updated, payload: parsedProfile} : null,
+    lists: (lists.results || []).map(l => ({
+      id: l.id, slug: l.slug, name: l.name, note: l.note, pub: !!l.pub, ranked: !!l.ranked,
+      n: l.n, created: l.created, updated: l.updated, films: (() => { try { return JSON.parse(l.films || '[]'); } catch { return []; } })(),
+    })),
+    following: (following.results || []).map(r => ({username: r.username, at: r.at})),
+    followers: (followers.results || []).map(r => ({username: r.username, at: r.at})),
+    blocks: (blocks.results || []).map(r => ({username: r.username, at: r.at})),
+    reacts: (reacts.results || []).map(r => ({id: r.id, owner: r.owner || '', eid: r.eid, kind: r.kind, text: r.text, film: r.ft, at: r.at})),
+    invites: (invites.results || []).map(r => ({code: r.code, created: r.created, expires: r.expires, uses: r.uses, max: r.max, revoked: !!r.revoked})),
+    editorial: editorial.results || [],
+  }, 200, {'cache-control': 'private, no-store'});
 }, {auth: true});
 
 // sync: send what changed here, get back what changed elsewhere. Each change is [key, value, ms]; newest ms wins.
@@ -578,6 +703,7 @@ on('GET', '/api/plan', async (req, env, u) => {
   return r ? raw('{"updated":' + r.updated + ',"plan":' + r.plan + '}') : fail('none', 404);
 }, {auth: true});
 on('PUT', '/api/plan', async (req, env, u) => {
+  if (memLimited('plan:' + u.id, 30, 5 * 60e3)) return fail('slow', 429);
   const b = await body(req, 1.9e6);
   if (!b.plan || !Array.isArray(b.plan.F) || !Array.isArray(b.plan.W)) return fail('bad plan', 400);
   const now = Date.now();
@@ -586,13 +712,83 @@ on('PUT', '/api/plan', async (req, env, u) => {
 }, {auth: true});
 on('DELETE', '/api/plan', async (req, env, u) => { await env.DB.prepare('DELETE FROM plans WHERE uid = ?').bind(u.id).run(); return json({ok: true}); }, {auth: true});
 
-// Each profile's films, one line per entry, so a film's page can find everyone's ratings without unpacking whole
-// profiles: "<film key>\t<rating 0-10>\t<liked>\t<watched date>\t<entry id>\t<rewatch>\t<kind: D diary, S seen
-// without a date, W watchlist>\t<spoiler>\t<the start of the review>". A film's key is m<TMDB id> (t<id> for a series)
-// or n<title, simplified>|<year>; an entry with a TMDB id is listed under both, so either finds it.
+// Each profile's films, one line per entry, so Popular can work without unpacking whole profiles, and normalized into
+// profile_films for O(log N) lookups on /api/film.
+const EID = /^[a-z0-9-]{1,120}$/i;
 const fnorm = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().slice(0, 120);
 const fkeys = (t, y, tm) => { const k = []; tm = +tm || 0; if (tm > 0) k.push('m' + tm); else if (tm < 0) k.push('t' + (-tm)); const n = fnorm(t); if (n) k.push('n' + n + '|' + (+y || '')); return k; };
 const clean1 = (v, n) => String(v == null ? '' : v).replace(/[\t\n\r\u0000-\u001f]+/g, ' ').trim().slice(0, n);
+const clampInt = (v, min, max) => { const n = Math.round(+v); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : 0; };
+const ppath = p => { const m = String(p || '').match(/^(?:https:\/\/image\.tmdb\.org\/t\/p\/(?:w\d+|original))?(\/[A-Za-z0-9._-]{1,100})$/); return m ? m[1] : ''; };
+const okPosterUrl = p => typeof p === 'string' && /^https:\/\/image\.tmdb\.org\/t\/p\/w\d+\/[A-Za-z0-9._-]{1,100}$/.test(p);
+
+// Strict field sanitization for public profile payloads & recent feed items (prevents stored HTML/CSS injection and rating DoS)
+function sanitizeFilmEntry(e) {
+  if (!e || typeof e !== 'object' || typeof e.t !== 'string') return null;
+  const o = {...e};
+  o.t = clean1(e.t, 240);
+  if (!o.t) return null;
+  const yr = clampInt(e.y, 0, 2100);
+  if (yr >= 1800 && yr <= 2100) o.y = yr; else delete o.y;
+  const rt = clampInt(e.r, 0, 10);
+  if (rt > 0) o.r = rt; else delete o.r;
+  const tm = clampInt(e.tm, -1e9, 1e9);
+  if (tm) o.tm = tm; else delete o.tm;
+  if (e.m !== undefined) { const m = clampInt(e.m, 0, 10000); if (m > 0) o.m = m; else delete o.m; }
+  if (e.p !== undefined) {
+    if (okPosterUrl(e.p)) o.p = e.p;
+    else { const pp = ppath(e.p); if (pp) o.p = 'https://image.tmdb.org/t/p/w185' + pp; else delete o.p; }
+  }
+  if (e.id !== undefined) { const id = String(e.id || '').trim(); if (EID.test(id)) o.id = id; else delete o.id; }
+  if (e.w !== undefined) { const w = String(e.w || ''); if (/^\d{4}-\d\d-\d\d$/.test(w)) o.w = w; else delete o.w; }
+  if (e.l !== undefined) { const l = String(e.l || ''); if (/^[a-z0-9-]{1,120}$/.test(l)) o.l = l; else delete o.l; }
+  if (e.d !== undefined) o.d = clean1(e.d, 160);
+  if (e.h !== undefined) o.h = e.h ? 1 : 0;
+  if (e.rw !== undefined) o.rw = e.rw ? 1 : 0;
+  if (e.sp !== undefined) o.sp = e.sp ? 1 : 0;
+  if (e.rv !== undefined && typeof e.rv === 'string') o.rv = e.rv.slice(0, 20000);
+  return o;
+}
+function sanitizeProfilePayload(rawP) {
+  const p = {...rawP};
+  p.name = clean1(rawP.name, 60);
+  if (rawP.pron !== undefined) p.pron = clean1(rawP.pron, 30);
+  if (rawP.bio !== undefined) p.bio = String(rawP.bio || '').slice(0, 500);
+  if (rawP.loc !== undefined) p.loc = clean1(rawP.loc, 60);
+  p.diary = (Array.isArray(rawP.diary) ? rawP.diary : []).map(sanitizeFilmEntry).filter(Boolean);
+  if (Array.isArray(rawP.seen)) p.seen = rawP.seen.map(sanitizeFilmEntry).filter(Boolean);
+  if (Array.isArray(rawP.wl)) p.wl = rawP.wl.map(sanitizeFilmEntry).filter(Boolean);
+  if (Array.isArray(rawP.fav)) p.fav = rawP.fav.slice(0, 4).map(sanitizeFilmEntry).filter(Boolean);
+  if (rawP.now && typeof rawP.now === 'object' && Array.isArray(rawP.now.films)) {
+    p.now = {...rawP.now, films: rawP.now.films.map(sanitizeFilmEntry).filter(Boolean)};
+  }
+  if (Array.isArray(rawP.films)) p.films = rawP.films.map(sanitizeFilmEntry).filter(Boolean);
+  if (rawP.bd && typeof rawP.bd === 'object') {
+    if (okPosterUrl(rawP.bd.p)) {
+      p.bd = {
+        p: rawP.bd.p,
+        t: clean1(rawP.bd.t, 200),
+        y: clampInt(rawP.bd.y, 0, 2100) || undefined,
+        x: clampInt(rawP.bd.x ?? 50, 0, 100),
+        yp: clampInt(rawP.bd.yp ?? 50, 0, 100),
+        z: clampInt(rawP.bd.z ?? 100, 100, 250),
+      };
+    } else delete p.bd;
+  }
+  return p;
+}
+function profileSummary(p) {
+  const bio = typeof p.bio === 'string' ? p.bio.trim().slice(0, 140) : '';
+  const loc = typeof p.loc === 'string' ? p.loc.trim().slice(0, 48) : '';
+  const fav = Array.isArray(p.fav) ? p.fav.filter(f => f && typeof f.t === 'string').slice(0, 4).map(f => f.t.trim().slice(0, 60)).filter(Boolean) : [];
+  const seen = new Set();
+  for (const e of (Array.isArray(p.diary) ? p.diary : []).concat(Array.isArray(p.seen) ? p.seen : [])) {
+    if (!e) continue;
+    const k = +e.tm > 0 ? 'tm' + (+e.tm) : (typeof e.t === 'string' ? e.t.toLowerCase() + '|' + (+e.y || 0) : '');
+    if (k) seen.add(k);
+  }
+  return {bio, loc, fav, films: seen.size};
+}
 function filmIndex(p) {
   const out = [];
   const add = (e, kind) => {
@@ -606,15 +802,59 @@ function filmIndex(p) {
   (Array.isArray(p.wl) ? p.wl : []).forEach(e => add(e, 'W'));
   return '\n' + out.join('\n') + '\n';
 }
-// the lines of one profile's index for any of a film's keys
-function filmLines(films, keys) {
-  const out = [];
-  keys.forEach(k => { const at = '\n' + k + '\t'; let i = films.indexOf(at); while (i >= 0) { const j = films.indexOf('\n', i + 1); out.push(films.slice(i + at.length, j < 0 ? undefined : j).split('\t')); i = films.indexOf(at, i + 1); } });
-  return out;
+// normalized rows for profile_films (capped per key so even huge diaries remain fast & bounded in D1)
+function profileFilmRows(p) {
+  const perKey = new Map();
+  const push = (e, kind) => {
+    if (!e || typeof e.t !== 'string') return;
+    const r = clampInt(e.r, 0, 10);
+    const h = e.h ? 1 : 0;
+    const w = kind === 'D' && /^\d{4}-\d\d-\d\d$/.test(e.w || '') ? e.w : '';
+    const eid = kind === 'D' ? clean1(e.id, 120) : '';
+    const rw = e.rw ? 1 : 0;
+    const sp = e.sp && e.rv ? 1 : 0;
+    const rx = kind === 'D' && e.rv && typeof e.rv === 'string' && !e.sp ? clean1(e.rv, 240) : '';
+    const sig = kind + '|' + (eid || 'seen') + '|' + r + '|' + w;
+    for (const k of fkeys(e.t, e.y, e.tm)) {
+      let bucket = perKey.get(k);
+      if (!bucket) perKey.set(k, bucket = {seen: new Set(), d: 0, s: 0, w: 0, rows: []});
+      if (bucket.seen.has(sig)) continue;
+      if (kind === 'D' && bucket.d >= 6) continue;
+      if (kind === 'S' && bucket.s >= 1) continue;
+      if (kind === 'W' && bucket.w >= 1) continue;
+      bucket.seen.add(sig);
+      if (kind === 'D') bucket.d++; else if (kind === 'S') bucket.s++; else bucket.w++;
+      bucket.rows.push([k, bucket.rows.length, r, h, w, eid, rw, kind, sp, rx]);
+    }
+  };
+  (Array.isArray(p.diary) ? p.diary : []).forEach(e => push(e, 'D'));
+  (Array.isArray(p.seen) ? p.seen : []).forEach(e => push(e, 'S'));
+  (Array.isArray(p.wl) ? p.wl : []).forEach(e => push(e, 'W'));
+  const rows = [];
+  for (const b of perKey.values()) for (const row of b.rows) rows.push(row);
+  return rows;
+}
+// build chunked multi-row INSERT statements (8 rows × 11 params = 88 params, safely under D1's 100-param limit)
+function profileFilmStmts(env, uid, rows) {
+  const stmts = [env.DB.prepare('DELETE FROM profile_films WHERE uid = ?').bind(uid)];
+  const CHUNK = 8;
+  for (let i = 0; i < rows.length; i += CHUNK) {
+    const slice = rows.slice(i, i + CHUNK);
+    const placeholders = slice.map(() => '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').join(',');
+    const params = [];
+    for (const row of slice) params.push(uid, ...row);
+    stmts.push(env.DB.prepare(`INSERT INTO profile_films (uid, k, row_idx, r, h, w, eid, rw, kind, sp, rx) VALUES ${placeholders}`).bind(...params));
+  }
+  stmts.push(env.DB.prepare("INSERT INTO pindex (uid, k, v) VALUES (?, 'pf_v1', '1') ON CONFLICT(uid, k) DO UPDATE SET v = '1'").bind(uid));
+  return stmts;
+}
+async function runBatched(env, stmts) {
+  for (let i = 0; i < stmts.length; i += 80) {
+    await env.DB.batch(stmts.slice(i, i + 80));
+  }
 }
 // and each profile's films as they're shown (one line a film, under the key its index lines start with):
 // "<film key>\t<title>\t<year>\t<poster path>", so Popular can name films without unpacking whole profiles
-const ppath = p => { const m = String(p || '').match(/^(?:https:\/\/image\.tmdb\.org\/t\/p\/(?:w\d+|original))?(\/[A-Za-z0-9._-]{1,100})$/); return m ? m[1] : ''; };
 function filmMeta(p) {
   const seen = new Set(), out = [];
   const add = e => {
@@ -630,16 +870,45 @@ function metaLine(fm, k) {
   const j = fm.indexOf('\n', i + 1), l = fm.slice(i + at.length, j < 0 ? undefined : j).split('\t');
   return l[0] ? {t: l[0], y: +l[1] || 0, p: l[2] || ''} : null;
 }
-// a profile published before these indexes existed: build them once, from the profile itself
-// a profile's two indexes, each in a row of its own (and none left in the profile's own row)
+// a profile's two text indexes, each in a row of its own (and none left in the profile's own row)
 const putIndex = (env, uid, films, fmeta) => [
   env.DB.prepare("INSERT INTO pindex (uid, k, v) VALUES (?, 'films', ?) ON CONFLICT(uid, k) DO UPDATE SET v = excluded.v").bind(uid, films),
   env.DB.prepare("INSERT INTO pindex (uid, k, v) VALUES (?, 'fmeta', ?) ON CONFLICT(uid, k) DO UPDATE SET v = excluded.v").bind(uid, fmeta),
   env.DB.prepare('UPDATE profiles SET films = NULL, fmeta = NULL WHERE uid = ? AND (films IS NOT NULL OR fmeta IS NOT NULL)').bind(uid)];
 async function indexes(env, uid) {
   const pr = await env.DB.prepare('SELECT payload FROM profiles WHERE uid = ?').bind(uid).first();
-  try { const p = JSON.parse(pr.payload), films = filmIndex(p), fmeta = filmMeta(p); await env.DB.batch(putIndex(env, uid, films, fmeta)); return {films, fmeta}; }
-  catch (e) { return {films: '', fmeta: ''}; }
+  try {
+    const p = JSON.parse(pr.payload), films = filmIndex(p), fmeta = filmMeta(p), summary = JSON.stringify(profileSummary(p));
+    await runBatched(env, [
+      ...putIndex(env, uid, films, fmeta),
+      env.DB.prepare('UPDATE profiles SET summary = ? WHERE uid = ?').bind(summary, uid),
+      ...profileFilmStmts(env, uid, profileFilmRows(p)),
+    ]);
+    return {films, fmeta, summary};
+  } catch (e) { return {films: '', fmeta: '', summary: null}; }
+}
+async function backfillProfile(env, uid) {
+  const pr = await env.DB.prepare('SELECT payload, public FROM profiles WHERE uid = ?').bind(uid).first();
+  if (!pr || !pr.public || !pr.payload) {
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM profile_films WHERE uid = ?').bind(uid),
+      env.DB.prepare("INSERT INTO pindex (uid, k, v) VALUES (?, 'pf_v1', '1') ON CONFLICT(uid, k) DO UPDATE SET v = '1'").bind(uid),
+    ]);
+    return null;
+  }
+  try {
+    const p = JSON.parse(pr.payload);
+    const summaryObj = profileSummary(p), summary = JSON.stringify(summaryObj);
+    await runBatched(env, [
+      ...putIndex(env, uid, filmIndex(p), filmMeta(p)),
+      env.DB.prepare('UPDATE profiles SET summary = ? WHERE uid = ?').bind(summary, uid),
+      ...profileFilmStmts(env, uid, profileFilmRows(p)),
+    ]);
+    return summaryObj;
+  } catch {
+    await env.DB.prepare("INSERT INTO pindex (uid, k, v) VALUES (?, 'pf_v1', '1') ON CONFLICT(uid, k) DO UPDATE SET v = '1'").bind(uid).run();
+    return null;
+  }
 }
 // the public profile: the app builds it (fxShare) and sends it whole; the latest diary entries are kept apart for the feed
 on('PUT', '/api/profile', async (req, env, u) => {
@@ -649,24 +918,42 @@ on('PUT', '/api/profile', async (req, env, u) => {
   // hasn't heard yet that it was turned off elsewhere can't put it back up
   const sh = await env.DB.prepare("SELECT v FROM kv WHERE uid = ? AND k = 'cfg:share'").bind(u.id).first();
   if (!sh || !sh.v || sh.v === 'null' || sh.v === '""') return fail('off', 409);
-  const b = await body(req, 1.9e6), p = b.payload;
-  if (!p || typeof p !== 'object' || !Array.isArray(p.diary)) return fail('bad profile', 400);
+  const b = await body(req, 1.9e6);
+  if (!b.payload || typeof b.payload !== 'object' || !Array.isArray(b.payload.diary)) return fail('bad profile', 400);
+  const p = sanitizeProfilePayload(b.payload);
   const keep = ['id', 't', 'y', 'p', 'r', 'h', 'rw', 'w', 'd', 'tm', 'sp'];
   const recent = p.diary.slice(0, 30).map(e => {
     const o = {}; keep.forEach(k => { if (e && e[k] !== undefined && e[k] !== '') o[k] = e[k]; });
     if (e && e.rv) { o.rv = 1; if (!e.sp && typeof e.rv === 'string') o.rx = e.rv.slice(0, 280).replace(/[\uD800-\uDBFF]$/, ''); }  // the start of the review, for the feed
     return o;
   });
-  const name = String(p.name || '').trim().slice(0, 60), now = Date.now(), pub = b.public === false ? 0 : 1;
-  await env.DB.batch([
-    env.DB.prepare(`INSERT INTO profiles (uid, public, payload, recent, films, fmeta, updated) VALUES (?, ?, ?, ?, NULL, NULL, ?) ON CONFLICT(uid) DO UPDATE SET
-      public = excluded.public, payload = excluded.payload, recent = excluded.recent, films = NULL, fmeta = NULL, updated = excluded.updated`).bind(u.id, pub, JSON.stringify(p), JSON.stringify(recent), now),
-    ...putIndex(env, u.id, filmIndex(p), filmMeta(p)),
+  const name = p.name, now = Date.now(), pub = b.public === false ? 0 : 1;
+  const summary = pub ? JSON.stringify(profileSummary(p)) : null;
+  const stmts = [
+    env.DB.prepare(`INSERT INTO profiles (uid, public, payload, recent, films, fmeta, summary, updated) VALUES (?, ?, ?, ?, NULL, NULL, ?, ?) ON CONFLICT(uid) DO UPDATE SET
+      public = excluded.public, payload = excluded.payload, recent = excluded.recent, films = NULL, fmeta = NULL, summary = excluded.summary, updated = excluded.updated`)
+      .bind(u.id, pub, JSON.stringify(p), JSON.stringify(recent), summary, now),
     env.DB.prepare('UPDATE users SET name = ? WHERE id = ?').bind(name, u.id),
-  ]);
+  ];
+  if (pub) {
+    stmts.push(...putIndex(env, u.id, filmIndex(p), filmMeta(p)));
+    stmts.push(...profileFilmStmts(env, u.id, profileFilmRows(p)));
+  } else {
+    stmts.push(env.DB.prepare('DELETE FROM pindex WHERE uid = ?').bind(u.id));
+    stmts.push(env.DB.prepare('DELETE FROM profile_films WHERE uid = ?').bind(u.id));
+  }
+  await runBatched(env, stmts);
   return json({updated: now});
 }, {auth: true});
-on('DELETE', '/api/profile', async (req, env, u) => { await env.DB.prepare('UPDATE profiles SET public = 0 WHERE uid = ?').bind(u.id).run(); return json({ok: true}); }, {auth: true});
+on('DELETE', '/api/profile', async (req, env, u) => {
+  await env.DB.batch([
+    env.DB.prepare('UPDATE profiles SET public = 0, payload = NULL, recent = NULL, summary = NULL, films = NULL, fmeta = NULL WHERE uid = ?').bind(u.id),
+    env.DB.prepare('DELETE FROM pindex WHERE uid = ?').bind(u.id),
+    env.DB.prepare('DELETE FROM profile_films WHERE uid = ?').bind(u.id),
+    env.DB.prepare('DELETE FROM cache WHERE k IN (?, ?)').bind('pop:e', 'pop:f:' + u.id),
+  ]);
+  return json({ok: true});
+}, {auth: true});
 on('GET', '/api/u/([a-z0-9_]{3,24})', async (req, env, u, m) => {
   const r = await env.DB.prepare('SELECT x.id, x.av, p.payload, p.updated FROM users x JOIN profiles p ON p.uid = x.id WHERE x.username = ? AND p.public = 1 AND x.banned = 0').bind(m[1]).first();
   if (!r || !r.payload || (u && await blocked(env, u.id, r.id))) return fail('none', 404);
@@ -689,14 +976,18 @@ on('GET', '/api/u/([a-z0-9_]{3,24})/meta', async (req, env, u, m) => {
   return json(out);
 }, {optionalAuth: true});
 
-// follows, Letterboxd-style: one way, no approval
+// follows, Letterboxd-style: one way, no approval (only public, non-banned profiles can be followed)
 on('POST', '/api/follow', async (req, env, u) => {
+  if (memLimited('follow:' + u.id, 120, 5 * 60e3)) return fail('slow', 429);
   const b = await body(req, 500), name = String(b.username || '').toLowerCase();
-  const x = USERNAME.test(name) && await env.DB.prepare('SELECT id FROM users WHERE username = ? AND banned = 0').bind(name).first();
+  const x = USERNAME.test(name) && await env.DB.prepare('SELECT x.id, p.public FROM users x LEFT JOIN profiles p ON p.uid = x.id WHERE x.username = ? AND x.banned = 0').bind(name).first();
   if (!x || x.id === u.id) return fail('none', 404);
-  if (b.on !== false && await blocked(env, u.id, x.id)) return fail('none', 404);
-  if (b.on === false) await env.DB.prepare('DELETE FROM follows WHERE a = ? AND b = ?').bind(u.id, x.id).run();
-  else await env.DB.prepare('INSERT OR IGNORE INTO follows (a, b, at) VALUES (?, ?, ?)').bind(u.id, x.id, Date.now()).run();
+  if (b.on === false) {
+    await env.DB.prepare('DELETE FROM follows WHERE a = ? AND b = ?').bind(u.id, x.id).run();
+    return json({ok: true});
+  }
+  if (!x.public || await blocked(env, u.id, x.id)) return fail('none', 404);
+  await env.DB.prepare('INSERT OR IGNORE INTO follows (a, b, at) VALUES (?, ?, ?)').bind(u.id, x.id, Date.now()).run();
   return json({ok: true});
 }, {auth: true});
 // who follows someone, and whom they follow: [{username, name, av, following (you follow them), you (it's you)}]
@@ -715,10 +1006,9 @@ const LSLUG = /^[a-z0-9-]{1,80}$/;
 const lslug = n => String(n || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'list';
 const okPath = p => typeof p === 'string' && /^\/[A-Za-z0-9._-]{1,80}$/.test(p);
 // a list's description: line breaks kept, other control characters out
-const cleanNote = v => String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 2000);
-discussions({on, json, fail, body, clean1, cleanNote, limited, isOwner, DAY});
-roomRoutes({on, json, fail, body, clean1, cleanNote, limited, isOwner, DAY});
-clubRoutes({on, json, fail, body, clean1, cleanNote, limited, isOwner, DAY});
+const cleanNote = (v, max = 2000) => String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000b-\u001f]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
+// Retired social routes (/api/discuss, /api/rooms, /api/clubs) are intentionally unregistered (404);
+// their D1 tables remain intact and wipe() still clears user data from them.
 editorialRoutes({on, json, fail, body, isOwner, limited});
 // the films as stored: [{t, y, tm, p, c}] (c: a comment on the film, in this list), at most 2,000
 function listFilms(a) {
@@ -755,6 +1045,7 @@ on('POST', '/api/lists', async (req, env, u) => {
   return json({list: listRow(r, true)});
 }, {auth: true});
 on('PUT', '/api/lists/(\\d{1,12})', async (req, env, u, m) => {
+  if (memLimited('list-put:' + u.id, 60, 5 * 60e3)) return fail('slow', 429);
   const b = await body(req, 400000);
   const r = await env.DB.prepare('SELECT * FROM lists WHERE id = ? AND uid = ?').bind(+m[1], u.id).first();
   if (!r) return fail('none', 404);
@@ -773,12 +1064,13 @@ on('DELETE', '/api/lists/(\\d{1,12})', async (req, env, u, m) => {
   return json({ok: true});
 }, {auth: true});
 // someone's lists (the public ones; all of them for the owner), and one list by its address: anyone can read a public
-// list, signed in or not, even when its owner's profile is private
+// list, signed in or not, even when its owner's profile is private (returns 404 when private with no public lists)
 on('GET', '/api/u/([a-z0-9_]{3,24})/lists', async (req, env, u, m) => {
-  const x = await env.DB.prepare('SELECT id FROM users WHERE username = ? AND banned = 0').bind(m[1]).first();
+  const x = await env.DB.prepare('SELECT x.id, p.public FROM users x LEFT JOIN profiles p ON p.uid = x.id WHERE x.username = ? AND x.banned = 0').bind(m[1]).first();
   if (!x || (u && await blocked(env, u.id, x.id))) return fail('none', 404);
   const own = !!u && u.id === x.id;
   const rows = (await env.DB.prepare(`SELECT * FROM lists WHERE uid = ?${own ? '' : ' AND pub = 1'} ORDER BY updated DESC LIMIT 500`).bind(x.id).all()).results || [];
+  if (!own && !x.public && !rows.length) return fail('none', 404);
   return json({lists: rows.map(r => listRow(r, false))}, 200, {'cache-control': 'private, no-store'});
 }, {optionalAuth: true});
 on('GET', '/api/u/([a-z0-9_]{3,24})/list/([a-z0-9-]{1,80})', async (req, env, u, m) => {
@@ -806,14 +1098,24 @@ on('DELETE', '/api/avatar', async (req, env, u) => {
   return json({av: 0});
 }, {auth: true});
 on('GET', '/api/avatar/([a-z0-9_]{3,24})', async (req, env, u, m) => {
-  const r = await env.DB.prepare('SELECT a.img, a.updated FROM users x JOIN avatars a ON a.uid = x.id WHERE x.username = ?').bind(m[1]).first();
+  const r = await env.DB.prepare(`SELECT x.id, a.img, a.updated, COALESCE(p.public, 0) AS pub,
+      EXISTS (SELECT 1 FROM lists WHERE uid = x.id AND pub = 1) AS has_pub_list,
+      EXISTS (SELECT 1 FROM editorial WHERE contributor_id = x.id AND status = 'published') AS has_ed
+      FROM users x JOIN avatars a ON a.uid = x.id LEFT JOIN profiles p ON p.uid = x.id
+      WHERE x.username = ? AND x.banned = 0`).bind(m[1]).first();
   if (!r) return new Response('', {status: 404, headers: {'cache-control': 'no-store'}});
+  const isSelf = !!u && u.id === r.id;
+  const isPublic = !!(r.pub || r.has_pub_list || r.has_ed);
+  if (!isSelf && (!isPublic || (u && await blocked(env, u.id, r.id)))) {
+    return new Response('', {status: 404, headers: {'cache-control': 'no-store'}});
+  }
   const versioned = new URL(req.url).searchParams.get('v') === String(r.updated);
-  return new Response(unb64(r.img), {headers: {'content-type': 'image/jpeg', 'x-content-type-options': 'nosniff',
-    'cache-control': versioned ? 'public, max-age=31536000, immutable' : 'public, max-age=300'}});
-});
+  const cc = !isPublic ? 'private, no-store' : (versioned ? 'public, max-age=31536000, immutable' : 'public, max-age=300');
+  return new Response(unb64(r.img), {headers: {'content-type': 'image/jpeg', 'x-content-type-options': 'nosniff', 'cache-control': cc}});
+}, {optionalAuth: true});
 // block or unblock someone: blocking ends follows both ways and removes their reactions to your entries
 on('POST', '/api/block', async (req, env, u) => {
+  if (memLimited('block:' + u.id, 60, 5 * 60e3)) return fail('slow', 429);
   const b = await body(req, 500), name = String(b.username || '').toLowerCase();
   const x = USERNAME.test(name) && await env.DB.prepare('SELECT id FROM users WHERE username = ?').bind(name).first();
   if (!x || x.id === u.id) return fail('none', 404);
@@ -831,6 +1133,7 @@ on('GET', '/api/blocks', async (req, env, u) => {
 }, {auth: true});
 // stop someone following you (without blocking them)
 on('POST', '/api/follower', async (req, env, u) => {
+  if (memLimited('follower:' + u.id, 60, 5 * 60e3)) return fail('slow', 429);
   const b = await body(req, 500), name = String(b.username || '').toLowerCase();
   const x = USERNAME.test(name) && await env.DB.prepare('SELECT id FROM users WHERE username = ?').bind(name).first();
   if (!x) return fail('none', 404);
@@ -838,58 +1141,69 @@ on('POST', '/api/follower', async (req, env, u) => {
   return json({ok: true});
 }, {auth: true});
 on('GET', '/api/people', async (req, env, u) => {
-  const rows = (await env.DB.prepare(`SELECT x.username, x.name, x.av, p.updated, p.payload,
+  if (memLimited('people:' + u.id, 60, 60e3)) return fail('slow', 429);
+  const rows = (await env.DB.prepare(`SELECT x.id, x.username, x.name, x.av, p.updated, p.summary, p.payload IS NOT NULL AS hasp,
       EXISTS (SELECT 1 FROM follows WHERE a = ? AND b = x.id) AS following, EXISTS (SELECT 1 FROM follows WHERE a = x.id AND b = ?) AS follower
       FROM users x JOIN profiles p ON p.uid = x.id WHERE p.public = 1 AND x.id != ? AND x.banned = 0
         AND NOT EXISTS (SELECT 1 FROM blocks WHERE (a = ? AND b = x.id) OR (a = x.id AND b = ?)) ORDER BY p.updated DESC LIMIT 300`).bind(u.id, u.id, u.id, u.id, u.id).all()).results || [];
-  return json({people: rows.map(r => {
-    let bio = '', loc = '', fav = [], films = 0;
-    if (r.payload) {
-      try {
-        const d = JSON.parse(r.payload);
-        if (typeof d.bio === 'string') bio = d.bio.trim().slice(0, 140);
-        if (typeof d.loc === 'string') loc = d.loc.trim().slice(0, 48);
-        if (Array.isArray(d.fav)) fav = d.fav.filter(f => f && typeof f.t === 'string').slice(0, 4).map(f => f.t.trim().slice(0, 60)).filter(Boolean);
-        const seen = new Set();
-        for (const e of (Array.isArray(d.diary) ? d.diary : []).concat(Array.isArray(d.seen) ? d.seen : [])) {
-          if (!e) continue;
-          const k = +e.tm > 0 ? 'tm' + (+e.tm) : (typeof e.t === 'string' ? e.t.toLowerCase() + '|' + (+e.y || 0) : '');
-          if (k) seen.add(k);
-        }
-        films = seen.size;
-      } catch {}
+  let builds = 0;
+  const people = [];
+  for (const r of rows) {
+    let s = null;
+    if (r.summary) {
+      try { s = JSON.parse(r.summary); } catch {}
+    } else if (r.hasp && builds++ < 10) {
+      s = await backfillProfile(env, r.id);
     }
-    return {username: r.username, name: r.name, av: r.av || 0, updated: r.updated, following: !!r.following, follower: !!r.follower, bio, loc, fav, films};
-  })});
+    const bio = s && typeof s.bio === 'string' ? s.bio : '';
+    const loc = s && typeof s.loc === 'string' ? s.loc : '';
+    const fav = s && Array.isArray(s.fav) ? s.fav : [];
+    const films = s && Number.isFinite(+s.films) ? +s.films : 0;
+    people.push({username: r.username, name: r.name, av: r.av || 0, updated: r.updated, following: !!r.following, follower: !!r.follower, bio, loc, fav, films});
+  }
+  return json({people});
 }, {auth: true});
 // one film among the members: what the people you follow made of it (every entry, not only recent ones), who has it
 // on their watchlist, and how everyone on the site rated it (counted, not named). ?k= one or more of the film's keys.
 on('GET', '/api/film', async (req, env, u) => {
+  if (memLimited('film:' + u.id, 180, 60e3)) return fail('slow', 429);
   const keys = [...new Set(new URL(req.url).searchParams.getAll('k'))].filter(k => /^(m\d{1,9}|t\d{1,9}|n[^\t\n]{1,120}\|\d{0,4})$/u.test(k)).slice(0, 3);
   if (!keys.length) return fail('bad', 400);
-  const rows = (await env.DB.prepare(`SELECT x.id, x.username, x.name, x.av, COALESCE(fi.v, p.films) AS films, p.payload IS NOT NULL AS hasp, EXISTS (SELECT 1 FROM follows WHERE a = ? AND b = x.id) AS fol
-      FROM users x JOIN profiles p ON p.uid = x.id LEFT JOIN pindex fi ON fi.uid = p.uid AND fi.k = 'films' WHERE p.public = 1 AND x.id != ? AND x.banned = 0
-        AND NOT EXISTS (SELECT 1 FROM blocks WHERE (a = ? AND b = x.id) OR (a = x.id AND b = ?)) LIMIT 2000`).bind(u.id, u.id, u.id, u.id).all()).results || [];
-  const friends = [], hist = Array(11).fill(0); let n = 0, likes = 0, want = 0;
+  // Lazily backfill any public profile written before profile_films existed (0 rows once migrated)
+  const pending = (await env.DB.prepare(`SELECT p.uid FROM profiles p JOIN users x ON x.id = p.uid
+      WHERE p.public = 1 AND x.banned = 0 AND p.payload IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM pindex pi WHERE pi.uid = p.uid AND pi.k = 'pf_v1') LIMIT 20`).all()).results || [];
+  for (const row of pending) await backfillProfile(env, row.uid);
+  const ph = keys.map(() => '?').join(',');
+  const rows = (await env.DB.prepare(`SELECT pf.uid, pf.r, pf.h, pf.w, pf.eid, pf.rw, pf.kind, pf.sp, pf.rx,
+        x.username, x.name, x.av,
+        EXISTS (SELECT 1 FROM follows WHERE a = ? AND b = x.id) AS fol
+      FROM profile_films pf
+      JOIN users x ON x.id = pf.uid
+      JOIN profiles p ON p.uid = pf.uid
+      WHERE pf.k IN (${ph}) AND p.public = 1 AND x.id != ? AND x.banned = 0
+        AND NOT EXISTS (SELECT 1 FROM blocks WHERE (a = ? AND b = x.id) OR (a = x.id AND b = ?))
+      LIMIT 4000`).bind(u.id, ...keys, u.id, u.id, u.id).all()).results || [];
+  const byUser = new Map();
   for (const r of rows) {
-    let films = r.films;
-    if (films == null && r.hasp) films = (await indexes(env, r.id)).films;  // published before the index existed
-    const seen = new Set(), es = [];
-    let wl = false;
-    for (const l of filmLines(films || '', keys)) {
-      if (l[5] === 'W') { wl = true; continue; }
-      const id = l[3] || 'seen', sig = id + '|' + l[0] + '|' + l[2];
-      if (seen.has(sig)) continue; seen.add(sig);
-      es.push({r: +l[0] || 0, h: l[1] === '1', w: l[2] || '', id: l[3] || '', rw: l[4] === '1', sp: l[6] === '1', rx: l[7] || ''});
-    }
+    let bucket = byUser.get(r.uid);
+    if (!bucket) byUser.set(r.uid, bucket = {u: r.username, n: r.name || '', a: +r.av || 0, fol: !!r.fol, seen: new Set(), es: [], wl: false});
+    if (r.kind === 'W') { bucket.wl = true; continue; }
+    const id = r.eid || 'seen', sig = id + '|' + r.r + '|' + r.w;
+    if (bucket.seen.has(sig)) continue;
+    bucket.seen.add(sig);
+    bucket.es.push({r: +r.r || 0, h: r.h === 1, w: r.w || '', id: r.eid || '', rw: r.rw === 1, sp: r.sp === 1, rx: r.rx || ''});
+  }
+  const friends = [], hist = Array(11).fill(0); let n = 0, likes = 0, want = 0;
+  for (const b of byUser.values()) {
     // an entry and an undated "seen" for the same film are the same viewing
-    const real = es.filter(e => e.id); const list = real.length ? real : es.slice(0, 1);
+    const real = b.es.filter(e => e.id); const list = real.length ? real : b.es.slice(0, 1);
     if (list.length) {
       const best = list.find(e => e.r) || list[0];
-      n++; if (best.r) hist[best.r]++; if (list.some(e => e.h)) likes++;
+      n++; if (best.r >= 1 && best.r <= 10) hist[best.r]++; if (list.some(e => e.h)) likes++;
     }
-    if (wl && !list.length) want++;
-    if (r.fol && (list.length || wl)) friends.push({u: r.username, n: r.name || '', a: +r.av || 0, wl: wl && !list.length, e: list.sort((a, b) => String(b.w).localeCompare(String(a.w))).slice(0, 6)});
+    if (b.wl && !list.length) want++;
+    if (b.fol && (list.length || b.wl)) friends.push({u: b.u, n: b.n, a: b.a, wl: b.wl && !list.length, e: list.sort((a, b) => String(b.w).localeCompare(String(a.w))).slice(0, 6)});
   }
   friends.sort((a, b) => (b.e.length > 0) - (a.e.length > 0) || String((b.e[0] || {}).w || '').localeCompare(String((a.e[0] || {}).w || '')));
   return json({friends, all: {n, likes, want, hist}}, 200, {'cache-control': 'private, no-store'});
@@ -973,6 +1287,7 @@ async function popular(env, u, who) {
   return R;
 }
 on('GET', '/api/popular', async (req, env, u) => {
+  if (memLimited('pop:' + u.id, 60, 60e3)) return fail('slow', 429);
   const q = new URL(req.url).searchParams, who = q.get('who') === 'friends' ? 'friends' : 'everyone';
   const ck = who === 'friends' ? 'pop:f:' + u.id : 'pop:e';
   const ttl = env.POP_TTL !== undefined && env.POP_TTL !== '' ? +env.POP_TTL : (who === 'friends' ? 3 : 10) * 60e3;
@@ -1057,13 +1372,25 @@ async function target(env, u, name) {
   const x = USERNAME.test(String(name || '')) && await env.DB.prepare('SELECT id, username FROM users WHERE username = ?').bind(String(name)).first();
   return x && !owners(env).includes(x.username) ? x : null;
 }
-// suspend an account (signed out everywhere, gone from everything public, can't sign in) or restore it
+// suspend an account (signed out everywhere, gone from everything public & profile_films, can't sign in) or restore it
 on('POST', '/api/admin/suspend', async (req, env, u) => {
   const b = await body(req, 500), x = await target(env, u, b.username);
   if (!x) return fail('none', 404);
-  if (b.on === false) await env.DB.prepare('UPDATE users SET banned = 0 WHERE id = ?').bind(x.id).run();
-  else await env.DB.batch([env.DB.prepare('UPDATE users SET banned = ? WHERE id = ?').bind(Date.now(), x.id), env.DB.prepare('DELETE FROM sessions WHERE uid = ?').bind(x.id),
-    env.DB.prepare('UPDATE invites SET revoked = 1 WHERE uid = ?').bind(x.id)]);
+  if (b.on === false) {
+    await env.DB.prepare('UPDATE users SET banned = 0 WHERE id = ?').bind(x.id).run();
+    await backfillProfile(env, x.id);
+    await env.DB.prepare("DELETE FROM cache WHERE k = 'pop:e'").run();
+  } else {
+    await env.DB.batch([
+      env.DB.prepare('UPDATE users SET banned = ? WHERE id = ?').bind(Date.now(), x.id),
+      env.DB.prepare('DELETE FROM sessions WHERE uid = ?').bind(x.id),
+      env.DB.prepare('UPDATE invites SET revoked = 1 WHERE uid = ?').bind(x.id),
+      env.DB.prepare('DELETE FROM profile_films WHERE uid = ?').bind(x.id),
+      env.DB.prepare('DELETE FROM pindex WHERE uid = ?').bind(x.id),
+      env.DB.prepare('DELETE FROM cache WHERE k IN (?, ?)').bind('pop:e', 'pop:f:' + x.id),
+    ]);
+    evictWho(x.id);
+  }
   return json({ok: true});
 }, {auth: true});
 // sign an account out of every device (a password may have leaked)
@@ -1071,6 +1398,7 @@ on('POST', '/api/admin/signout', async (req, env, u) => {
   const b = await body(req, 500), x = await target(env, u, b.username);
   if (!x) return fail('none', 404);
   await env.DB.prepare('DELETE FROM sessions WHERE uid = ?').bind(x.id).run();
+  evictWho(x.id);
   return json({ok: true});
 }, {auth: true});
 // delete an account and everything in it; the username has to be typed again, so it can't happen by a slip
@@ -1079,6 +1407,21 @@ on('POST', '/api/admin/delete', async (req, env, u) => {
   if (!x || String(b.confirm || '') !== x.username) return fail('none', 404);
   await wipe(env, x.id);
   return json({ok: true});
+}, {auth: true});
+// idempotent batched backfill of profiles.summary and profile_films for staging/prod migrations
+on('POST', '/api/admin/backfill', async (req, env, u) => {
+  if (!isOwner(env, u)) return fail('none', 404);
+  const b = await body(req, 200);
+  const limit = clampInt(b.limit || 50, 1, 200);
+  const rows = (await env.DB.prepare(`SELECT p.uid FROM profiles p JOIN users x ON x.id = p.uid
+      WHERE p.public = 1 AND x.banned = 0 AND p.payload IS NOT NULL
+        AND (p.summary IS NULL OR NOT EXISTS (SELECT 1 FROM pindex pi WHERE pi.uid = p.uid AND pi.k = 'pf_v1'))
+      LIMIT ?`).bind(limit).all()).results || [];
+  for (const r of rows) await backfillProfile(env, r.uid);
+  const rem = await env.DB.prepare(`SELECT COUNT(*) AS n FROM profiles p JOIN users x ON x.id = p.uid
+      WHERE p.public = 1 AND x.banned = 0 AND p.payload IS NOT NULL
+        AND (p.summary IS NULL OR NOT EXISTS (SELECT 1 FROM pindex pi WHERE pi.uid = p.uid AND pi.k = 'pf_v1'))`).first();
+  return json({processed: rows.length, remaining: +(rem && rem.n) || 0});
 }, {auth: true});
 // take down a comment
 on('POST', '/api/admin/uncomment', async (req, env, u) => {
@@ -1100,54 +1443,15 @@ on('POST', '/api/admin/settings', async (req, env, u) => {
   if (st.length) await env.DB.batch(st);
   return json({settings: await siteSettings(env)});
 }, {auth: true});
-// news: what's new on the site, written by its owner; every member reads it on Home
-// the first post, written once when there's no news yet, in the owner's name (theirs to edit or delete)
-const FIRST_POST = {title: 'Bring your friends', body: `TVC15 is still invite-only, but now any member can send invites.
+// Retired news routes (/api/news, /api/admin/news*) are intentionally unregistered (404);
+// the `news` D1 table remains intact and wipe() deletes rows owned by deleted accounts.
 
-Open the menu under your picture and tap Invite friends. Each link works for one person for two weeks, and their sign-up page shows it came from you. Changed your mind? Take it back before it’s used.
-
-Also new:
-
-- Lists: ranked or unranked, public or private. Share a public list with anyone, account or not.
-- Popular: what your friends, or everyone here, watched most this week, this month, this year or all time.
-- Themes in Discover: 34 ways in, from Queer Cinema and folk horror to road movies and films about films.
-- World Cinema, a new collection, and nearly 15,000 films in the catalog.
-- Tap a name for the profile, a poster for the film, a date or rating for the diary entry. And Back now takes you back.
-
-Happy watching.`};
-async function seedNews(env) {
-  const done = await env.DB.prepare("SELECT 1 FROM settings WHERE k = 'news-seeded'").first();
-  if (done) return;
-  await env.DB.prepare("INSERT OR IGNORE INTO settings (k, v) VALUES ('news-seeded', '1')").run();
-  const has = await env.DB.prepare('SELECT 1 FROM news LIMIT 1').first();
-  const o = await env.DB.prepare(`SELECT id FROM users WHERE username IN (${owners(env).map(() => '?').join(',')}) ORDER BY id LIMIT 1`).bind(...owners(env)).first();
-  if (!has && o) await env.DB.prepare('INSERT INTO news (uid, title, body, at) VALUES (?, ?, ?, ?)').bind(o.id, FIRST_POST.title, FIRST_POST.body, Date.now()).run();
-}
-on('GET', '/api/news', async (req, env, u) => {
-  await seedNews(env);
-  const rows = (await env.DB.prepare('SELECT n.id, n.title, n.body, n.at, x.username, x.name, x.av FROM news n JOIN users x ON x.id = n.uid ORDER BY n.at DESC LIMIT 50').all()).results || [];
-  return json({news: rows.map(r => ({id: r.id, title: r.title, body: r.body, at: r.at, by: {username: r.username, name: r.name || '', av: +r.av || 0}}))}, 200, {'cache-control': 'private, no-store'});
-}, {auth: true});
-on('POST', '/api/admin/news', async (req, env, u) => {
-  if (!isOwner(env, u)) return fail('none', 404);
-  const b = await body(req, 20000), title = clean1(b.title, 140), text = cleanNote(b.body).slice(0, 8000);
-  if (!title || !text) return fail('empty', 400);
-  if (b.id) await env.DB.prepare('UPDATE news SET title = ?, body = ? WHERE id = ?').bind(title, text, +b.id || 0).run();
-  else await env.DB.prepare('INSERT INTO news (uid, title, body, at) VALUES (?, ?, ?, ?)').bind(u.id, title, text, Date.now()).run();
-  return json({ok: true});
-}, {auth: true});
-on('DELETE', '/api/admin/news/(\\d{1,12})', async (req, env, u, m) => {
-  if (!isOwner(env, u)) return fail('none', 404);
-  await env.DB.prepare('DELETE FROM news WHERE id = ?').bind(+m[1]).run();
-  return json({ok: true});
-}, {auth: true});
 // how the site is doing: requests per hour for two weeks (errors, slow ones), the latest errors, the database's size,
 // and Cloudflare's free limits to measure them against (requests and reads reset at midnight UTC)
 on('GET', '/api/admin/health', async (req, env, u) => {
   if (!isOwner(env, u)) return fail('none', 404);
   await flushHealth(env, true);
   const now = Date.now(), all = (q, ...a) => env.DB.prepare(q).bind(...a).all().then(r => r.results || []), h0 = Math.floor(now / 36e5);
-  await env.DB.batch([env.DB.prepare('DELETE FROM health WHERE hour < ?').bind(h0 - 24 * 90), env.DB.prepare('DELETE FROM hroutes WHERE hour < ?').bind(h0 - 24 * 30), env.DB.prepare('DELETE FROM errors WHERE at < ?').bind(now - 30 * DAY)]);
   const [hours, errors, sz, heavy] = await Promise.all([
     all('SELECT hour, n, errs, slow, ms, rr, rw FROM health WHERE hour >= ? ORDER BY hour', Math.floor(now / 36e5) - 24 * 14),
     all('SELECT at, method, path, status, code, msg FROM errors ORDER BY at DESC LIMIT 60'),
@@ -1159,9 +1463,21 @@ on('GET', '/api/admin/health', async (req, env, u) => {
   return json({at: now, hours, errors, heavy, size: (sz && sz.meta && +sz.meta.size_after) || 0, mail: mailOn(env),
     limits: {requests: 100000, reads: 5e6, writes: 1e5, storage: 5e9}}, 200, {'cache-control': 'private, no-store'});
 }, {auth: true});
+on('POST', '/api/admin/health/prune', async (req, env, u) => {
+  if (!isOwner(env, u)) return fail('none', 404);
+  const now = Date.now(), h0 = Math.floor(now / 36e5);
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM health WHERE hour < ?').bind(h0 - 24 * 90),
+    env.DB.prepare('DELETE FROM hroutes WHERE hour < ?').bind(h0 - 24 * 30),
+    env.DB.prepare('DELETE FROM errors WHERE at < ?').bind(now - 30 * DAY),
+    env.DB.prepare('DELETE FROM hits WHERE since < ?').bind(now - 2 * DAY),
+  ]);
+  return json({ok: true});
+}, {auth: true});
 // a test email to the owner's own confirmed address: is sending set up right?
 on('POST', '/api/admin/mailtest', async (req, env, u) => {
   if (!isOwner(env, u)) return fail('none', 404);
+  if (await limited(env.DB, 'mailtest:' + u.id, 10, 36e5)) return fail('slow', 429);
   if (!mailOn(env)) return fail('nomail', 503);
   const x = await env.DB.prepare('SELECT email FROM users WHERE id = ?').bind(u.id).first();
   if (!x || !x.email) return fail('noemail', 400);
@@ -1209,11 +1525,15 @@ const reactRows = rows => rows.map(r => [r.id, r.ou, r.eid, r.kind, r.text, r.at
 on('GET', '/api/feed', async (req, env, u) => {
   const [rows, re, lists] = await Promise.all([
     env.DB.prepare(`SELECT x.username, x.name, x.av, p.recent FROM follows f JOIN users x ON x.id = f.b JOIN profiles p ON p.uid = f.b
-      WHERE f.a = ? AND p.public = 1 AND x.banned = 0 ORDER BY p.updated DESC LIMIT 100`).bind(u.id).all(),
+      WHERE f.a = ? AND p.public = 1 AND x.banned = 0
+        AND NOT EXISTS (SELECT 1 FROM blocks WHERE (a = ? AND b = f.b) OR (a = f.b AND b = ?))
+      ORDER BY p.updated DESC LIMIT 100`).bind(u.id, u.id, u.id).all(),
     env.DB.prepare(`SELECT r.id, o.username AS ou, r.eid, r.kind, r.text, r.ft, r.at, x.username AS xu, x.name AS xn, x.av AS xa FROM reacts r
-      JOIN users o ON o.id = r.owner JOIN users x ON x.id = r.uid
-      WHERE r.owner IN (SELECT b FROM follows WHERE a = ?) AND r.at > ? AND x.banned = 0 AND NOT EXISTS (SELECT 1 FROM blocks WHERE (a = ? AND b = r.uid) OR (a = r.uid AND b = ?))
-      ORDER BY r.at LIMIT 3000`).bind(u.id, Date.now() - REACT_DAYS * DAY, u.id, u.id).all(),
+      JOIN users o ON o.id = r.owner JOIN profiles op ON op.uid = r.owner JOIN users x ON x.id = r.uid
+      WHERE r.owner IN (SELECT b FROM follows WHERE a = ?) AND r.at > ? AND o.banned = 0 AND op.public = 1 AND x.banned = 0
+        AND NOT EXISTS (SELECT 1 FROM blocks WHERE (a = ? AND b = r.uid) OR (a = r.uid AND b = ?))
+        AND NOT EXISTS (SELECT 1 FROM blocks WHERE (a = ? AND b = r.owner) OR (a = r.owner AND b = ?))
+      ORDER BY r.at LIMIT 3000`).bind(u.id, Date.now() - REACT_DAYS * DAY, u.id, u.id, u.id, u.id).all(),
     env.DB.prepare(`SELECT x.username AS u,x.name AS n,x.av AS a,l.name AS title,l.slug,l.n AS films,l.updated
       FROM follows f JOIN users x ON x.id=f.b JOIN lists l ON l.uid=x.id
       WHERE f.a=? AND x.banned=0 AND l.pub=1 AND NOT EXISTS (
@@ -1229,17 +1549,18 @@ on('GET', '/api/inbox', async (req, env, u) => {
     env.DB.prepare(`SELECT r.id, ? AS ou, r.eid, r.kind, r.text, r.ft, r.at, x.username AS xu, x.name AS xn, x.av AS xa FROM reacts r JOIN users x ON x.id = r.uid
       WHERE r.owner = ? AND r.at > ? AND x.banned = 0 AND NOT EXISTS (SELECT 1 FROM blocks WHERE (a = ? AND b = r.uid) OR (a = r.uid AND b = ?)) ORDER BY r.at DESC LIMIT 500`).bind(u.username, u.id, cut, u.id, u.id).all(),
     env.DB.prepare(`SELECT x.username, x.name, x.av, f.at, EXISTS (SELECT 1 FROM follows WHERE a = ? AND b = x.id) AS back FROM follows f JOIN users x ON x.id = f.a
-      WHERE f.b = ? AND f.at > ? AND x.banned = 0 ORDER BY f.at DESC LIMIT 100`).bind(u.id, u.id, cut).all(),
+      WHERE f.b = ? AND f.at > ? AND x.banned = 0 AND NOT EXISTS (SELECT 1 FROM blocks WHERE (a = ? AND b = x.id) OR (a = x.id AND b = ?)) ORDER BY f.at DESC LIMIT 100`).bind(u.id, u.id, cut, u.id, u.id).all(),
     env.DB.prepare(`SELECT r.id, o.username AS ou, r.eid, r.kind, r.text, r.ft, r.at, x.username AS xu, x.name AS xn, x.av AS xa FROM reacts r
-      JOIN users o ON o.id = r.owner JOIN users x ON x.id = r.uid
-      WHERE r.kind = 'c' AND r.uid != ? AND r.owner != ? AND r.at > ? AND x.banned = 0 AND NOT EXISTS (SELECT 1 FROM blocks WHERE (a = ? AND b = r.uid) OR (a = r.uid AND b = ?))
+      JOIN users o ON o.id = r.owner JOIN profiles op ON op.uid = r.owner JOIN users x ON x.id = r.uid
+      WHERE r.kind = 'c' AND r.uid != ? AND r.owner != ? AND r.at > ? AND o.banned = 0 AND op.public = 1 AND x.banned = 0
+        AND NOT EXISTS (SELECT 1 FROM blocks WHERE (a = ? AND b = r.uid) OR (a = r.uid AND b = ?))
+        AND NOT EXISTS (SELECT 1 FROM blocks WHERE (a = ? AND b = r.owner) OR (a = r.owner AND b = ?))
         AND EXISTS (SELECT 1 FROM reacts m WHERE m.owner = r.owner AND m.eid = r.eid AND m.uid = ? AND m.kind = 'c' AND m.at < r.at)
-      ORDER BY r.at DESC LIMIT 200`).bind(u.id, u.id, cut, u.id, u.id, u.id).all(),
+      ORDER BY r.at DESC LIMIT 200`).bind(u.id, u.id, cut, u.id, u.id, u.id, u.id, u.id).all(),
   ]);
   return json({re: reactRows(re.results || []), thr: reactRows(thr.results || []), fol: (fol.results || []).map(f => [f.username, f.name || '', f.at, !!f.back, f.av || 0])});
 }, {auth: true});
 // react to an entry, or take it back; comments can be deleted by whoever wrote them and by the entry's owner
-const EID = /^[a-z0-9-]{1,120}$/i;
 on('POST', '/api/react', async (req, env, u) => {
   const b = await body(req, 4000);
   if (b.del !== undefined) {
@@ -1269,16 +1590,44 @@ on('POST', '/api/react', async (req, env, u) => {
   return json({ok: true});
 }, {auth: true});
 
+async function readTextCapped(res, maxBytes) {
+  const cl = Number(res.headers.get('content-length'));
+  if (Number.isFinite(cl) && cl > maxBytes) return null;
+  if (!res.body) return '';
+  const reader = res.body.getReader(), decoder = new TextDecoder('utf-8');
+  let out = '', bytes = 0;
+  try {
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > maxBytes) { reader.cancel().catch(() => {}); return null; }
+      out += decoder.decode(value, {stream: true});
+    }
+    return out + decoder.decode();
+  } finally { reader.releaseLock(); }
+}
+
 // Letterboxd RSS for any username (the taste match and each member's own new logs), kept for half an hour
 on('GET', '/api/lb/([A-Za-z0-9_]{1,40})', async (req, env, u, m) => {
   const user = m[1].toLowerCase(), key = new Request('https://cache.film-diary/lb/' + user), cache = typeof caches !== 'undefined' ? caches.default : null;
   const hit = cache && await cache.match(key);
   if (hit) return hit;
-  if (!u && await limited(env.DB, 'lb:' + ip(req), 40, 36e5)) return fail('slow', 429);
-  const r = await fetch('https://letterboxd.com/' + user + '/rss/', {headers: {'User-Agent': 'Mozilla/5.0 (compatible; film-diary)', Accept: 'application/rss+xml, application/xml;q=0.9'}});
+  if (u) {
+    if (memLimited('lb:' + u.id, 120, 36e5)) return fail('slow', 429);
+  } else if (await limited(env.DB, 'lb:' + ip(req), 40, 36e5)) return fail('slow', 429);
+  let r;
+  try {
+    r = await fetch('https://letterboxd.com/' + user + '/rss/', {
+      redirect: 'error',
+      headers: {'User-Agent': 'Mozilla/5.0 (compatible; film-diary)', Accept: 'application/rss+xml, application/xml;q=0.9'},
+    });
+  } catch { return fail('letterboxd', 502); }
   if (r.status === 404) return fail('nouser', 404);
   if (!r.ok) return fail('letterboxd', 502);
-  const res = new Response(await r.text(), {headers: {'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=1800'}});
+  const text = await readTextCapped(r, 2 * 1024 * 1024);
+  if (text == null) return fail('letterboxd', 502);
+  const res = new Response(text, {headers: {'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=1800'}});
   if (cache) await cache.put(key, res.clone());
   return res;
 }, {optionalAuth: true, light: true});
@@ -1286,16 +1635,27 @@ on('GET', '/api/lb/([A-Za-z0-9_]{1,40})', async (req, env, u, m) => {
 // TMDB, for members only, through the site's own key; only the few lookups the app makes, answers kept for a day
 // (and what's new: this week's trending films, what's in cinemas now)
 const TMDB_OK = /^\/(search\/(movie|tv|person)|movie\/\d+(\/images)?|tv\/\d+|person\/\d+|configuration|trending\/(movie|tv)\/(day|week)|movie\/(now_playing|popular|upcoming))$/;
+const TMDB_PARAMS = new Set(['query', 'year', 'primary_release_year', 'first_air_date_year', 'page', 'language', 'include_adult', 'append_to_response', 'include_image_language', 'region']);
 on('GET', '/api/tmdb(/.*)', async (req, env, u, m) => {
   if (!env.TMDB_TOKEN) return fail('notmdb', 503);
   if (memLimited('tmdb:' + u.id, 2400, 60e3)) return fail('slow', 429);  // (about TMDB's own limit)
   if (!TMDB_OK.test(m[1])) return fail('path', 400);
-  const url = 'https://api.themoviedb.org/3' + m[1] + new URL(req.url).search, cache = typeof caches !== 'undefined' ? caches.default : null, key = new Request(url);
+  const cleanQs = new URLSearchParams();
+  for (const [k, v] of new URL(req.url).searchParams) {
+    if (TMDB_PARAMS.has(k) && v.length <= 200) cleanQs.set(k, v);
+  }
+  const qs = cleanQs.toString();
+  const url = 'https://api.themoviedb.org/3' + m[1] + (qs ? '?' + qs : ''), cache = typeof caches !== 'undefined' ? caches.default : null, key = new Request(url);
   const hit = cache && await cache.match(key);
   if (hit) return hit;
-  const r = await fetch(url, {headers: {Authorization: 'Bearer ' + env.TMDB_TOKEN, accept: 'application/json'}});
+  let r;
+  try {
+    r = await fetch(url, {redirect: 'error', headers: {Authorization: 'Bearer ' + env.TMDB_TOKEN, accept: 'application/json'}});
+  } catch { return fail('tmdb', 502); }
   if (!r.ok) return fail('tmdb', r.status === 404 ? 404 : 502);
-  const res = new Response(await r.text(), {headers: {'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'private, max-age=86400'}});
+  const text = await readTextCapped(r, 2 * 1024 * 1024);
+  if (text == null) return fail('tmdb', 502);
+  const res = new Response(text, {headers: {'content-type': 'application/json; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'private, max-age=86400'}});
   if (cache) await cache.put(key, new Response(res.clone().body, {headers: {'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=86400'}}));
   return res;
 }, {auth: true, light: true});

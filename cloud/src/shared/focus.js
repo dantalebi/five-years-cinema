@@ -302,12 +302,21 @@ function fxWatched(D, seen, diary = fxDiary(D, seen)) {
 }
 // everything in one file: the diary and settings (no keys or tokens) and, when the plan is one of a kind, the plan.
 // The multi-user site reads this file to move a diary over.
-function fxDownloadAll(D, entries, seen) {
+async function fxDownloadAll(D, entries, seen) {
   const e = {};
   Object.entries(entries || {}).forEach(([k, v]) => { if (!/^(cfg:tmdb|cfg:share|lbsync:)/.test(k)) e[k] = v; });
   const own = !seen['cfg:plan'] && D && Array.isArray(D.F) && D.F.length && Array.isArray(D.W);
-  const file = {v: 1, app: 'five-years-cinema', exported: new Date().toISOString(), e};
+  let file = {v: 1, app: 'five-years-cinema', exported: new Date().toISOString(), e};
   if (own) file.plan = D;
+  if (typeof CloudSync !== 'undefined' && CloudSync.exportData && CloudSync.me && CloudSync.me()) {
+    try {
+      const r = await CloudSync.exportData();
+      if (r && r.ok && r.j && typeof r.j === 'object') {
+        file = Object.assign({}, r.j, {e: Object.assign({}, r.j.e || {}, e)});
+        if (own && !file.plan) file.plan = D;
+      }
+    } catch {}
+  }
   const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(file)], {type: 'application/json'}));
   a.href = url; a.download = 'film-diary-' + new Date().toISOString().slice(0, 10) + '.json';
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);

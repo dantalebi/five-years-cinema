@@ -59,8 +59,11 @@ function fxHomeEditor(CS, home, redraw, mode='home') {
   }
   const framing = {x:50,y:42,mobileX:50,mobileY:45,zoom:100,mobileZoom:100};
   function cropStyle(form, mobile) {
-    const pos = (mobile ? form.mobileX : form.x)+'% '+(mobile ? form.mobileY : form.y)+'%';
-    return 'object-position:'+pos+';transform-origin:'+pos+';transform:scale('+((mobile ? form.mobileZoom : form.zoom) || 100)/100+')';
+    const x = Math.max(0, Math.min(100, Number(mobile ? form.mobileX : form.x) || 50));
+    const y = Math.max(0, Math.min(100, Number(mobile ? form.mobileY : form.y) || 50));
+    const z = Math.max(100, Math.min(250, Number(mobile ? form.mobileZoom : form.zoom) || 100));
+    const pos = x+'% '+y+'%';
+    return 'object-position:'+pos+';transform-origin:'+pos+';transform:scale('+(z/100)+')';
   }
   function art() {
     const {pictures,form} = state;
@@ -123,7 +126,7 @@ function fxHomeEditor(CS, home, redraw, mode='home') {
     if (!state) return '';
     const {error,form,preview,busy,confirm,message,saved,items,order,dirty} = state;
     const back = '<a class="fx-link fx-bk" href="/admin/editorial">Editorial management</a>';
-    if (error || !form) return back + '<p role="status">' + (error || 'Loading curation…') + '</p>';
+    if (error || !form) return back + '<p role="status">' + esc(error || 'Loading curation…') + '</p>';
     if (preview) return `<div class="he-bar">${button('preview','Back to editing')}<span>Draft preview · Shared sections</span></div>
       ${channel ? home.channelPreview(form) : scheduled ? InFocus.render(InFocus.resolve(state.catalogue,form),home) : `<div class="hm-page">${home.preview(form, form.order.includes('editorial') ? state.previewItems() : [])}</div>`}`;
     return `<div class="he-wrap">${back}<h1 class="fx-h1">${subject} curation</h1>

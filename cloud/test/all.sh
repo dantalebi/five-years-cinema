@@ -42,7 +42,6 @@ run() {
 python3 build_cloud.py
 node --test test/*.test.cjs
 run test/api_test.mjs
-run test/discuss_api.mjs
 run test/e2e.cjs
 run test/poster_csp.cjs 8790
 run test/catalog_test.mjs

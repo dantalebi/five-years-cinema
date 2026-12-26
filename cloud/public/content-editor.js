@@ -99,7 +99,7 @@ const fxSiteContent = (() => {
 
   function formatShelfTitle(fallback = 'After dark') {
     const t = shelfTitle(fallback);
-    const esc = typeof fxCat !== 'undefined' ? fxCat.esc : s => String(s || '');
+    const esc = typeof fxCat !== 'undefined' ? fxCat.esc : s => String(s || '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
     const parts = t.split(/\s+/).filter(Boolean);
     if (parts.length < 2) return `<strong>${esc(t)}</strong>`;
     const last = parts.pop();

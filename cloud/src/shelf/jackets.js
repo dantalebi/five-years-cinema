@@ -118,9 +118,13 @@ function panel(id,side,e,flat=false,full=false){
 }
 function jacket(id,flat=false,e=edition(id),full=false){
   const shell=document.createElement('span');
-  shell.className='case '+(flat?'flat':'standing')+' '+e.stock.toLowerCase();
+  const stock=/^(cloth|gloss|matte|satin)$/i.test(String(e.stock||''))?String(e.stock).toLowerCase():'cloth';
+  const ratio=Math.max(0.5,Math.min(1,Number(e.ratio)||0.67));
+  const thick=Math.max(0.05,Math.min(0.2,Number(e.thick)||0.1));
+  const ink=/^#[0-9a-fA-F]{6}$/.test(String(e.ink||''))?e.ink:'#171d1b';
+  shell.className='case '+(flat?'flat':'standing')+' '+stock;
   shell.setAttribute('aria-hidden','true');
-  shell.style.cssText='--ratio:'+e.ratio+';--thick:'+e.thick+';--cloth:'+e.ink;
+  shell.style.cssText='--ratio:'+ratio+';--thick:'+thick+';--cloth:'+ink;
   shell.append(panel(id,'face',e,flat,full),panel(id,'edge',e,false));
   if(!flat){
     const end=document.createElement('span');
@@ -135,7 +139,7 @@ function pick(i,flat,extra=''){
   b.className='pick '+(flat?'horizontal':'vertical')+' '+extra;
   b.dataset.i=i;
   b.setAttribute('aria-label','Inspect '+f.title+', '+f.director+', '+f.year);
-  b.style.cssText='--ratio:'+e.ratio+';--thick:'+e.thick;
+  b.style.cssText='--ratio:'+Math.max(0.5,Math.min(1,Number(e.ratio)||0.67))+';--thick:'+Math.max(0.05,Math.min(0.2,Number(e.thick)||0.1));
   b.append(jacket(id,flat));
   return b;
 }

@@ -53,7 +53,7 @@ function fxProfile(root, id, focusId, opts) {
   const hero = () => data && data.bd && okPoster(data.bd.p) ? `<div class="fx-hero" style="${fxCropStyle(data.bd)}" aria-hidden="true"><img alt="" src="${data.bd.p}" srcset="${data.bd.p.replace(/\/w\d+\//, '/w780/')} 780w, ${data.bd.p} 1280w" sizes="100vw" decoding="async"></div>` : '';
   const okSlug = l => typeof l === 'string' && /^[a-z0-9-]+$/.test(l);
   const okUrl = u => typeof u === 'string' && /^https:\/\/[^\s"<>]+$/.test(u);
-  const stars = r => r ? '★'.repeat(Math.floor(r / 2)) + (r % 2 ? '½' : '') : '';
+  const stars = r => { const n = Math.max(0, Math.min(10, Math.round(+r || 0))); return n ? '★'.repeat(Math.floor(n / 2)) + (n % 2 ? '½' : '') : ''; };
   const permalink = eid => opts.clean ? opts.base + '#' + eid : location.href.replace(/#.*$/, '') + '#' + id + '/' + eid;
 
   function poster(f) {
@@ -67,7 +67,7 @@ function fxProfile(root, id, focusId, opts) {
     const mm = String(f.t).match(/^(.*?)\s*\((\d{4})\)\s*$/), title = mm ? mm[1] : f.t, yr = f.y || (mm ? mm[2] : '');
     const sf = siteFilm(f);
     const t = sf ? `<a class="fx-film" href="${esc(sf)}">${esc(title)}</a>` : link ? `<a class="fx-film" href="${link}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>` : `<span class="fx-film" dir="auto">${esc(title)}</span>`;
-    return `<div class="fx-tl">${t}${yr ? `<span class="fx-y">${yr}</span>` : ''}</div>`;
+    return `<div class="fx-tl">${t}${yr ? `<span class="fx-y">${esc(yr)}</span>` : ''}</div>`;
   }
   const subOf = f => (f.d || f.m) ? `<div class="fx-sub"><span class="fx-tw">${f.d ? `<bdi>${esc(f.d)}</bdi>` : ''}${f.m ? `<span>${lang === 'fa' ? faDigits(T().hmf(+f.m)) : T().hmf(+f.m)}</span>` : ''}</span></div>` : '';
   function linksRow() {
@@ -374,7 +374,7 @@ function fxProfile(root, id, focusId, opts) {
     h += watchCalendar(d, t);
     if (opts.only === 'stats') h += cinemaMap(films);
     h += movementsView(films, C);
-    const hist = Array(11).fill(0); films.forEach(e => { if (e.r) hist[e.r]++; });
+    const hist = Array(11).fill(0); films.forEach(e => { const r = Math.round(+e.r || 0); if (r >= 1 && r <= 10) hist[r]++; });
     const hm = Math.max(1, ...hist);
     h += `<section class="fx-card"><h2>${t.spread}</h2><div class="fx-hist2" dir="ltr">${hist.slice(1).map((n, k) => `<div class="fx-bar" title="${(k + 1) / 2}★: ${n}"><i style="height:${Math.round(n / hm * 100)}%"></i></div>`).join('')}</div><div class="fx-hist2-ax" dir="ltr"><span>½★</span><span>★★★★★</span></div></section>`;
     // decades: how many, or how well liked
